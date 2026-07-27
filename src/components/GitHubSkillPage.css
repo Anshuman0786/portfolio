@@ -1,0 +1,53 @@
+.github-page {
+  background: linear-gradient(135deg, #060606 0%, #0d0d0d 50%, #100a18 100%);
+}
+
+.github-watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 650px;
+  transform: translate(-50%, -50%);
+  opacity: 0.03;
+  filter: invert(1);
+}
+
+.github-bat {
+  position: absolute;
+  background: #9b6bff;
+  opacity: 0.04;
+  clip-path: polygon(50% 20%, 60% 0%, 65% 25%, 100% 10%, 70% 40%, 100% 55%, 60% 45%, 50% 100%, 40% 45%, 0% 55%, 30% 40%, 0% 10%, 35% 25%, 40% 0%);
+}
+
+.github-bat-1 { top: 10%; right: 8%; width: 160px; height: 160px; }
+.github-bat-2 { bottom: 12%; right: 20%; width: 90px; height: 90px; transform: rotate(15deg); }
+
+.github-matrix {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.github-matrix-col {
+  position: absolute;
+  top: -10%;
+  font-family: "Fira Code", monospace;
+  color: #3ddc6f;
+  opacity: 0.05;
+  font-size: 1.2rem;
+  animation: github-fall 9s linear infinite;
+}
+
+.github-matrix-col-0 { left: 5%; animation-duration: 8s; }
+.github-matrix-col-1 { left: 18%; animation-duration: 11s; animation-delay: 1s; }
+.github-matrix-col-2 { left: 32%; animation-duration: 7s; animation-delay: 2s; }
+.github-matrix-col-3 { left: 46%; animation-duration: 10s; animation-delay: 0.5s; }
+.github-matrix-col-4 { left: 60%; animation-duration: 9s; animation-delay: 1.5s; }
+.github-matrix-col-5 { left: 74%; animation-duration: 12s; }
+.github-matrix-col-6 { left: 86%; animation-duration: 8.5s; animation-delay: 2.5s; }
+.github-matrix-col-7 { left: 95%; animation-duration: 10.5s; animation-delay: 1s; }
+
+@keyframes github-fall {
+  from { transform: translateY(0); }
+  to { transform: translateY(110vh); }
+}

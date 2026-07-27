@@ -1,0 +1,47 @@
+.runner-strip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 55px;
+  z-index: 1000;
+  background-color: #fefae0;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  transition: background-color 0.6s ease, border-bottom-color 0.6s ease;
+}
+
+.runner-character {
+  position: absolute;
+  bottom: 5px;
+  height: 48px;
+  width: auto;
+  left: 0;
+  transition: opacity 0.3s ease;
+}
+
+.zzz {
+  position: absolute;
+  bottom: 48px;
+  display: flex;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.zzz span {
+  font-family: "Bebas Neue", sans-serif;
+  font-size: 14px;
+  color: var(--ink, #1a1a1a);
+  opacity: 0;
+  animation: zzzFloat 2s ease-in infinite;
+}
+
+.zzz span:nth-child(1) { animation-delay: 0s; }
+.zzz span:nth-child(2) { animation-delay: 0.4s; }
+.zzz span:nth-child(3) { animation-delay: 0.8s; }
+
+@keyframes zzzFloat {
+  0% { opacity: 0; transform: translateY(0); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-24px); }
+}
