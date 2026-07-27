@@ -1,0 +1,148 @@
+/* ─── PANEL CONTENT (the text/cards revealed on panel hover) ─── */
+.panel-content {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  padding: 2rem 2rem 2.5rem;
+  z-index: 3;
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.5s ease 0.2s, transform 0.5s ease 0.2s;
+  pointer-events: none;
+}
+
+.panel:hover .panel-content {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.panel-desc {
+  font-family: 'Barlow', sans-serif;
+  font-size: clamp(0.8rem, 0.9vw, 0.95rem);
+  color: rgba(255,255,255,0.8);
+  line-height: 1.7;
+  margin-bottom: 1.2rem;
+  max-width: 280px;
+}
+
+/* ─── SKILL TAGS (Skills.jsx) ─── */
+.skill-tags {
+  display: flex; flex-wrap: wrap; gap: 6px;
+}
+.tag {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border: 1px solid rgba(255,255,255,0.35);
+  border-radius: 2px;
+  color: rgba(255,255,255,0.75);
+  background: rgba(255,255,255,0.07);
+  backdrop-filter: blur(4px);
+}
+
+/* ─── PROJECT CARDS (Projects.jsx) ─── */
+.project-cards {
+  display: flex; flex-direction: column; gap: 8px;
+}
+.pcard {
+  background: rgba(0,0,0,0.35);
+  border: 0.5px solid rgba(255,255,255,0.2);
+  border-radius: 4px;
+  padding: 10px 14px;
+  backdrop-filter: blur(6px);
+  transition: background 0.2s ease;
+}
+.pcard:hover { background: rgba(0,0,0,0.55); }
+.pcard h3 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.9rem;
+  letter-spacing: 2px;
+  color: #fff;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.pcard p {
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.6);
+  line-height: 1.5;
+  margin-bottom: 0;
+}
+.pcard-tags { display: flex; gap: 4px; margin-top: 6px; }
+.pcard-tags .tag { font-size: 10px; padding: 2px 7px; }
+
+/* ─── STAT CARDS (About.jsx) ─── */
+.stat-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+  margin-top: 0.6rem;
+}
+.stat-card {
+  background: rgba(255,255,255,0.08);
+  border: 0.5px solid rgba(255,255,255,0.2);
+  border-radius: 4px;
+  padding: 8px 10px;
+  text-align: center;
+}
+.stat-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.5rem;
+  color: #fff;
+  line-height: 1;
+}
+.stat-label {
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.5);
+  margin-top: 2px;
+  font-family: 'Barlow Condensed', sans-serif;
+}
+
+/* ─── JOURNEY TIMELINE (Journey.jsx) ─── */
+.timeline { display: flex; flex-direction: column; gap: 8px; }
+.tline-item {
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.tline-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.7);
+  margin-top: 4px; flex-shrink: 0;
+  border: 2px solid rgba(255,255,255,0.3);
+}
+.tline-text h4 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.85rem;
+  letter-spacing: 1.5px;
+  color: rgba(255,255,255,0.95);
+  text-transform: uppercase;
+}
+.tline-text p {
+  font-size: 0.72rem;
+  color: rgba(255,255,255,0.5);
+  margin-top: 1px;
+}
+
+/* ─── CONTACT LINKS (Contact.jsx) ─── */
+.contact-links { display: flex; flex-direction: column; gap: 8px; }
+.clink {
+  display: flex; align-items: center; gap: 10px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.85rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.8);
+  text-decoration: none;
+  border-bottom: 0.5px solid rgba(255,255,255,0.15);
+  padding-bottom: 8px;
+  transition: color 0.2s ease;
+}
+.clink:hover { color: #fff; }
+.clink-icon {
+  width: 28px; height: 28px;
+  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; flex-shrink: 0;
+}

@@ -19,6 +19,15 @@ const FRAMES = [
   "/images/frame8.png",
 ];
 
+const PHASE_IMAGES = [
+  "/images/RUNNER-Standing.png",
+  "/images/RUNNER-IDLE.png",
+  "/images/RUNNER-SIT.png",
+  "/images/RUNNER-SLEEP.png",
+];
+
+const ALL_IMAGES = [...FRAMES, ...PHASE_IMAGES];
+
 const computeX = () => {
   const scrollable = document.documentElement.scrollHeight - window.innerHeight;
   const pct = scrollable > 0 ? window.scrollY / scrollable : 0;
@@ -49,6 +58,7 @@ export default function RunnerStrip() {
   const [visible, setVisible] = useState(true);
   const [xPos, setXPos] = useState(0);
   const [activeSection, setActiveSection] = useState("hero");
+  const [isLoaded, setIsLoaded] = useState(false);
 
   const lastScrollY = useRef(0);
   const standingTimerRef = useRef(null);
@@ -91,7 +101,24 @@ export default function RunnerStrip() {
     }, STANDING_MS);
   };
 
+  // preload every frame once so the strip never animates on a half-downloaded image
   useEffect(() => {
+    let loadedCount = 0;
+    const markLoaded = () => {
+      loadedCount++;
+      if (loadedCount === ALL_IMAGES.length) setIsLoaded(true);
+    };
+    ALL_IMAGES.forEach((url) => {
+      const img = new Image();
+      img.onload = markLoaded;
+      img.onerror = markLoaded; // don't block forever on a missing/broken file
+      img.src = url;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isLoaded) return undefined;
+
     const onScroll = () => {
       const currentScroll = window.scrollY;
 
@@ -119,7 +146,7 @@ export default function RunnerStrip() {
       clearTimeout(fadeTimeoutRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isLoaded]);
 
   useEffect(() => {
     const sections = document.querySelectorAll("[data-section]");
@@ -137,8 +164,9 @@ export default function RunnerStrip() {
     return () => observer.disconnect();
   }, []);
 
-  const src =
-    phase === "running"
+  const src = !isLoaded
+    ? "/images/RUNNER-Standing.png"
+    : phase === "running"
       ? FRAMES[frameIdx]
       : phase === "standing"
         ? "/images/RUNNER-Standing.png"
@@ -159,6 +187,7 @@ export default function RunnerStrip() {
       <img
         src={src}
         alt=""
+        height={48}
         className="runner-character"
         style={{ opacity: visible ? 1 : 0, left: `${xPos}px` }}
       />

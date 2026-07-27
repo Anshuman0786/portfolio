@@ -1,0 +1,38 @@
+/* GLOBAL RESET + BASE TAGS */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* shared design tokens (colors, panel gradients) used across every section file */
+:root {
+  --cream: #fefae0;
+  --amber: #b36a1a;
+  --amber-light: #e08d30;
+  --dark-green: #2d4a1e;
+  --ink: #1a1a1a;
+  --panel-about: linear-gradient(160deg, #c0392b 0%, #8e1a2e 100%);
+  --panel-skills: linear-gradient(160deg, #5f3dc4 0%, #2d1b69 100%);
+  --panel-projects: linear-gradient(160deg, #0a7c59 0%, #004d40 100%);
+  --panel-journey: linear-gradient(160deg, #d48806 0%, #8b4513 100%);
+  --panel-contact: linear-gradient(160deg, #0b5ea8 0%, #071a3e 100%);
+}
+
+/* scroll-snap page behavior + hides the native scrollbar */
+html {
+  scroll-snap-type: y mandatory;
+  overflow-y: scroll;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html::-webkit-scrollbar { display: none; }
+
+body {
+  background: #0f0f0f;
+  font-family: 'Barlow', sans-serif;
+  cursor: none;
+  overflow-x: hidden;
+}
+
+/* shared fade-in-and-rise entrance, reused by hero and panel content */
+@keyframes fadeUp {
+  to { opacity: 1; transform: translateY(0); }
+}

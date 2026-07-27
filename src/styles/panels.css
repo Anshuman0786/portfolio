@@ -1,0 +1,139 @@
+/* ─── PANELS SECTION (About/Skills/Projects/Journey/Contact wrapper) ─── */
+.panels-section {
+  width: 100%; height: calc(100vh - 55px);
+  display: flex;
+  scroll-snap-align: start;
+  overflow: hidden;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* fade + zoom-out choreography as the next skill page scrolls in, see App.jsx sectionObserver */
+.panels-section.leaving,
+.skill-page.leaving {
+  opacity: 0.3;
+  transform: scale(1.04);
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+
+.panel {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  cursor: none;
+  will-change: transform, flex;
+  transform: translateZ(0);
+  transition: flex 0.4s ease, filter 0.3s ease;
+  filter: brightness(0.55) saturate(0.8);
+}
+
+.panels-section:hover .panel:not(:hover) {
+  flex: 0.6;
+}
+
+.panel:hover {
+  flex: 3.5;
+}
+
+.panels-section:hover .panel:not(:hover) .panel-overlay { opacity: 0.7; }
+.panel:hover .panel-overlay { opacity: 0.1; }
+
+.panel.about    { background: var(--panel-about); }
+.panel.skills   { background: var(--panel-skills); }
+.panel.projects { background: var(--panel-projects); }
+.panel.journey  { background: var(--panel-journey); }
+.panel.contact  { background: var(--panel-contact); }
+
+/* Noise texture overlay */
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.12;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.panel-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.1) 60%, transparent 100%);
+  z-index: 1;
+  transition: opacity 0.5s ease;
+}
+
+/* ─── PANEL TITLE ─── */
+.panel-title {
+  position: relative;
+  z-index: 2;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(2rem, 3vw, 3.5rem);
+  color: rgba(255,255,255, 0.2);
+  letter-spacing: 10px;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  transform: rotate(180deg);
+  transition: color 0.5s ease, transform 0.6s cubic-bezier(0.4,0,0.2,1),
+              font-size 0.5s ease, writing-mode 0s 0.3s, letter-spacing 0.4s ease;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.panel:hover .panel-title {
+  writing-mode: horizontal-tb;
+  transform: rotate(0deg) translateY(-80px);
+  font-size: clamp(3rem, 4.5vw, 5.5rem);
+  letter-spacing: 14px;
+  color: rgba(255,255,255,0.95);
+  transition: color 0.4s ease, transform 0.6s cubic-bezier(0.4,0,0.2,1),
+              font-size 0.5s ease, letter-spacing 0.4s ease;
+}
+
+/* ─── PANEL ENTRANCE ANIMATION ─── */
+.panel {
+  opacity: 0;
+  transform: translateY(60px);
+}
+.panel.visible {
+  animation: panelIn 0.8s cubic-bezier(0.4,0,0.2,1) forwards;
+}
+@keyframes panelIn {
+  to { opacity: 1; transform: translateY(0); }
+}
+.panel:nth-child(1).visible { animation-delay: 0.05s; }
+.panel:nth-child(2).visible { animation-delay: 0.15s; }
+.panel:nth-child(3).visible { animation-delay: 0.25s; }
+.panel:nth-child(4).visible { animation-delay: 0.35s; }
+.panel:nth-child(5).visible { animation-delay: 0.45s; }
+
+/* full-bleed background photo swapped in per panel on hover */
+.panel.about:hover {
+  background-image: url('/images/about.png');
+  background-size: cover;
+  background-position: center top;
+}
+.panel.skills:hover {
+  background-image: url('/images/skills.png');
+  background-size: cover;
+  background-position: center top;
+}
+.panel.projects:hover {
+  background-image: url('/images/project.png');
+  background-size: cover;
+  background-position: center top;
+}
+.panel.journey:hover {
+  background-image: url('/images/journey.png');
+  background-size: cover;
+  background-position: center top;
+}
+.panel.contact:hover {
+  background-image: url('/images/contact.png');
+  background-size: cover;
+  background-position: center top;
+}
