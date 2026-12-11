@@ -1,0 +1,4 @@
+.panel.skills { background-image: linear-gradient(160deg, #5f3dc4, #2d1b69); }
+.panel.skills:hover { background-image: url('/images/skills.webp'); }
+
+.skill-tags { display: flex; flex-wrap: wrap; gap: 6px; }

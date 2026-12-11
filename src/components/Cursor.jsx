@@ -1,64 +1,43 @@
 import { useEffect, useRef } from "react";
+import "./Cursor.css";
 
+// dot follows the mouse exactly, ring trails behind and grows over panels
 export default function Cursor() {
-  const cursorRef = useRef(null);
+  const dotRef = useRef(null);
   const ringRef = useRef(null);
 
   useEffect(() => {
-    const cursor = cursorRef.current;
+    if (!matchMedia("(pointer: fine)").matches) return; // touch screens: no custom cursor
+    const dot = dotRef.current;
     const ring = ringRef.current;
-    let mx = 0,
-      my = 0,
-      rx = 0,
-      ry = 0;
-    let raf;
+    let mx = 0, my = 0, rx = 0, ry = 0, raf;
 
-    const onMouseMove = (e) => {
+    const onMove = (e) => {
       mx = e.clientX;
       my = e.clientY;
-      cursor.style.transform = `translate(${mx - 6}px, ${my - 6}px)`;
+      dot.style.transform = `translate(${mx - 6}px, ${my - 6}px)`;
+      ring.classList.toggle("big", !!e.target.closest?.(".panel"));
     };
-    document.addEventListener("mousemove", onMouseMove);
-
-    function animateRing() {
-      rx += (mx - rx - 18) * 0.14;
-      ry += (my - ry - 18) * 0.14;
-      ring.style.transform = `translate(${rx}px, ${ry}px)`;
-      raf = requestAnimationFrame(animateRing);
-    }
-    animateRing();
-
-    const panels = document.querySelectorAll(".panel");
-    const onEnter = () => {
-      ring.style.width = "56px";
-      ring.style.height = "56px";
-      ring.style.opacity = "0.3";
-      ring.style.transform = `translate(${rx - 10}px, ${ry - 10}px)`;
+    const follow = () => {
+      const r = ring.offsetWidth / 2;
+      rx += (mx - rx) * 0.14;
+      ry += (my - ry) * 0.14;
+      ring.style.transform = `translate(${rx - r}px, ${ry - r}px)`;
+      raf = requestAnimationFrame(follow);
     };
-    const onLeave = () => {
-      ring.style.width = "36px";
-      ring.style.height = "36px";
-      ring.style.opacity = "0.6";
-    };
-    panels.forEach((p) => {
-      p.addEventListener("mouseenter", onEnter);
-      p.addEventListener("mouseleave", onLeave);
-    });
 
+    document.addEventListener("mousemove", onMove);
+    follow();
     return () => {
-      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mousemove", onMove);
       cancelAnimationFrame(raf);
-      panels.forEach((p) => {
-        p.removeEventListener("mouseenter", onEnter);
-        p.removeEventListener("mouseleave", onLeave);
-      });
     };
   }, []);
 
   return (
     <>
-      <div id="cursor" ref={cursorRef}></div>
-      <div id="cursor-ring" ref={ringRef}></div>
+      <div id="cursor" ref={dotRef} />
+      <div id="cursor-ring" ref={ringRef} />
     </>
   );
 }

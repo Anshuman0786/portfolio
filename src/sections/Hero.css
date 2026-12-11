@@ -1,0 +1,63 @@
+/* First screen: big image + tagline + "Explore" arrow */
+.hero-section {
+  position: relative;
+  height: calc(100vh - 55px);
+  margin-top: 55px; /* space for the fixed runner strip */
+  overflow: hidden;
+  background: var(--cream);
+  scroll-snap-align: start;
+}
+.hero-image { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.hero-overlay { position: absolute; bottom: 6%; right: 6%; text-align: right; }
+.hero-tagline, .hero-role {
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateY(16px);
+  animation: fadeUp 0.8s ease 0.6s forwards;
+}
+.hero-tagline {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(0.8rem, 1.2vw, 1.1rem);
+  letter-spacing: 5px;
+  color: var(--amber);
+}
+.hero-role {
+  margin-top: 6px;
+  font-size: clamp(0.7rem, 0.9vw, 0.85rem);
+  letter-spacing: 3px;
+  color: var(--dark-green);
+  animation-delay: 0.9s;
+}
+
+.scroll-hint {
+  position: absolute; bottom: 3%; left: 50%;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  opacity: 0;
+  transform: translateX(-50%);
+  animation: hintIn 1s ease 1.4s forwards;
+}
+.scroll-hint.hidden { visibility: hidden; }
+.scroll-hint span {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--ink);
+  opacity: 0.5;
+}
+.scroll-arrow {
+  width: 18px; height: 18px;
+  border-right: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  opacity: 0.4;
+  transform: rotate(45deg);
+  animation: bounce 1.6s infinite;
+}
+
+@keyframes hintIn { to { opacity: 1; } }
+@keyframes bounce { 50% { transform: rotate(45deg) translateY(5px); } }
+
+@media (max-width: 900px) {
+  .hero-tagline { font-size: 0.75rem; letter-spacing: 3px; }
+}

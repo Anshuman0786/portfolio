@@ -1,7 +1,0 @@
-/* aggregator: pulls in every section stylesheet, in cascade order */
-@import "./styles/variables.css";
-@import "./styles/cursor.css";
-@import "./styles/hero.css";
-@import "./styles/panels.css";
-@import "./styles/panel-content.css";
-@import "./styles/mobile.css";

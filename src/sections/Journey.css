@@ -1,0 +1,21 @@
+.panel.journey { background-image: linear-gradient(160deg, #d48806, #8b4513); }
+.panel.journey:hover { background-image: url('/images/journey.webp'); }
+
+.timeline { display: flex; flex-direction: column; gap: 8px; }
+.tline-item { display: flex; gap: 10px; align-items: flex-start; }
+.tline-dot {
+  flex-shrink: 0;
+  width: 8px; height: 8px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.7);
+  border: 2px solid rgba(255,255,255,0.3);
+}
+.tline-item h4 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.85rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.95);
+}
+.tline-item p { margin-top: 1px; font-size: 0.72rem; color: rgba(255,255,255,0.5); }

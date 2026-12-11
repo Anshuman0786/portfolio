@@ -1,0 +1,107 @@
+/* Panels row (About/Skills/Projects/Journey/Contact) + shared .tag.
+   Each panel's colors & hover photo live in its own sections/*.css */
+.panels-section {
+  height: calc(100vh - 55px);
+  display: flex;
+  overflow: hidden;
+  scroll-snap-align: start;
+}
+.panels-section.leaving { opacity: 0.3; transform: scale(1.04); transition: opacity 0.8s, transform 0.8s; }
+
+/* panel: dim column that widens on hover */
+.panel {
+  flex: 1;
+  position: relative;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  overflow: hidden;
+  cursor: none;
+  background-size: cover;
+  background-position: center top;
+  filter: brightness(0.55) saturate(0.8);
+  opacity: 0;
+  transform: translateY(60px);
+  transition: flex 0.4s ease, filter 0.3s ease;
+}
+.panel.visible { animation: fadeUp 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.panel:nth-child(2) { animation-delay: 0.1s; }
+.panel:nth-child(3) { animation-delay: 0.2s; }
+.panel:nth-child(4) { animation-delay: 0.3s; }
+.panel:nth-child(5) { animation-delay: 0.4s; }
+.panel:hover { flex: 3.5; }
+.panels-section:hover .panel:not(:hover) { flex: 0.6; }
+
+.panel-overlay {
+  position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(to top, rgba(0,0,0,0.7), rgba(0,0,0,0.1) 60%, transparent);
+  transition: opacity 0.5s ease;
+}
+.panel:hover .panel-overlay { opacity: 0.1; }
+.panels-section:hover .panel:not(:hover) .panel-overlay { opacity: 0.7; }
+
+/* title: vertical when closed, horizontal when open */
+.panel-title {
+  position: relative; z-index: 2;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(2rem, 3vw, 3.5rem);
+  letter-spacing: 10px;
+  color: rgba(255,255,255,0.2);
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+  user-select: none;
+  transition: color 0.5s, transform 0.6s cubic-bezier(0.4,0,0.2,1), font-size 0.5s, letter-spacing 0.4s;
+}
+.panel:hover .panel-title {
+  writing-mode: horizontal-tb;
+  transform: translateY(-80px);
+  font-size: clamp(3rem, 4.5vw, 5.5rem);
+  letter-spacing: 14px;
+  color: rgba(255,255,255,0.95);
+}
+
+/* content: hidden until hover */
+.panel-content {
+  position: absolute; bottom: 0; left: 0; right: 0; z-index: 3;
+  padding: 2rem 2rem 2.5rem;
+  opacity: 0;
+  transform: translateY(30px);
+  pointer-events: none;
+  transition: opacity 0.5s ease 0.2s, transform 0.5s ease 0.2s;
+}
+.panel:hover .panel-content { opacity: 1; transform: none; pointer-events: auto; }
+
+.panel-desc {
+  max-width: 280px;
+  margin-bottom: 1.2rem;
+  font-size: clamp(0.8rem, 0.9vw, 0.95rem);
+  line-height: 1.7;
+  color: rgba(255,255,255,0.8);
+}
+
+/* small pill label, used by Skills + Projects */
+.tag {
+  padding: 4px 10px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.75);
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.35);
+  border-radius: 2px;
+  backdrop-filter: blur(4px);
+}
+
+/* mobile: stack panels, always show content */
+@media (max-width: 900px) {
+  .panels-section { flex-direction: column; height: auto; }
+  .panel, .panel:hover, .panels-section:hover .panel:not(:hover) { flex: 1; min-height: 22vh; filter: brightness(0.8); }
+  .panel .panel-title, .panel:hover .panel-title {
+    writing-mode: horizontal-tb;
+    transform: none;
+    font-size: 2.5rem;
+    letter-spacing: 8px;
+    color: rgba(255,255,255,0.85);
+  }
+  .panel-content { position: relative; opacity: 1; transform: none; padding: 1rem 1.2rem 1.5rem; }
+}

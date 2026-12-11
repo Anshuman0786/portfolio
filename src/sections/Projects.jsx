@@ -1,36 +1,28 @@
+import Panel from "../components/Panel.jsx";
+import "./Projects.css";
+
+const PROJECTS = [
+  { name: "Project One", text: "A cinematic anime-style landing page with particle effects.", tags: ["React", "GSAP"] },
+  { name: "Project Two", text: "AI-powered dashboard with futuristic UI design.", tags: ["JS", "API"] },
+  { name: "Project Three", text: "Immersive 3D portfolio scene with WebGL.", tags: ["Three.js"] },
+];
+
 export default function Projects() {
   return (
-    <div className="panel projects">
-      <div className="panel-overlay"></div>
-      <div className="panel-title">PROJECTS</div>
-      <div className="panel-content">
-        <p className="panel-desc">Futuristic web experiences, anime-inspired concepts and premium interfaces.</p>
-        <div className="project-cards">
-          <div className="pcard">
-            <h3>Project One</h3>
-            <p>A cinematic anime-style landing page with particle effects.</p>
+    <Panel name="projects" desc="Futuristic web experiences, anime-inspired concepts and premium interfaces.">
+      <div className="project-cards">
+        {PROJECTS.map((p) => (
+          <div className="pcard" key={p.name}>
+            <h3>{p.name}</h3>
+            <p>{p.text}</p>
             <div className="pcard-tags">
-              <span className="tag">React</span>
-              <span className="tag">GSAP</span>
+              {p.tags.map((t) => (
+                <span className="tag" key={t}>{t}</span>
+              ))}
             </div>
           </div>
-          <div className="pcard">
-            <h3>Project Two</h3>
-            <p>AI-powered dashboard with futuristic UI design.</p>
-            <div className="pcard-tags">
-              <span className="tag">JS</span>
-              <span className="tag">API</span>
-            </div>
-          </div>
-          <div className="pcard">
-            <h3>Project Three</h3>
-            <p>Immersive 3D portfolio scene with WebGL.</p>
-            <div className="pcard-tags">
-              <span className="tag">Three.js</span>
-            </div>
-          </div>
-        </div>
+        ))}
       </div>
-    </div>
+    </Panel>
   );
 }
