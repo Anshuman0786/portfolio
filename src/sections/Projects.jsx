@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { projects } from "../content.js";
+import { projects, headings } from "../content.js";
 import { gsap, finePointer, reducedMotion, stopScroll, resumeScroll } from "../lib/motion.js";
 import SplitReveal from "../components/SplitReveal.jsx";
 import ProjectArt from "../components/ProjectArt.jsx";
@@ -48,10 +48,10 @@ export default function Projects() {
             <b>04</b> Selected work
           </p>
           <SplitReveal id="work-title" className="h2">
-            Things I've <span className="accent">built &amp; shipped.</span>
+            {headings.work.title} <span className="accent">{headings.work.accent}</span>
           </SplitReveal>
           <p className="lead" data-reveal>
-            {projects.length} projects, from a live client store to real-time systems. Open any of them for the case study.
+            {headings.work.lead.replace("{count}", projects.length)}
           </p>
         </header>
 

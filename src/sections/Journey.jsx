@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { journey } from "../content.js";
+import { journey, headings } from "../content.js";
 import { gsap, reducedMotion } from "../lib/motion.js";
 import SplitReveal from "../components/SplitReveal.jsx";
 import "./Journey.css";
@@ -30,7 +30,7 @@ export default function Journey() {
             <b>05</b> Journey
           </p>
           <SplitReveal id="journey-title" className="h2">
-            Experience &amp; <span className="accent">education.</span>
+            {headings.journey.title} <span className="accent">{headings.journey.accent}</span>
           </SplitReveal>
         </header>
 

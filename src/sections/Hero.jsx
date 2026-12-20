@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { person, site } from "../content.js";
+import { person, site, heroMeta } from "../content.js";
 import { gsap, reducedMotion, scrollTo } from "../lib/motion.js";
 import { ArrowDown, Download } from "../components/Icons.jsx";
 import Magnetic from "../components/Magnetic.jsx";
@@ -91,22 +91,21 @@ export default function Hero({ ready }) {
           </div>
 
           <dl className="hero-meta hero-fade">
-            <div>
-              <dt>Builds with</dt>
-              <dd>React · Node · Express · MongoDB</dd>
-            </div>
-            <div>
-              <dt>Studying</dt>
-              <dd>B.Tech CSE · PSIT Kanpur</dd>
-            </div>
-            <div>
-              <dt>Shipped</dt>
-              <dd>
-                <a className="ulink" href="https://preza.co.in/" target="_blank" rel="noopener noreferrer">
-                  preza.co.in<span className="sr-only"> (opens in a new tab)</span>
-                </a>
-              </dd>
-            </div>
+            {heroMeta.map((m) => (
+              <div key={m.label}>
+                <dt>{m.label}</dt>
+                <dd>
+                  {m.href ? (
+                    <a className="ulink" href={m.href} target="_blank" rel="noopener noreferrer">
+                      {m.value}
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  ) : (
+                    m.value
+                  )}
+                </dd>
+              </div>
+            ))}
           </dl>
         </div>
       </div>

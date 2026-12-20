@@ -33,7 +33,7 @@ export default function About() {
             decoding="async"
           />
           <figcaption>
-            <span>That's me, also the guy running at the bottom of your screen.</span>
+            <span>{about.caption}</span>
           </figcaption>
         </figure>
       </div>

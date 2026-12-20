@@ -121,7 +121,7 @@ export default function Contact() {
                   Send message <Send />
                 </button>
               </Magnetic>
-              <p className="contact-hint">The runner will press the button for you.</p>
+              {contact.hint && <p className="contact-hint">{contact.hint}</p>}
             </div>
             <p className={`contact-status ${status}`} role="status" aria-live="polite">
               {message}

@@ -40,6 +40,24 @@ export const socials = [
   { label: "HackerRank", handle: "anshumannigam40", href: "https://www.hackerrank.com/profile/anshumannigam40" },
 ];
 
+// Small facts under the hero pitch. `href` makes the value a link.
+export const heroMeta = [
+  { label: "Builds with", value: "React · Node · Express · MongoDB" },
+  { label: "Studying", value: "B.Tech CSE · PSIT Kanpur" },
+  { label: "Shipped", value: "preza.co.in", href: "https://preza.co.in/" },
+];
+
+// Section headlines: `accent` is the orange part. In `lead`, {count} becomes the number of projects.
+export const headings = {
+  skills: { title: "The full stack,", accent: "end to end.", lead: "Pick a skill to see where I've actually used it." },
+  work: {
+    title: "Things I've",
+    accent: "built & shipped.",
+    lead: "{count} projects, from a live client store to real-time systems. Open any of them for the case study.",
+  },
+  journey: { title: "Experience &", accent: "education." },
+};
+
 export const about = {
   heading: "Self-taught, project-driven, shipping since day one.",
   // Paragraphs. Keep it short and real.
@@ -48,6 +66,7 @@ export const about = {
     "Since then I've been going deeper into the full stack: real-time apps over WebSockets, REST APIs in Express, and data in MongoDB and SQL, backed by daily practice in data structures and algorithms in C++.",
     "I'm looking for a remote full-stack or software internship at a startup where I can ship production features and keep levelling up.",
   ],
+  caption: "That's me, also the one running along the bottom of your screen.",
   // TODO: add one personal line (hobbies, what you do away from the keyboard). Empty = hidden.
   personal: "",
   stats: [
@@ -256,6 +275,7 @@ export const contact = {
   // Formspree form ID (the part after formspree.io/f/). Create a free form at formspree.io.
   // Empty = the form opens the visitor's email app with the message pre-filled instead.
   formspreeId: "", // TODO
+  hint: "The runner will press the button for you.",
 };
 
 // Labels for the running-track HUD, one per section (matches section ids).

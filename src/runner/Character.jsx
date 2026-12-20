@@ -45,7 +45,7 @@ const Leg = ({ side }) => {
 export default function Character() {
   return (
     <svg className="runner-svg" viewBox="0 0 120 160" aria-hidden="true" focusable="false">
-      {/* crate he sits on (skills / sleep) */}
+      {/* crate to sit on (skills / sleep) */}
       <g data-j="crate" opacity="0">
         <rect x="34" y="121" width="34" height="35" rx="3" className="c-crate" />
         <text x="51" y="143.5" textAnchor="middle" className="c-crate-text">{"{ }"}</text>

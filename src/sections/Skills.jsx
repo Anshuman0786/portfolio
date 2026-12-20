@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { skills, projects } from "../content.js";
+import { skills, projects, headings } from "../content.js";
 import SplitReveal from "../components/SplitReveal.jsx";
 import { scrollTo, finePointer } from "../lib/motion.js";
 import "./Skills.css";
@@ -38,10 +38,10 @@ export default function Skills() {
             <b>03</b> Skills
           </p>
           <SplitReveal id="skills-title" className="h2">
-            The full stack, <span className="accent">end to end.</span>
+            {headings.skills.title} <span className="accent">{headings.skills.accent}</span>
           </SplitReveal>
           <p className="lead" data-reveal>
-            Pick a skill to see where I've actually used it.
+            {headings.skills.lead}
           </p>
         </header>
 
