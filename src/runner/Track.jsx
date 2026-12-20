@@ -134,7 +134,6 @@ export default function Track() {
         className="tk-toggle"
         aria-pressed={!hidden}
         onClick={() => setHidden((h) => !h)}
-        data-cursor="hover"
       >
         <span className="tk-toggle-dot" aria-hidden="true" />
         {hidden ? "Show runner" : "Hide runner"}

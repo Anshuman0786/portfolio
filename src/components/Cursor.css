@@ -16,50 +16,120 @@
 .cursor:not(:popover-open):not([hidden]) { display: block; } /* no-popover browsers */
 .cursor[hidden] { display: none; }
 
-.cursor-dot, .cursor-ring {
+/* every part is a 0×0 box placed at the pointer by JS; children hang off its origin */
+.cur-step, .cur-arrow, .cur-flag, .cur-puck {
   position: fixed;
   top: 0;
   left: 0;
+  width: 0;
+  height: 0;
   pointer-events: none;
-  border-radius: 50%;
   will-change: transform;
 }
-.cursor-dot {
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
-  background: var(--accent);
-  transition: opacity 0.2s, scale 0.25s var(--ease-out);
-}
-.cursor-ring {
-  width: 40px;
-  height: 40px;
-  margin: -20px 0 0 -20px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(242, 239, 232, 0.5);
-  mix-blend-mode: difference;
-  transition: scale 0.35s var(--ease-out), width 0.35s var(--ease-out), height 0.35s var(--ease-out), margin 0.35s var(--ease-out), background-color 0.3s, border-color 0.3s, opacity 0.2s;
-}
-.cursor-ring[data-state="hover"] { scale: 1.6; background: rgba(242, 239, 232, 0.9); border-color: transparent; }
-.cursor-dot[data-state="hover"], .cursor-dot[data-state="label"], .cursor-dot[data-state="text"] { scale: 0; }
-.cursor-ring[data-state="text"] { scale: 0.5; opacity: 0.4; }
-.cursor-ring[data-state="label"] {
-  width: 84px;
-  height: 84px;
-  margin: -42px 0 0 -42px;
-  background: var(--accent);
-  border-color: transparent;
-  mix-blend-mode: normal;
-}
-.cursor-ring.is-down { scale: 0.8; }
-.cursor-label {
-  font: 700 11px/1 var(--f-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent-ink);
-  opacity: 0;
+
+/* heading arrow: tip of the chevron sits exactly on the pointer */
+.cur-arrow svg {
+  position: absolute;
+  max-width: none; /* global reset caps svg at 100% of the 0×0 parent */
+  left: -26px;
+  top: -12px;
+  overflow: visible;
   transition: opacity 0.2s;
 }
-.cursor-ring[data-state="label"] .cursor-label { opacity: 1; }
-html.cursor-out .cursor-dot, html.cursor-out .cursor-ring { opacity: 0; }
+.cur-arrow path {
+  fill: var(--accent);
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+/* footstep trail */
+.cur-step::before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.cur-step { opacity: 0; }
+
+/* signpost flag: pole stands on the pointer, notched pennant at the top (same as the track posts) */
+.cur-flag-inner {
+  position: absolute;
+  left: -1px;
+  bottom: 0;
+  display: block;
+  transform: scale(0.2) rotate(-12deg);
+  transform-origin: 1px 100%;
+  opacity: 0;
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s;
+}
+.cur-flag-pole {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 2px;
+  height: 34px;
+  border-radius: 1px;
+  background: var(--fg);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.cur-flag-pole::after { /* foot of the pole = the hotspot */
+  content: "";
+  position: absolute;
+  left: -2px;
+  bottom: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fg);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.cur-flag-body {
+  position: absolute;
+  left: 2px;
+  bottom: 12px;
+  padding: 6px 14px 6px 9px;
+  font: 700 11px/1 var(--f-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--accent-ink);
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%);
+  filter: drop-shadow(0 0 0.5px var(--ink));
+}
+.cursor[data-state="label"] .cur-flag-inner { transform: none; opacity: 1; }
+/* near the top of the window the post hangs downward so the flag stays on screen */
+.cursor.is-low .cur-flag-inner { bottom: auto; top: 0; transform-origin: 1px 0; }
+.cursor.is-low .cur-flag-pole { bottom: auto; top: 0; }
+.cursor.is-low .cur-flag-pole::after { bottom: auto; top: -3px; }
+.cursor.is-low .cur-flag-body { bottom: auto; top: 12px; }
+
+/* magnet puck over buttons */
+.cur-puck::before {
+  content: "";
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--fg);
+  box-shadow: 0 0 0 2px var(--ink), 0 6px 16px rgba(0, 0, 0, 0.35);
+  transform: scale(0);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.cursor[data-state="magnet"] .cur-puck::before { transform: none; }
+
+/* hidden states */
+html.cursor-out .cursor,
+html.cursor-native .cursor { opacity: 0; }
+.cursor { transition: opacity 0.2s; }
+/* native cursor returns for form fields and iframes */
+html.has-cursor.cursor-native, html.has-cursor.cursor-native * { cursor: auto; }
+html.has-cursor.cursor-native input, html.has-cursor.cursor-native textarea { cursor: text; }
