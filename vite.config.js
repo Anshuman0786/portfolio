@@ -1,6 +1,87 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { site, person, socials } from "./src/content.js";
+
+// Public URL: SITE_URL env > Vercel/Netlify build env > content.js site.url
+function siteUrl() {
+  const env = process.env;
+  const url =
+    env.SITE_URL ||
+    (env.VERCEL_PROJECT_PRODUCTION_URL && `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`) ||
+    (env.NETLIFY && env.URL) ||
+    site.url ||
+    "";
+  return url.replace(/\/$/, "");
+}
+
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+
+// Fills index.html placeholders from content.js, preloads critical fonts,
+// and writes sitemap.xml + robots.txt.
+function seo() {
+  const url = siteUrl();
+  return {
+    name: "portfolio-seo",
+    transformIndexHtml: {
+      order: "post",
+      handler(html, ctx) {
+        const jsonLd = {
+          "@context": "https://schema.org",
+          "@type": "Person",
+          name: person.name,
+          jobTitle: person.role,
+          email: `mailto:${person.email}`,
+          address: { "@type": "PostalAddress", addressLocality: "Kanpur", addressCountry: "IN" },
+          alumniOf: { "@type": "CollegeOrUniversity", name: "Pranveer Singh Institute of Technology (PSIT)" },
+          sameAs: socials.map((s) => s.href),
+          ...(url && { url }),
+        };
+        let out = html
+          .replaceAll("%TITLE%", esc(site.title))
+          .replaceAll("%DESCRIPTION%", esc(site.description))
+          .replaceAll("%NAME%", esc(person.name))
+          .replace("%JSON_LD%", JSON.stringify(jsonLd).replace(/</g, "\\u003c"));
+        out = url
+          ? out.replaceAll("%SITE_URL%", url)
+          : out.replace(/\s*<link rel="canonical"[^>]*>/, "").replace(/\s*<meta property="og:url"[^>]*>/, "").replaceAll("%SITE_URL%", "");
+
+        // preload the two fonts used above the fold (build only)
+        if (ctx.bundle) {
+          const fonts = Object.keys(ctx.bundle).filter((f) =>
+            /(bricolage-grotesque-latin-wght-normal|inter-latin-wght-normal)-.*\.woff2$/.test(f),
+          );
+          const links = fonts.map((f) => `<link rel="preload" href="/${f}" as="font" type="font/woff2" crossorigin>`).join("\n    ");
+          out = out.replace("</title>", `</title>\n    ${links}`);
+        }
+        return out;
+      },
+    },
+    generateBundle() {
+      if (!url) {
+        this.warn("No site URL set (content.js site.url or SITE_URL): skipping sitemap and absolute OG URLs.");
+        this.emitFile({ type: "asset", fileName: "robots.txt", source: "User-agent: *\nAllow: /\n" });
+        return;
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      this.emitFile({
+        type: "asset",
+        fileName: "sitemap.xml",
+        source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${url}/</loc><lastmod>${today}</lastmod><priority>1.0</priority></url>\n</urlset>\n`,
+      });
+      this.emitFile({ type: "asset", fileName: "robots.txt", source: `User-agent: *\nAllow: /\n\nSitemap: ${url}/sitemap.xml\n` });
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), seo()],
+  build: {
+    target: "es2020",
+    cssCodeSplit: false,
+    rollupOptions: {
+      output: {
+        manualChunks: { gsap: ["gsap", "gsap/ScrollTrigger", "gsap/SplitText", "lenis"] },
+      },
+    },
+  },
 });
