@@ -55,12 +55,15 @@ export default function Nav() {
   return (
     <header className={`nav ${hidden ? "is-hidden" : ""} ${solid ? "is-solid" : ""}`}>
       <div className="nav-inner">
-        <a href="#top" className="nav-logo" onClick={(e) => go(e, "top")} aria-label={`${person.name}, back to top`}>
-          <span className="nav-logo-mark">{person.initials}</span>
+        <a href="#top" className="nav-logo" onClick={(e) => go(e, "top")}>
+          <span className="nav-logo-mark" aria-hidden="true">
+            {person.initials}
+          </span>
           <span className="nav-logo-text">
             {person.name}
             <small>{person.role}</small>
           </span>
+          <span className="sr-only">, back to top</span>
         </a>
 
         <nav aria-label="Primary" className="nav-links">

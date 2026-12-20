@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { site, person, socials } from "./src/content.js";
+import { site, person, socials, projects, skills } from "./src/content.js";
 
 // Public URL: SITE_URL env > Vercel/Netlify build env > content.js site.url
 function siteUrl() {
@@ -57,6 +57,30 @@ function seo() {
       },
     },
     generateBundle() {
+      // plain-text summary for AI assistants / agents (llmstxt.org)
+      this.emitFile({
+        type: "asset",
+        fileName: "llms.txt",
+        source: [
+          `# ${person.name}`,
+          "",
+          `> ${person.role} based in ${person.location}. ${person.availability}.`,
+          "",
+          person.pitch,
+          "",
+          "## Projects",
+          ...projects.map((p) => `- ${p.title} (${p.kind}): ${p.summary} Stack: ${p.tech.join(", ")}.${p.live ? ` Live: ${p.live}` : ""}`),
+          "",
+          "## Skills",
+          ...skills.map((g) => `- ${g.group}: ${g.items.join(", ")}`),
+          "",
+          "## Links",
+          `- Resume (PDF): ${url}${site.resume}`,
+          `- Email: ${person.email}`,
+          ...socials.map((s) => `- ${s.label}: ${s.href}`),
+          "",
+        ].join("\n"),
+      });
       if (!url) {
         this.warn("No site URL set (content.js site.url or SITE_URL): skipping sitemap and absolute OG URLs.");
         this.emitFile({ type: "asset", fileName: "robots.txt", source: "User-agent: *\nAllow: /\n" });

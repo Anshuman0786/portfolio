@@ -59,6 +59,7 @@
 
 /* world objects: positioned in world px by the engine, whole layer translated */
 .tk-world { position: absolute; inset: 0; will-change: transform; }
+.tk-post, .tk-hurdle, .tk-send { left: -9999px; } /* parked until the engine measures */
 
 .tk-post {
   position: absolute;
@@ -132,6 +133,8 @@
 /* the character */
 .tk-char {
   position: absolute;
+  left: 16%;
+  margin-left: calc(var(--char-h) * -0.375); /* centred on 16%: keep in sync with engine.js */
   bottom: calc(var(--floor) - 3px);
   width: calc(var(--char-h) * 0.75);
   height: var(--char-h);
@@ -258,6 +261,7 @@
 
 @media (max-width: 699px) {
   .track { --floor: 16px; --char-h: 62px; }
+  .tk-char { left: 20%; }
   .tk-hud { top: 10px; right: calc(var(--gutter) + 124px); gap: 8px; }
   .tk-hud-track { display: none; }
   .tk-post { height: 40px; }

@@ -26,7 +26,12 @@ export default function Preloader({ onDone }) {
       /* ignore */
     }
     const n = { v: 0 };
-    const ctx = gsap.context(() => {
+    const ctx = gsap.context(() => {}, root);
+    let cancelled = false;
+    // start once the display font is in (max 1.2 s) so the swap happens while hidden
+    const fontsReady = Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 1200))]);
+    fontsReady.then(() => !cancelled && ctx.add(() => {
+      root.current.classList.add("is-ready");
       gsap
         .timeline({ onComplete: onDone })
         .from(".pl-char", { yPercent: 115, duration: 0.9, stagger: 0.035, ease: "expo.out" }, 0.1)
@@ -41,8 +46,11 @@ export default function Preloader({ onDone }) {
         .to(".pl-char", { yPercent: -115, duration: 0.6, stagger: 0.02, ease: "expo.in" }, 1.35)
         .to(".pl-meta", { autoAlpha: 0, duration: 0.3 }, 1.4)
         .to(root.current, { yPercent: -100, duration: 0.85, ease: "expo.inOut" }, 1.75);
-    }, root);
-    return () => ctx.revert();
+    }));
+    return () => {
+      cancelled = true;
+      ctx.revert();
+    };
   }, [onDone]);
 
   const word = (w) =>

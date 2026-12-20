@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { skills, projects } from "../content.js";
 import SplitReveal from "../components/SplitReveal.jsx";
-import { scrollTo } from "../lib/motion.js";
+import { scrollTo, finePointer } from "../lib/motion.js";
 import "./Skills.css";
 
 const MARQUEE = ["React", "Node.js", "Express", "MongoDB", "WebSockets", "Redis", "Docker", "Shopify", "C++", "REST"];
@@ -14,7 +14,6 @@ export default function Skills() {
     return map;
   }, []);
   const [active, setActive] = useState("React.js");
-  const used = usage[active] ?? [];
 
   return (
     <section id="skills" className="section skills" aria-labelledby="skills-title">
@@ -65,7 +64,7 @@ export default function Skills() {
                           className="skill"
                           aria-pressed={active === s}
                           onClick={() => setActive(s)}
-                          onMouseEnter={() => setActive(s)}
+                          onMouseEnter={finePointer ? () => setActive(s) : undefined}
                         >
                           <span>{s}</span>
                           {n > 0 && (
@@ -82,41 +81,45 @@ export default function Skills() {
             ))}
           </div>
 
+          {/* every skill's panel is stacked in one grid cell and only the active one is visible,
+              so the box is always as tall as the tallest panel: picking a skill never shifts the page */}
           <aside className="skills-detail" aria-live="polite" data-reveal>
-            <p className="eyebrow">Selected</p>
-            <p className="skills-detail-name" key={active}>
-              {active}
-            </p>
-            {used.length > 0 ? (
-              <>
-                <p className="skills-detail-count">
-                  Used in <strong>{used.length}</strong> of my {projects.length} projects
-                </p>
-                <div className="skills-meter" aria-hidden="true">
-                  {projects.map((p) => (
-                    <span key={p.slug} className={used.includes(p) ? "on" : ""} />
-                  ))}
-                </div>
-                <ul className="skills-detail-list">
-                  {used.map((p) => (
-                    <li key={p.slug}>
-                      <a
-                        href={`#project-${p.slug}`}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          scrollTo(`#project-${p.slug}`, { offset: -innerHeight * 0.3 });
-                        }}
-                      >
-                        {p.title}
-                        <span>{p.kind}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : (
-              <p className="skills-detail-count">Part of my everyday toolkit and coursework, not tied to a single project.</p>
-            )}
+            {Object.entries(usage).map(([skill, used]) => (
+              <div className="skills-panel" key={skill} hidden={skill !== active} data-active={skill === active || undefined}>
+                <p className="eyebrow">Selected</p>
+                <p className="skills-detail-name">{skill}</p>
+                {used.length > 0 ? (
+                  <>
+                    <p className="skills-detail-count">
+                      Used in <strong>{used.length}</strong> of my {projects.length} projects
+                    </p>
+                    <div className="skills-meter" aria-hidden="true">
+                      {projects.map((p) => (
+                        <span key={p.slug} className={used.includes(p) ? "on" : ""} />
+                      ))}
+                    </div>
+                    <ul className="skills-detail-list">
+                      {used.map((p) => (
+                        <li key={p.slug}>
+                          <a
+                            href={`#project-${p.slug}`}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              scrollTo(`#project-${p.slug}`, { offset: -innerHeight * 0.3 });
+                            }}
+                          >
+                            {p.title}
+                            <span>{p.kind}</span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <p className="skills-detail-count">Part of my everyday toolkit and coursework, not tied to a single project.</p>
+                )}
+              </div>
+            ))}
           </aside>
         </div>
       </div>

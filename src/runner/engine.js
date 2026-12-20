@@ -8,7 +8,6 @@ import { gsap } from "gsap";
 import { RIG, POSES, JUMP, run, lerpPose, newPose } from "./poses.js";
 import { getScroll } from "../lib/motion.js";
 
-const VIEW_W = 120; // character viewBox width
 const STRIDE = 140; // world px (in character units) per full run cycle
 const SLEEP_AFTER = 12; // seconds idle before dozing off
 const SPRITE_FRAMES = 8;
@@ -43,7 +42,7 @@ export function createTrack(el, { sprite = false, reduced = false, sections, onZ
     const mobile = w < 700;
     const charH = charEl.clientHeight;
     const s = charH / 160; // px per viewBox unit
-    const C = Math.round(w * (mobile ? 0.2 : 0.16)); // character's screen x (centre)
+    const C = Math.round(w * (mobile ? 0.2 : 0.16)); // character's screen x (centre), matches .tk-char in Track.css
     const k = mobile ? 0.32 : 0.5; // world px per scrolled px
     const vh = innerHeight;
     const max = Math.max(1, document.documentElement.scrollHeight - vh);
@@ -64,7 +63,6 @@ export function createTrack(el, { sprite = false, reduced = false, sections, onZ
 
     m = { w, mobile, s, C, k, max, zones, hops, hopLen: 150 * s, hopH: (mobile ? 30 : 44) / s };
 
-    charEl.style.left = `${C - (VIEW_W * s) / 2}px`;
     zones.forEach((z, i) => posts[i - 1] && (posts[i - 1].style.left = `${k * z.start + C + 60 * s}px`));
     hurdles.forEach((h, i) => (h.style.left = hops[i] != null ? `${hops[i]}px` : "-9999px"));
     if (sendBtn) sendBtn.style.left = `${k * max + C + 46 * s}px`;

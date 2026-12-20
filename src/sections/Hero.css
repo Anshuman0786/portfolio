@@ -61,7 +61,7 @@
 .hero-name {
   align-self: center;
   display: grid;
-  font-size: clamp(3.1rem, 15.2vw, 13.6rem);
+  font-size: clamp(3.1rem, min(15.2vw, 21vh), 13.6rem);
   text-transform: uppercase;
   margin-left: -0.04em;
   will-change: transform;

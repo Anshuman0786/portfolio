@@ -17,6 +17,7 @@
   letter-spacing: -0.04em;
   text-transform: uppercase;
 }
+.preloader:not(.is-ready) .pl-name { visibility: hidden; }
 .pl-word { display: inline-flex; overflow: clip; padding-bottom: 0.04em; }
 .pl-char { display: inline-block; }
 .pl-meta {

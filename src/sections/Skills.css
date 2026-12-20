@@ -81,6 +81,7 @@
 }
 
 .skills-detail {
+  display: grid;
   position: sticky;
   top: calc(var(--nav-h) + 24px);
   padding: 28px;
@@ -90,11 +91,14 @@
     radial-gradient(120% 80% at 100% 0%, rgba(255, 106, 31, 0.14), transparent 60%),
     var(--bg-2);
 }
+/* all panels share one cell; hidden ones keep their size but are invisible and inert */
+.skills-panel { grid-area: 1 / 1; }
+.skills-panel[hidden] { display: block; visibility: hidden; }
+.skills-panel[data-active] .skills-detail-name { animation: detailIn 0.5s var(--ease-out); }
 .skills-detail-name {
   margin: 14px 0 10px;
   font: 760 clamp(2rem, 3vw, 2.7rem)/1 var(--f-display);
   letter-spacing: -0.035em;
-  animation: detailIn 0.5s var(--ease-out);
 }
 @keyframes detailIn { from { opacity: 0; transform: translateY(10px); } }
 .skills-detail-count { color: var(--muted); font-size: 15px; }
