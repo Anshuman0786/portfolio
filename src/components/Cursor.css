@@ -1,8 +1,25 @@
+/* Popover reset: the wrapper sits in the top layer, covers nothing, catches nothing. */
+.cursor[popover], .cursor {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647; /* for browsers without the Popover API */
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+  pointer-events: none;
+  color: inherit;
+}
+.cursor:not(:popover-open):not([hidden]) { display: block; } /* no-popover browsers */
+.cursor[hidden] { display: none; }
+
 .cursor-dot, .cursor-ring {
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 200;
   pointer-events: none;
   border-radius: 50%;
   will-change: transform;
@@ -22,20 +39,22 @@
   place-items: center;
   border: 1px solid rgba(242, 239, 232, 0.5);
   mix-blend-mode: difference;
-  transition: scale 0.35s var(--ease-out), background-color 0.3s, border-color 0.3s, opacity 0.2s;
+  transition: scale 0.35s var(--ease-out), width 0.35s var(--ease-out), height 0.35s var(--ease-out), margin 0.35s var(--ease-out), background-color 0.3s, border-color 0.3s, opacity 0.2s;
 }
 .cursor-ring[data-state="hover"] { scale: 1.6; background: rgba(242, 239, 232, 0.9); border-color: transparent; }
 .cursor-dot[data-state="hover"], .cursor-dot[data-state="label"], .cursor-dot[data-state="text"] { scale: 0; }
 .cursor-ring[data-state="text"] { scale: 0.5; opacity: 0.4; }
 .cursor-ring[data-state="label"] {
-  scale: 2.3;
+  width: 84px;
+  height: 84px;
+  margin: -42px 0 0 -42px;
   background: var(--accent);
   border-color: transparent;
   mix-blend-mode: normal;
 }
 .cursor-ring.is-down { scale: 0.8; }
 .cursor-label {
-  font: 600 6px/1 var(--f-mono);
+  font: 700 11px/1 var(--f-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--accent-ink);
