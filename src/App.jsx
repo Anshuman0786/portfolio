@@ -1,48 +1,71 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { startSmoothScroll, ScrollTrigger, stopScroll, resumeScroll } from "./lib/motion.js";
+import Preloader, { shouldShowPreloader } from "./components/Preloader.jsx";
 import Cursor from "./components/Cursor.jsx";
-import RunnerStrip from "./components/RunnerStrip.jsx";
+import Nav from "./components/Nav.jsx";
+import Track from "./runner/Track.jsx";
 import Hero from "./sections/Hero.jsx";
 import About from "./sections/About.jsx";
 import Skills from "./sections/Skills.jsx";
 import Projects from "./sections/Projects.jsx";
 import Journey from "./sections/Journey.jsx";
 import Contact from "./sections/Contact.jsx";
-import ReactPage from "./skills/React.jsx";
-import VSCodePage from "./skills/VSCode.jsx";
-import GitHubPage from "./skills/GitHub.jsx";
-import JSPage from "./skills/JS.jsx";
-import "./components/Panel.css";
+import Footer from "./sections/Footer.jsx";
 
-export default function App() {
-  // when a page scrolls in, the page before it fades + zooms out (".leaving")
+// fade/slide [data-reveal] elements in the first time they scroll into view
+function useReveal() {
   useEffect(() => {
     const io = new IntersectionObserver(
       (entries) =>
-        entries.forEach((e) =>
-          e.target.previousElementSibling?.classList.toggle("leaving", e.isIntersecting),
-        ),
-      { threshold: 0.15 },
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          e.target.classList.add("is-in");
+          io.unobserve(e.target);
+        }),
+      { rootMargin: "0px 0px -8% 0px" },
     );
-    document.querySelectorAll(".panels-section, .skill-page").forEach((s) => io.observe(s));
+    document.querySelectorAll("[data-reveal]").forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, []);
+}
+
+export default function App() {
+  const [intro] = useState(shouldShowPreloader);
+  const [ready, setReady] = useState(!intro);
+  const done = useCallback(() => setReady(true), []);
+
+  useEffect(() => {
+    startSmoothScroll();
+    if (intro) stopScroll();
+    // layout changes once web fonts land
+    document.fonts?.ready.then(() => ScrollTrigger.refresh());
+  }, [intro]);
+
+  useEffect(() => {
+    if (ready) resumeScroll();
+  }, [ready]);
+
+  useReveal();
 
   return (
     <>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      {intro && !ready && <Preloader onDone={done} />}
       <Cursor />
-      <RunnerStrip />
-      <Hero />
-      <section className="panels-section" data-section="panels">
+      <Nav />
+      <main id="main" tabIndex={-1}>
+        <Hero ready={ready} />
         <About />
         <Skills />
         <Projects />
         <Journey />
         <Contact />
-      </section>
-      <ReactPage />
-      <VSCodePage />
-      <GitHubPage />
-      <JSPage />
+      </main>
+      <Footer />
+      <Track />
+      <div className="grain" aria-hidden="true" />
     </>
   );
 }

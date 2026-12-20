@@ -1,19 +1,125 @@
-import Panel from "../components/Panel.jsx";
+import { useMemo, useState } from "react";
+import { skills, projects } from "../content.js";
+import SplitReveal from "../components/SplitReveal.jsx";
+import { scrollTo } from "../lib/motion.js";
 import "./Skills.css";
 
-const SKILLS = ["React", "JavaScript", "HTML / CSS", "GSAP", "Java", "AI Tools", "Figma", "Node.js"];
+const MARQUEE = ["React", "Node.js", "Express", "MongoDB", "WebSockets", "Redis", "Docker", "Shopify", "C++", "REST"];
 
 export default function Skills() {
+  // which projects use each skill, computed from content.js
+  const usage = useMemo(() => {
+    const map = {};
+    skills.forEach((g) => g.items.forEach((s) => (map[s] = projects.filter((p) => p.tech.includes(s)))));
+    return map;
+  }, []);
+  const [active, setActive] = useState("React.js");
+  const used = usage[active] ?? [];
+
   return (
-    <Panel
-      name="skills"
-      desc="Frontend sorcery, cinematic UI, and cutting-edge tooling. Rated S-tier in crafting premium interfaces."
-    >
-      <div className="skill-tags">
-        {SKILLS.map((s) => (
-          <span className="tag" key={s}>{s}</span>
-        ))}
+    <section id="skills" className="section skills" aria-labelledby="skills-title">
+      <div className="skills-marquee" aria-hidden="true">
+        <div className="skills-marquee-track">
+          {[0, 1].map((k) => (
+            <span key={k}>
+              {MARQUEE.map((w) => (
+                <span key={w}>
+                  {w}
+                  <i>✦</i>
+                </span>
+              ))}
+            </span>
+          ))}
+        </div>
       </div>
-    </Panel>
+
+      <div className="wrap">
+        <header className="sec-head">
+          <p className="eyebrow" data-reveal>
+            <b>03</b> Skills
+          </p>
+          <SplitReveal id="skills-title" className="h2">
+            The full stack, <span className="accent">end to end.</span>
+          </SplitReveal>
+          <p className="lead" data-reveal>
+            Pick a skill to see where I've actually used it.
+          </p>
+        </header>
+
+        <div className="skills-layout">
+          <div className="skills-groups">
+            {skills.map((g, gi) => (
+              <div className="skill-group" key={g.group} data-reveal style={{ "--d": gi }}>
+                <h3>
+                  <span className="skill-group-num">0{gi + 1}</span>
+                  {g.group}
+                </h3>
+                <p className="skill-group-blurb">{g.blurb}</p>
+                <ul>
+                  {g.items.map((s) => {
+                    const n = usage[s].length;
+                    return (
+                      <li key={s}>
+                        <button
+                          type="button"
+                          className="skill"
+                          aria-pressed={active === s}
+                          onClick={() => setActive(s)}
+                          onMouseEnter={() => setActive(s)}
+                        >
+                          <span>{s}</span>
+                          {n > 0 && (
+                            <span className="skill-count" aria-label={`used in ${n} project${n > 1 ? "s" : ""}`}>
+                              {n}
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          <aside className="skills-detail" aria-live="polite" data-reveal>
+            <p className="eyebrow">Selected</p>
+            <p className="skills-detail-name" key={active}>
+              {active}
+            </p>
+            {used.length > 0 ? (
+              <>
+                <p className="skills-detail-count">
+                  Used in <strong>{used.length}</strong> of my {projects.length} projects
+                </p>
+                <div className="skills-meter" aria-hidden="true">
+                  {projects.map((p) => (
+                    <span key={p.slug} className={used.includes(p) ? "on" : ""} />
+                  ))}
+                </div>
+                <ul className="skills-detail-list">
+                  {used.map((p) => (
+                    <li key={p.slug}>
+                      <a
+                        href={`#project-${p.slug}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          scrollTo(`#project-${p.slug}`, { offset: -innerHeight * 0.3 });
+                        }}
+                      >
+                        {p.title}
+                        <span>{p.kind}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="skills-detail-count">Part of my everyday toolkit and coursework, not tied to a single project.</p>
+            )}
+          </aside>
+        </div>
+      </div>
+    </section>
   );
 }

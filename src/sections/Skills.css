@@ -1,4 +1,126 @@
-.panel.skills { background-image: linear-gradient(160deg, #5f3dc4, #2d1b69); }
-.panel.skills:hover { background-image: url('/images/skills.webp'); }
+.skills { overflow: clip; }
 
-.skill-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+/* orange marquee band */
+.skills-marquee {
+  margin: calc(clamp(96px, 14vw, 180px) * -1) 0 clamp(80px, 10vw, 140px);
+  padding: 18px 0;
+  color: var(--accent-ink);
+  background: var(--accent);
+  transform: rotate(-1.6deg) scale(1.04);
+  overflow: hidden;
+}
+.skills-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 32s linear infinite;
+}
+.skills-marquee-track > span { display: flex; }
+.skills-marquee-track > span > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 28px;
+  padding-right: 28px;
+  font: 760 clamp(1.6rem, 3.4vw, 3rem)/1 var(--f-display);
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.skills-marquee-track i { font-style: normal; font-size: 0.6em; }
+@keyframes marquee { to { transform: translate3d(-50%, 0, 0); } }
+
+.skills-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+  gap: clamp(32px, 4vw, 64px);
+  align-items: start;
+}
+.skills-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
+.skill-group {
+  padding: 26px 22px 22px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.skill-group h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font: 700 1.5rem/1.1 var(--f-display);
+  letter-spacing: -0.02em;
+}
+.skill-group-num { font: 500 11px/1 var(--f-mono); color: var(--accent); }
+.skill-group-blurb { margin: 6px 0 18px; font-size: 14px; color: var(--muted); }
+.skill-group ul { display: grid; gap: 2px; }
+
+.skill {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  margin: 0 -12px;
+  width: calc(100% + 24px);
+  font-size: 15px;
+  text-align: left;
+  color: var(--muted);
+  border-radius: 10px;
+  transition: color 0.2s, background-color 0.25s;
+}
+.skill:hover { color: var(--fg); }
+.skill[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); }
+.skill-count {
+  min-width: 24px;
+  padding: 3px 7px;
+  font: 600 11px/1 var(--f-mono);
+  text-align: center;
+  border: 1px solid currentColor;
+  border-radius: 99px;
+  opacity: 0.8;
+}
+
+.skills-detail {
+  position: sticky;
+  top: calc(var(--nav-h) + 24px);
+  padding: 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(255, 106, 31, 0.14), transparent 60%),
+    var(--bg-2);
+}
+.skills-detail-name {
+  margin: 14px 0 10px;
+  font: 760 clamp(2rem, 3vw, 2.7rem)/1 var(--f-display);
+  letter-spacing: -0.035em;
+  animation: detailIn 0.5s var(--ease-out);
+}
+@keyframes detailIn { from { opacity: 0; transform: translateY(10px); } }
+.skills-detail-count { color: var(--muted); font-size: 15px; }
+.skills-detail-count strong { color: var(--fg); }
+.skills-meter { display: flex; gap: 4px; margin: 16px 0 20px; }
+.skills-meter span { flex: 1; height: 6px; border-radius: 3px; background: var(--bg-3); transition: background-color 0.3s; }
+.skills-meter span.on { background: var(--accent); }
+.skills-detail-list { display: grid; border-top: 1px solid var(--line); }
+.skills-detail-list a {
+  display: grid;
+  gap: 2px;
+  padding: 12px 0;
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+  transition: color 0.2s, padding 0.3s var(--ease-out);
+}
+.skills-detail-list a span { font-weight: 400; font-size: 13px; color: var(--muted); }
+.skills-detail-list a:hover { color: var(--accent); padding-left: 6px; }
+
+@media (max-width: 1100px) {
+  .skills-layout { grid-template-columns: 1fr; }
+  .skills-detail { position: relative; top: 0; }
+}
+@media (max-width: 760px) {
+  .skills-groups { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skills-marquee-track { animation: none; }
+}

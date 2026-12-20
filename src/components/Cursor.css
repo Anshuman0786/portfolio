@@ -1,23 +1,46 @@
-#cursor, #cursor-ring {
-  position: fixed; top: 0; left: 0;
-  border-radius: 50%;
+.cursor-dot, .cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 200;
   pointer-events: none;
+  border-radius: 50%;
+  will-change: transform;
+}
+.cursor-dot {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  background: var(--accent);
+  transition: opacity 0.2s, scale 0.25s var(--ease-out);
+}
+.cursor-ring {
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(242, 239, 232, 0.5);
   mix-blend-mode: difference;
+  transition: scale 0.35s var(--ease-out), background-color 0.3s, border-color 0.3s, opacity 0.2s;
 }
-#cursor {
-  z-index: 9999;
-  width: 12px; height: 12px;
-  background: var(--amber);
+.cursor-ring[data-state="hover"] { scale: 1.6; background: rgba(242, 239, 232, 0.9); border-color: transparent; }
+.cursor-dot[data-state="hover"], .cursor-dot[data-state="label"], .cursor-dot[data-state="text"] { scale: 0; }
+.cursor-ring[data-state="text"] { scale: 0.5; opacity: 0.4; }
+.cursor-ring[data-state="label"] {
+  scale: 2.3;
+  background: var(--accent);
+  border-color: transparent;
+  mix-blend-mode: normal;
 }
-#cursor-ring {
-  z-index: 9998;
-  width: 36px; height: 36px;
-  border: 1.5px solid var(--amber);
-  opacity: 0.6;
-  transition: width 0.2s, height 0.2s, opacity 0.2s;
+.cursor-ring.is-down { scale: 0.8; }
+.cursor-label {
+  font: 600 6px/1 var(--f-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+  opacity: 0;
+  transition: opacity 0.2s;
 }
-#cursor-ring.big { width: 56px; height: 56px; opacity: 0.3; }
-
-@media (max-width: 900px), (pointer: coarse) {
-  #cursor, #cursor-ring { display: none; }
-}
+.cursor-ring[data-state="label"] .cursor-label { opacity: 1; }
+html.cursor-out .cursor-dot, html.cursor-out .cursor-ring { opacity: 0; }

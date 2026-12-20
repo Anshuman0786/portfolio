@@ -1,43 +1,69 @@
 import { useEffect, useRef } from "react";
+import { gsap, finePointer, reducedMotion } from "../lib/motion.js";
 import "./Cursor.css";
 
-// dot follows the mouse exactly, ring trails behind and grows over panels
+// Dot follows the mouse exactly; ring trails behind. Over links/buttons the ring
+// grows; over anything with data-cursor-label="View" it becomes a labelled disc.
+// Mouse devices only. Touch and keyboard users keep the native behaviour.
 export default function Cursor() {
-  const dotRef = useRef(null);
-  const ringRef = useRef(null);
+  const dot = useRef(null);
+  const ring = useRef(null);
+  const label = useRef(null);
 
   useEffect(() => {
-    if (!matchMedia("(pointer: fine)").matches) return; // touch screens: no custom cursor
-    const dot = dotRef.current;
-    const ring = ringRef.current;
-    let mx = 0, my = 0, rx = 0, ry = 0, raf;
+    if (!finePointer) return;
+    const root = document.documentElement;
+    root.classList.add("has-cursor", "cursor-out"); // hidden until the first move
+    const dur = reducedMotion ? 0 : 0.5;
+    const dx = gsap.quickTo(dot.current, "x", { duration: 0.08, ease: "power3" });
+    const dy = gsap.quickTo(dot.current, "y", { duration: 0.08, ease: "power3" });
+    const rx = gsap.quickTo(ring.current, "x", { duration: dur, ease: "power3" });
+    const ry = gsap.quickTo(ring.current, "y", { duration: dur, ease: "power3" });
+    let state = "";
 
     const onMove = (e) => {
-      mx = e.clientX;
-      my = e.clientY;
-      dot.style.transform = `translate(${mx - 6}px, ${my - 6}px)`;
-      ring.classList.toggle("big", !!e.target.closest?.(".panel"));
+      root.classList.remove("cursor-out");
+      dx(e.clientX);
+      dy(e.clientY);
+      rx(e.clientX);
+      ry(e.clientY);
+      const t = e.target instanceof Element ? e.target : null;
+      const labelled = t?.closest("[data-cursor-label]");
+      const hover = t?.closest("a, button, [data-cursor='hover'], label, summary, [role='button']");
+      const next = labelled ? "label" : hover ? "hover" : t?.closest("input, textarea") ? "text" : "";
+      if (labelled) label.current.textContent = labelled.dataset.cursorLabel;
+      if (next !== state) {
+        ring.current.dataset.state = state = next;
+        dot.current.dataset.state = next;
+      }
     };
-    const follow = () => {
-      const r = ring.offsetWidth / 2;
-      rx += (mx - rx) * 0.14;
-      ry += (my - ry) * 0.14;
-      ring.style.transform = `translate(${rx - r}px, ${ry - r}px)`;
-      raf = requestAnimationFrame(follow);
-    };
+    const onLeave = () => root.classList.add("cursor-out");
+    const onEnter = () => root.classList.remove("cursor-out");
+    const onDown = () => ring.current.classList.add("is-down");
+    const onUp = () => ring.current.classList.remove("is-down");
 
-    document.addEventListener("mousemove", onMove);
-    follow();
+    addEventListener("pointermove", onMove, { passive: true });
+    document.addEventListener("pointerleave", onLeave);
+    document.addEventListener("pointerenter", onEnter);
+    addEventListener("pointerdown", onDown);
+    addEventListener("pointerup", onUp);
     return () => {
-      document.removeEventListener("mousemove", onMove);
-      cancelAnimationFrame(raf);
+      root.classList.remove("has-cursor", "cursor-out");
+      removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerleave", onLeave);
+      document.removeEventListener("pointerenter", onEnter);
+      removeEventListener("pointerdown", onDown);
+      removeEventListener("pointerup", onUp);
     };
   }, []);
 
+  if (!finePointer) return null;
   return (
-    <>
-      <div id="cursor" ref={dotRef} />
-      <div id="cursor-ring" ref={ringRef} />
-    </>
+    <div className="cursor" aria-hidden="true">
+      <div className="cursor-ring" ref={ring}>
+        <span className="cursor-label" ref={label} />
+      </div>
+      <div className="cursor-dot" ref={dot} />
+    </div>
   );
 }
