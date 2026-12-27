@@ -21,7 +21,7 @@ export default function CinemaRoom() {
   const ref = useRef(null);
   const [reel, setReel] = useState(interests[0].id);
   const [playing, setPlaying] = useState(false);
-  useScene(ref, "cinema", TRACKS);
+  useScene(ref, "cinema", TRACKS, { land: 0.32 });
   const selected = interests.find((r) => r.id === reel) ?? interests[0];
 
   return (

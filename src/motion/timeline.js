@@ -143,6 +143,25 @@ function onFocusIn(e) {
   }
 }
 
+// Chapter jumps: the native anchor lands where a scene is fully in (t≈0). Scenes may declare a
+// `land` beat where their main content is shown and interactive; nudge there, but only when the
+// scroll position is still at the anchor's landing point (never fight the visitor's own scroll).
+function land(id) {
+  const s = scenes.get(id);
+  if (!s?.land || !isCine()) return;
+  requestFrame(() => {
+    measure();
+    const anchor = s.top + s.xin;
+    if (Math.abs(window.scrollY - anchor) < window.innerHeight * 0.12) scrollToScene(id, s.land);
+  });
+}
+const hashId = (href) => decodeURIComponent((href || "").split("#")[1] || "");
+const onHashChange = () => land(hashId(location.hash));
+function onHashClick(e) {
+  const a = e.target.closest?.('a[href^="#"]');
+  if (a && !e.defaultPrevented) requestFrame(() => land(hashId(a.getAttribute("href"))));
+}
+
 function start() {
   if (started) return;
   started = true;
@@ -153,6 +172,8 @@ function start() {
   document.fonts?.ready.then(remeasure);
   new ResizeObserver(remeasure).observe(document.body);
   document.addEventListener("focusin", onFocusIn);
+  addEventListener("hashchange", onHashChange);
+  document.addEventListener("click", onHashClick);
   let wasCine = isCine();
   motionStore.subscribe(() => {
     const cine = isCine();
@@ -171,6 +192,7 @@ export function useScene(ref, id, tracks = {}, handlers = {}) {
     const s = { id, el, tracks, t: -1, last: null, windows: [], ...handlers };
     scenes.set(id, s);
     remeasure();
+    if (hashId(location.hash) === id) land(id); // deep link
     return () => {
       scenes.delete(id);
     };

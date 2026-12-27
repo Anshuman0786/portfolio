@@ -15,45 +15,56 @@ const MAX_STROKES = 600;
 function load() {
   try {
     const raw = JSON.parse(storage.get(KEYS.journal, "null"));
-    if (raw && raw.v === 1 && raw.pages && typeof raw.pages === "object") return raw.pages;
+    if (raw && raw.v === 1 && raw.pages && typeof raw.pages === "object") {
+      const notes = raw.notes && typeof raw.notes === "object" ? raw.notes : {};
+      return { pages: raw.pages, notes };
+    }
   } catch {
     /* ignore */
   }
-  return {};
+  return { pages: {}, notes: {} };
 }
 
 export default function JournalCanvas({ page, pageTitle }) {
   const canvas = useRef(null);
   const ctx = useRef(null);
   const size = useRef({ w: 1, h: 1 });
-  const pages = useRef(null); // { [page]: { strokes, redo, undoable } }
+  const pages = useRef(null); // { [page]: { strokes, redo, undoable, note } }
   const active = useRef(null);
   const [tool, setTool] = useState("pencil");
   const [confirming, setConfirming] = useState(false);
-  const [note, setNote] = useState("");
   const [status, setStatus] = useState("");
   const [, force] = useState(0);
 
   if (pages.current === null) pages.current = {};
   const book = useCallback(() => {
     const p = pages.current;
-    if (!p[page]) p[page] = { strokes: [], redo: [], undoable: 0 };
+    if (!p[page]) p[page] = { strokes: [], redo: [], undoable: 0, note: "" };
     return p[page];
   }, [page]);
 
   // hydrate saved sketches after mount (never during SSR)
   useEffect(() => {
-    const saved = load();
-    for (const k of Object.keys(saved)) {
-      if (Array.isArray(saved[k])) pages.current[k] = { strokes: saved[k], redo: [], undoable: 0 };
+    const { pages: saved, notes } = load();
+    for (const k of new Set([...Object.keys(saved), ...Object.keys(notes)])) {
+      pages.current[k] = {
+        strokes: Array.isArray(saved[k]) ? saved[k] : [],
+        redo: [],
+        undoable: 0,
+        note: typeof notes[k] === "string" ? notes[k].slice(0, 280) : "",
+      };
     }
     force((n) => n + 1);
   }, []);
 
   const save = useCallback(() => {
     const out = {};
-    for (const [k, v] of Object.entries(pages.current)) if (v.strokes.length) out[k] = v.strokes;
-    const json = JSON.stringify({ v: 1, pages: out });
+    const notes = {};
+    for (const [k, v] of Object.entries(pages.current)) {
+      if (v.strokes.length) out[k] = v.strokes;
+      if (v.note) notes[k] = v.note;
+    }
+    const json = JSON.stringify({ v: 1, pages: out, notes });
     if (json.length < 400_000) storage.set(KEYS.journal, json);
   }, []);
 
@@ -103,8 +114,14 @@ export default function JournalCanvas({ page, pageTitle }) {
   useEffect(() => {
     redraw();
     setConfirming(false);
-    setNote("");
   }, [page, redraw]);
+
+  const note = pages.current[page]?.note ?? "";
+  const setNote = (text) => {
+    book().note = text;
+    save();
+    force((n) => n + 1);
+  };
 
   const point = (e) => {
     const r = canvas.current.getBoundingClientRect();
@@ -176,7 +193,7 @@ export default function JournalCanvas({ page, pageTitle }) {
     b.strokes = [];
     b.redo = [];
     b.undoable = 0;
-    setNote("");
+    b.note = "";
     setConfirming(false);
     redraw();
     save();

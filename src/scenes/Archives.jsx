@@ -41,6 +41,7 @@ export default function Archives() {
   const [open, setOpen] = useState(null);
 
   useScene(ref, "archives", TRACKS, {
+    land: 0.17,
     onMeasure() {
       const el = track.current;
       if (el) max.current = Math.max(0, el.scrollWidth - el.parentElement.clientWidth);
@@ -139,11 +140,11 @@ export default function Archives() {
                     ))}
                   </ul>
                   <div className="card-actions">
-                    <button type="button" className="btn btn-solid js-only" onClick={() => setOpen(p)}>
-                      Open the file<span className="sr-only">: {p.title}</span>
+                    <button type="button" className="btn btn-solid js-only" onClick={() => setOpen(p)} aria-label={`Open the file: ${p.title}`}>
+                      Open the file
                     </button>
-                    <a className="btn no-js-only" href={`/recruiter/#project-${p.slug}`}>
-                      Read the case<span className="sr-only">: {p.title}</span>
+                    <a className="btn no-js-only" href={`/recruiter/#project-${p.slug}`} aria-label={`Read the case: ${p.title}`}>
+                      Read the case
                     </a>
                     {p.live && (
                       <a className="btn" href={p.live} target="_blank" rel="noopener noreferrer">
@@ -172,8 +173,8 @@ export default function Archives() {
                         <h4>{p.title}</h4>
                         <p className="meta">{p.kind}</p>
                         <p>{p.summary}</p>
-                        <button type="button" className="btn js-only" onClick={() => setOpen(p)}>
-                          Open the file<span className="sr-only">: {p.title}</span>
+                        <button type="button" className="btn js-only" onClick={() => setOpen(p)} aria-label={`Open the file: ${p.title}`}>
+                      Open the file
                         </button>
                       </li>
                     ))}

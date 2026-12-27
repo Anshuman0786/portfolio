@@ -18,7 +18,7 @@ const TRACKS = {
 export default function Workshop() {
   const ref = useRef(null);
   const [powered, setPowered] = useState(true);
-  useScene(ref, "workshop", TRACKS);
+  useScene(ref, "workshop", TRACKS, { land: 0.13 });
 
   return (
     <section
