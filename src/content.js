@@ -41,7 +41,7 @@ export const socials = [
 export const about = {
   // Paragraphs. Keep it short and real.
   body: [
-    "I'm a third-year Computer Science student at PSIT Kanpur who learns by building. My first real client project, Preza, is a Shopify store I took from an empty theme to a live business, ranking on the first page of Google.",
+    "I'm a third-year Computer Science student at PSIT Kanpur who learns by building. My first real client project, Preza, is a Shopify store I took from an empty theme to a live business.",
     "Since then I've been going deeper into the full stack: real-time apps over WebSockets, REST APIs in Express, and data in MongoDB and SQL, backed by daily practice in data structures and algorithms in C++.",
     "I'm looking for a remote full-stack or software internship at a startup where I can ship production features and keep levelling up.",
   ],
@@ -313,7 +313,7 @@ export const film = {
   },
   evolution: {
     heading: "Evolution",
-    lead: "The evidence wall. No dates are invented; where one isn't confirmed, it isn't shown.", // proposal
+    lead: "What changed, pinned in the order it happened.", // proposal
   },
   cinema: {
     heading: "Beyond the Code",
@@ -336,7 +336,7 @@ export const journal = [
       "Currently in third year.", // TODO batch years (2024–2028?) once confirmed
     ],
   },
-  { id: "learning", title: "How I learn", lines: [about.heading, about.body[1]] },
+  { id: "learning", title: "How I learn", lines: [about.body[1]] },
   { id: "next", title: "What's next", lines: [about.body[2]] },
 ];
 
@@ -360,7 +360,7 @@ export const milestones = [
     id: "preza",
     when: "", // TODO date of the Preza engagement
     title: "First client: Preza.co.in",
-    text: "A Shopify store taken from an empty theme to a live business, ranking on Google's first page.",
+    text: "A Shopify store taken from an empty theme to a live, trading business.",
     href: "https://preza.co.in/",
     hrefLabel: "Visit preza.co.in",
   },

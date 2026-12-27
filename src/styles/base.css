@@ -274,3 +274,25 @@ html.reduced *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+
+/* Explicit link states in the film's palette: a visited link never turns browser-purple. */
+a:link,
+a:visited {
+  color: inherit;
+}
+a.btn:visited {
+  color: var(--ivory);
+}
+a.btn-solid:visited,
+.on-paper a.btn:visited {
+  color: var(--on-paper);
+}
+.on-paper a.btn-solid:visited {
+  color: var(--ivory);
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+a:active {
+  color: var(--amber);
+}
