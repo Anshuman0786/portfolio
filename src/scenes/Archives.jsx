@@ -41,7 +41,7 @@ export default function Archives() {
   const [open, setOpen] = useState(null);
 
   useScene(ref, "archives", TRACKS, {
-    land: 0.17,
+    land: 0.24, // index and rail fully in; file 1 still at rest (travel holds until ≈0.244)
     onMeasure() {
       const el = track.current;
       if (el) max.current = Math.max(0, el.scrollWidth - el.parentElement.clientWidth);

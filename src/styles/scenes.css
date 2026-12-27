@@ -874,6 +874,11 @@ html.cine .scene-evolution .field-ink {
   margin: 0 0 0.25rem;
 }
 
+/* .meta's gold is for dark grounds; on the lit screen use projector-sepia (≈6:1) */
+.cinema-screen .screen-label {
+  color: #6a4b22;
+}
+
 .screen-text {
   margin: 0;
   font: 400 1.15rem/1.35 var(--font-display);

@@ -7,7 +7,8 @@ async function scrollUntilLive(page, selector, { max = 120, step = 120 } = {}) {
   const live = () => page.locator(selector).evaluate((el) => el.closest("[data-at]")?.hasAttribute("data-live") ?? true);
   for (let i = 0; i < max && !(await live()); i++) {
     await page.mouse.wheel(0, step);
-    await page.waitForTimeout(16);
+    // wait for the timeline's own frame (not a fixed delay) so a busy machine can't overshoot the window
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   }
   expect(await live(), `${selector} became interactive`).toBe(true);
 }
@@ -288,7 +289,9 @@ test.describe("discoveries", () => {
     await page.getByRole("button", { name: "Pick up the red bar of soap" }).click();
     await expect(page.locator("#soap-card")).toContainText("Ship it, then talk about it.");
     // 4 · box (archives)
+    // the box sits in the aisle you walk down before the files arrive: scroll back into the approach
     await page.goto("/#archives");
+    await scrollUntilLive(page, ".box-secret", { step: -100 });
     await page.getByRole("button", { name: "Open the anonymous box" }).click();
     await expect(page.locator("#box-card")).toContainText("Case closed.");
 

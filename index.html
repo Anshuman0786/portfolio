@@ -18,7 +18,7 @@
     <!-- story page only: hero plate + character (the prerenderer strips these elsewhere) -->
     <link rel="preload" as="image" href="/the-unfinished/art/desert.webp" media="(min-width: 761px)" fetchpriority="high" data-story />
     <link rel="preload" as="image" href="/the-unfinished/art/desert-mobile.webp" media="(max-width: 760px)" fetchpriority="high" data-story />
-    <link rel="preload" as="image" href="/the-unfinished/art/wanderer.webp" data-story />
+    <link rel="preload" as="image" href="/the-unfinished/art/wanderer.webp" imagesrcset="/the-unfinished/art/wanderer-480.webp 480w, /the-unfinished/art/wanderer.webp 720w" imagesizes="(max-width: 760px) 64vw, 47vh" data-story />
 
     <!-- Open Graph / social cards -->
     <meta property="og:type" content="profile" />
@@ -42,6 +42,13 @@
     <script>
       (function () {
         var d = document.documentElement, c = d.classList;
+        // if the app can't run, fall back to the complete no-JS layout instead of a blank pinned film
+        function noApp() { c.remove("js", "cine", "intro-pending"); }
+        if (!("noModule" in HTMLScriptElement.prototype)) return;
+        addEventListener("error", function (e) {
+          var t = e.target;
+          if (t && t.tagName === "SCRIPT" && t.type === "module" && !window.__unfinishedBooted) noApp();
+        }, true);
         c.add("js");
         if (/[?&]view=recruiter(&|$)/.test(location.search) && !/^\/recruiter/.test(location.pathname)) {
           location.replace("/recruiter/" + location.hash);
@@ -57,7 +64,7 @@
         if (!reduce && !seen && !location.hash) {
           c.add("intro-pending");
           // never leave the cover up if the app fails to boot
-          setTimeout(function () { if (!window.__unfinishedBooted) c.remove("intro-pending"); }, 5000);
+          setTimeout(function () { if (!window.__unfinishedBooted) noApp(); }, 5000);
         }
       })();
     </script>

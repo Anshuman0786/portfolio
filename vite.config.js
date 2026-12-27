@@ -45,10 +45,10 @@ function seo() {
           ? out.replaceAll("%SITE_URL%", url)
           : out.replace(/\s*<link rel="canonical"[^>]*>/, "").replace(/\s*<meta property="og:url"[^>]*>/, "").replaceAll("%SITE_URL%", "");
 
-        // preload the two fonts used above the fold (build only)
+        // preload the display font of the above-the-fold title (build only)
         if (ctx.bundle) {
           const fonts = Object.keys(ctx.bundle).filter((f) =>
-            /(cormorant-garamond-latin-wght-normal|inter-latin-wght-normal)-.*\.woff2$/.test(f),
+            /cormorant-garamond-latin-wght-normal-.*\.woff2$/.test(f), // the title face; body text can swap
           );
           const links = fonts.map((f) => `<link rel="preload" href="/${f}" as="font" type="font/woff2" crossorigin>`).join("\n    ");
           out = out.replace("</title>", `</title>\n    ${links}`);

@@ -16,7 +16,7 @@ const TRACKS = {
 
 export default function Origins() {
   const ref = useRef(null);
-  useScene(ref, "origins", TRACKS, { land: 0.3 });
+  useScene(ref, "origins", TRACKS, { land: 0.33 });
   return (
     <section
       id="origins"

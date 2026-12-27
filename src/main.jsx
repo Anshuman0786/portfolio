@@ -23,6 +23,8 @@ const app = (
 // Prerendered pages hydrate. Render from scratch when there's nothing to hydrate (dev server) or
 // when the HTML served is for another view (e.g. a host serving index.html for an unknown path).
 const served = document.documentElement.dataset.view;
+// A slow bundle may arrive after the boot script's failsafe dropped to the no-JS layout: restore it.
+document.documentElement.classList.add("js");
 // Before the first render, so mount effects (e.g. the leader's "should I open?") see real values.
 if (routeFor(location.pathname) === "story") startPreferences();
 if (root.firstElementChild && served === routeFor(location.pathname)) hydrateRoot(root, app);

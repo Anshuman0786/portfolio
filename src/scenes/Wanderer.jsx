@@ -44,6 +44,8 @@ export default function Wanderer() {
         <div className="wanderer-figure">
           <img
             src={`${ART}/wanderer.webp`}
+            srcSet={`${ART}/wanderer-480.webp 480w, ${ART}/wanderer.webp 720w`}
+            sizes="(max-width: 760px) 64vw, 47vh"
             width="720"
             height="1080"
             alt="Illustrated Anshuman seen from behind: glasses, olive field jacket, canvas satchel and a windblown scarf, looking across the desert"
