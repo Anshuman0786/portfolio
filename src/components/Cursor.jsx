@@ -17,6 +17,7 @@ import "./Cursor.css";
 const canPopover = typeof HTMLElement !== "undefined" && "showPopover" in HTMLElement.prototype;
 const REST_ANGLE = -125; // degrees: points up-left like a normal pointer
 const TRAIL = 5;
+const REST_DELAY = 3; // seconds the arrow keeps its last heading before returning to rest
 
 // what is under the pointer → [state, flag text, magnet element]
 function classify(t) {
@@ -87,6 +88,7 @@ export default function Cursor() {
     const steps = Array.from({ length: TRAIL }, () => ({ x: -200, y: -200 }));
     let speed = 0;
     let angle = REST_ANGLE;
+    let stillFor = 0; // seconds since the pointer last moved fast
     let arrowScale = 1; // eased: 1 default, 0.5 over text, 0 when another shape takes over
     let press = 1;
     let state = "";
@@ -144,10 +146,11 @@ export default function Cursor() {
         const vy = (cur.y - py) / dt;
         speed += (Math.hypot(vx, vy) - speed) * 0.25;
 
-        // heading: face the direction of travel, drift back to the resting angle when slow
+        // heading: face the direction of travel; after 3 s without moving, drift back to the resting angle
         if (!reducedMotion) {
           const moving = speed > 160;
-          const target = moving ? (Math.atan2(vy, vx) * 180) / Math.PI : REST_ANGLE;
+          stillFor = moving ? 0 : stillFor + dt;
+          const target = moving ? (Math.atan2(vy, vx) * 180) / Math.PI : stillFor > REST_DELAY ? REST_ANGLE : angle;
           const diff = ((target - angle + 540) % 360) - 180;
           angle += diff * ease(moving ? 16 : 5);
         }
