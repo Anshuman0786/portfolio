@@ -47,6 +47,7 @@ export default function FilmLeader() {
   const [digit, setDigit] = useState(3);
   const [phase, setPhase] = useState("fade"); // fade | count | gate
   const raf = useRef(0);
+  const leaderT0 = useRef(null);
   const visible = state === "idle" || state === "leader";
 
   // boot: decide whether the overlay opens, then lift the pre-paint cover
@@ -90,7 +91,7 @@ export default function FilmLeader() {
   // countdown on the monotonic clock; the CSS sweep turns once per second
   useEffect(() => {
     if (state !== "leader") return undefined;
-    const t0 = performance.now();
+    const t0 = leaderT0.current ?? performance.now(); // same clock the audio cues were scheduled on
     setPhase("fade");
     setDigit(3);
     const loop = (now) => {
@@ -113,11 +114,12 @@ export default function FilmLeader() {
   }
 
   const begin = async (withSound) => {
-    if (withSound) await enableSound();
+    if (withSound) await enableSound({ music: false });
     else disableSound();
     if (isReduced()) return finish(false);
+    leaderT0.current = performance.now();
     startLeader();
-    if (withSound) playLeader();
+    if (withSound) playLeader(leaderT0.current);
   };
 
   const skip = () => finish(false);
