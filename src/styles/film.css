@@ -7,61 +7,65 @@ html.js .no-js-only {
   display: none !important;
 }
 
-/* ─── art frame math ───────────────────────────────────────────────────────
-   The frame keeps the plates' 1672×941 aspect and covers its container around the focal
-   point (--fx, --fy). Container units resolve against the nearest size container: the
-   pinned stage in cinematic mode, the plate band in flow mode. Anything positioned with
-   --ax/--ay/--aw/--ah (fractions of the painting) stays locked to the art. */
+/* ─── worlds: one coordinate system per painting ───────────────────────────
+   .world is the plate in native art pixels. In the cinematic layout it is exactly 1672×941 px,
+   positioned at 0,0 of the stage and moved only by the camera matrix the reel writes
+   (transform-origin 0 0). Everything anchored to the painting is positioned with at() in the
+   same pixels, so art, live surfaces and hit targets share one transform.
+   In the flow layout the world is a plate band at its natural aspect and live surfaces become
+   ordinary readable blocks below it. */
 .scene {
-  --fx: 0.5;
-  --fy: 0.5;
-  --ox: 0.5;
-  --oy: 0.5;
-  --W: max(100cqw, calc(100cqh * 1.7768));
-  --H: max(100cqh, calc(100cqw / 1.7768));
-  --L: clamp(calc(100cqw - var(--W)), calc(50cqw - var(--fx) * var(--W)), 0px);
-  --T: clamp(calc(100cqh - var(--H)), calc(50cqh - var(--fy) * var(--H)), 0px);
-  --cam: 1;
-  --camx: 0px;
-  --camy: 0px;
   position: relative;
   background: var(--ink);
+  padding-bottom: clamp(2.5rem, 8vw, 5rem);
 }
 
-.plate {
+.stage {
   position: relative;
-  overflow: hidden;
-  background: var(--umber);
-  container-type: size;
+  overflow-x: clip; /* bleeding art (the hero figure) never widens the page */
 }
 
-.plate-frame {
+.world {
+  position: relative;
+}
+
+.world-art {
+  position: relative;
+  aspect-ratio: 1672 / 941;
+  overflow: hidden;
+  overflow: clip; /* never scrolled by anchor jumps or focus */
+  background: var(--umber);
+}
+
+.world-art picture,
+.world-art .plate-img {
   position: absolute;
-  left: var(--L);
-  top: var(--T);
-  width: var(--W);
-  height: var(--H);
-  transform-origin: calc(var(--ox) * 100%) calc(var(--oy) * 100%);
-  transform: translate3d(var(--camx), var(--camy), 0) scale(var(--cam));
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .plate-img {
-  width: 100%;
-  height: 100%;
   object-fit: cover;
 }
 
-.on-art {
+.at,
+.world-art > [style*="left"] {
   position: absolute;
-  left: calc(var(--L) + var(--ax) * var(--W));
-  top: calc(var(--T) + var(--ay) * var(--H));
-  width: calc(var(--aw) * var(--W));
-  height: calc(var(--ah) * var(--H));
-  transform-origin: calc((var(--ox) - var(--ax)) * var(--W)) calc((var(--oy) - var(--ay)) * var(--H));
-  transform: translate3d(var(--camx), var(--camy), 0) scale(var(--cam));
 }
 
-.on-art > .particles,
+.surface {
+  position: relative;
+}
+
+html:not(.cine) .surface {
+  left: auto !important;
+  top: auto !important;
+  width: auto !important;
+  height: auto !important;
+  transform: none !important;
+}
+
 .particles {
   position: absolute;
   inset: 0;
@@ -75,60 +79,10 @@ html.js .no-js-only {
   position: absolute;
   pointer-events: none;
   border-radius: 50%;
-  transform: translate(-50%, -50%);
 }
 
-.scrim,
-.field {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.field {
-  opacity: 0;
-}
-
-.field-amber {
-  background: radial-gradient(circle at 84% 25%, #f3c37d 0%, #c78e48 30%, #6e4a26 75%);
-}
-
-.field-ink {
-  background: #110f0c;
-}
-
-.field-paper {
-  background: #d9c7a2;
-}
-
-.field-gold {
-  background: radial-gradient(circle at 27% 51%, #ffe0a3 0%, #d79b52 35%, #8a5a2c 85%);
-}
-
-/* ─── flow layout (mobile, short screens, reduced motion, no JS) ───────────── */
-.scene {
-  padding-bottom: clamp(2.5rem, 8vw, 5rem);
-}
-
-.stage {
-  position: relative;
-  overflow-x: clip; /* bleeding art (the hero figure) never widens the page */
-}
-
-.stage > .plate {
-  height: min(58svh, 520px);
-}
-
-.scrim,
-.field,
-.bezel-cut,
-.crt-vignette,
-.film-strip,
-.drawer-lip,
-.on-art.rain-window,
-.on-art.beam-motes,
-.on-art.ripple,
-.portrait-insert {
+/* occluders (stone pier, page leaf, jambs, folder sheet, film strip) exist only in the film */
+.occ {
   display: none;
 }
 
@@ -159,21 +113,12 @@ html.js .no-js-only {
   padding: 4rem var(--gutter);
 }
 
-/* flow: on-art interactive pieces become ordinary blocks */
-html:not(.cine) .on-art {
-  position: relative;
-  left: auto;
-  top: auto;
-  width: auto;
-  height: auto;
-  transform: none;
-}
-
 /* ─── cinematic layout ─────────────────────────────────────────────────────
-   Native scroll drives everything: sections are tall, stages are sticky, and each scene after
-   the first overlaps the previous one by --xf so the two can cross-fade with no dead scroll. */
+   Native scroll drives everything: sections are tall, stages are sticky, and each chapter after
+   the first overlaps the previous one by its transition length --xf. During the overlap the
+   incoming stage is cut to a physical portal by the reel (clip-path); it is never faded. */
 html.cine .scene {
-  --xf: 60svh;
+  --xf: 85svh;
   height: var(--len, 330svh);
   padding: 0;
   background: transparent; /* only stages paint, or a section would cover the stage it overlaps */
@@ -190,25 +135,55 @@ html.cine .stage {
   top: 0;
   height: 100svh;
   overflow: hidden;
+  overflow: clip; /* never scrolled by anchor jumps or focus */
   background: var(--ink);
-  container-type: size;
   isolation: isolate;
-  opacity: var(--in, 1);
 }
 
-html.cine .stage > .plate {
+html.cine .stage[data-vis="hidden"],
+html.cine .stage[data-vis="away"] {
+  visibility: hidden;
+}
+
+html.cine .world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1672px;
+  height: 941px;
+  transform-origin: 0 0;
+}
+
+html.cine .world-art {
   position: absolute;
   inset: 0;
-  height: auto;
-  container-type: normal;
+  aspect-ratio: auto;
+  overflow: visible;
 }
 
-html.cine .scrim,
-html.cine .field,
-html.cine .on-art.rain-window,
-html.cine .on-art.beam-motes,
-html.cine .on-art.ripple {
+html.cine .surface {
+  position: absolute;
+}
+
+html.cine .occ {
   display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* sections overlap by --xf: the transparent section box of the next chapter must never catch
+   clicks meant for the stage still on screen. Only a live stage is interactive. */
+html.cine .scene {
+  pointer-events: none;
+}
+
+html.cine .stage[data-live],
+html.cine .scene dialog {
+  /* dialogs (case file, letter) live in the section, outside the stage: always interactive */
+  pointer-events: auto;
 }
 
 /* not-yet-visible controls never steal clicks; JS marks live windows */
@@ -222,19 +197,62 @@ html.cine .archives-head,
 html.cine .evolution-head,
 html.cine .epilogue-copy {
   position: absolute;
+  z-index: 10;
   padding: 0;
   left: var(--gutter);
   top: calc(var(--nav-h) + clamp(1rem, 5svh, 3.5rem));
   width: min(var(--measure), 40vw);
 }
 
-.scrim-left {
-  background: linear-gradient(90deg, rgba(16, 14, 10, 0.86) 0%, rgba(16, 14, 10, 0.62) 32%, rgba(16, 14, 10, 0) 62%);
+/* Contrast comes from a local pool of shadow behind each text block, not by darkening the frame. */
+html.cine .scene-copy::before,
+html.cine .archives-head::before,
+html.cine .epilogue-copy::before,
+html.cine .hero-copy::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -3rem -5rem -3rem -12vw;
+  background: radial-gradient(ellipse 70% 60% at 35% 45%, rgba(14, 12, 9, 0.78), rgba(14, 12, 9, 0.42) 55%, rgba(14, 12, 9, 0) 78%);
+  pointer-events: none;
 }
 
-.scrim-top {
-  background: linear-gradient(180deg, rgba(16, 14, 10, 0.8) 0%, rgba(16, 14, 10, 0.35) 38%, rgba(16, 14, 10, 0) 55%),
-    linear-gradient(90deg, rgba(16, 14, 10, 0.7), rgba(16, 14, 10, 0) 45%);
+html.cine .scene-copy,
+html.cine .archives-head,
+html.cine .epilogue-copy,
+html.cine .hero-copy {
+  text-shadow: 0 1px 14px rgba(10, 8, 6, 0.65);
+}
+
+/* the projection and doorway shade layers belong to the incoming stage, above its world */
+.shade,
+.projection {
+  display: none;
+}
+
+html.cine .shade,
+html.cine .projection {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* focus HUD: viewport space, independent of the camera */
+.focus-hud {
+  position: fixed;
+  z-index: 95;
+  top: calc(var(--nav-h) + 0.6rem);
+  left: var(--gutter);
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.focus-hud .btn {
+  background: rgba(22, 21, 16, 0.86);
 }
 
 /* ─── film leader overlay ─────────────────────────────────────────────────── */
@@ -251,6 +269,7 @@ html.cine .epilogue-copy {
   background: #0e0d0a;
   color: var(--ivory);
   overflow: hidden;
+  overflow: clip; /* never scrolled by anchor jumps or focus */
 }
 
 .film-overlay::backdrop {
@@ -455,4 +474,16 @@ html.cine .epilogue-copy {
 .phase-gate .leader-skip {
   color: var(--ivory);
   border-color: rgba(232, 221, 197, 0.4);
+}
+
+/* ─── object focus: the story's chrome steps aside (it is also inert) ─── */
+[data-focus-dim] {
+  transition: opacity 400ms var(--ease-out), visibility 0s linear 0s;
+}
+
+html[data-focus="entering"] [data-focus-dim][inert],
+html[data-focus="focused"] [data-focus-dim][inert] {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 300ms var(--ease-out), visibility 0s linear 300ms;
 }

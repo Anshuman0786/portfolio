@@ -2,8 +2,10 @@ import { useEffect, useRef } from "react";
 import { isReduced } from "../../motion/preferences.js";
 import { sfx } from "../../audio/audioEngine.js";
 
-// Case file dialog. A folder cover swings open from the left edge (two layers, 420 ms) to
-// reveal the sheet. Escape or Close returns focus to the button that opened it.
+// An opened case file. The folder lifts out of its drawer slot toward the camera (it starts at
+// the card's own rectangle, FLIP) and its cover swings open on the left edge to reveal the
+// sheet. No dimmed backdrop: the archive stays visible around it. Dialog semantics only for focus
+// isolation; Escape or Close returns focus to the button that opened it.
 export default function ProjectDossier({ project, onClose }) {
   const dialog = useRef(null);
   const opener = useRef(null);
@@ -13,9 +15,22 @@ export default function ProjectDossier({ project, onClose }) {
     if (!d) return;
     if (project && !d.open) {
       opener.current = document.activeElement;
+      const card = opener.current?.closest?.(".dossier-card, .onfile-list li, .wall-drawer");
       d.showModal();
       d.classList.toggle("is-instant", isReduced());
       d.classList.remove("is-open");
+      const file = d.querySelector(".dossier-file");
+      const from = card?.getBoundingClientRect();
+      const to = file?.getBoundingClientRect();
+      if (from && to && from.width && to.width) {
+        d.style.setProperty("--lx", `${from.left - to.left}px`);
+        d.style.setProperty("--ly", `${from.top - to.top}px`);
+        d.style.setProperty("--ls", `${Math.min(1, from.width / to.width)}`);
+      } else {
+        d.style.setProperty("--lx", "0px");
+        d.style.setProperty("--ly", "24px");
+        d.style.setProperty("--ls", "0.96");
+      }
       void d.offsetWidth;
       d.classList.add("is-open");
       sfx("drawer");

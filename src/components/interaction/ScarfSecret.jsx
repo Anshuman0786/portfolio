@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ART } from "../experience/Plate.jsx";
+import { ART } from "../experience/World.jsx";
 import { discover } from "../../lib/discoveries.js";
 import { isReduced } from "../../motion/preferences.js";
 import { sfx } from "../../audio/audioEngine.js";
@@ -45,7 +45,7 @@ export default function ScarfSecret() {
         <span className="token-dot" aria-hidden="true" />
         <span className="sr-only">Inspect the wanderer's scarf</span>
       </button>
-      <div id="scarf-card" className="secret-card" hidden={!open} role="status">
+      <div id="scarf-card" className="secret-note scarf-card" hidden={!open} role="status">
         {open && (
           <img
             src={`${ART}/${still ? "wanderer.webp" : "wanderer-wind.gif"}`}

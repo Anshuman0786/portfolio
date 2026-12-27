@@ -1,19 +1,23 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { milestones, film } from "../content.js";
 import { useScene } from "../motion/timeline.js";
+import { site } from "../content.js";
 
-// Chapter 05: paper evidence wall. A real ordered list, styled as pinned notes and red string.
+// Chapter 05: the investigation wall. Real milestones are pinned documents on a dark olive board,
+// joined by the same rust thread that left the archive folder; under each, the evidence that
+// backs it. The camera tracks along the wall with scroll. Click a document to bring it closer.
+// The last pin holds a short film strip: it unwinds into the next chapter.
 const TRACKS = {
-  strip: [0.8, 1, "linear"],
-  out: [0.9, 1, "linear"],
+  head: [0, 0.15],
 };
 const clamp = (v) => Math.min(1, Math.max(0, v));
+const ext = (href) => /^https?:/.test(href);
 
 export default function Evolution() {
   const ref = useRef(null);
   const wall = useRef(null);
   const max = useRef(0);
-  const notes = useRef([]);
+  const [inspect, setInspect] = useState(null);
 
   useScene(ref, "evolution", TRACKS, {
     onMeasure() {
@@ -21,35 +25,24 @@ export default function Evolution() {
       if (!el) return;
       el.style.transform = "";
       max.current = Math.max(0, el.scrollWidth - el.parentElement.clientWidth);
-      notes.current = [...el.querySelectorAll(".note")].map((n) => ({ n, c: n.offsetLeft + n.offsetWidth / 2 }));
     },
     onUpdate(t) {
       const el = wall.current;
       if (!el) return;
-      const shift = -max.current * clamp((t - 0.08) / 0.72);
+      const shift = -max.current * clamp((t - 0.05) / 0.85);
       el.style.transform = `translate3d(${shift.toFixed(1)}px,0,0)`;
-      // a note "develops" as it crosses into the left two-thirds of the frame
-      const vw = window.innerWidth;
-      for (const { n, c } of notes.current) n.style.setProperty("--shown", clamp((vw * 0.82 - c - shift) / (vw * 0.18)).toFixed(3));
+      el.parentElement.style.setProperty("--pan", shift.toFixed(1));
     },
     onReset() {
-      const el = wall.current;
-      if (!el) return;
-      el.style.transform = "";
-      for (const note of el.querySelectorAll(".note")) note.style.removeProperty("--shown");
+      if (wall.current) wall.current.style.transform = "";
     },
   });
 
   return (
-    <section
-      id="evolution"
-      ref={ref}
-      className="scene scene-evolution on-paper"
-      aria-labelledby="evolution-title"
-      style={{ "--count": milestones.length }}
-    >
+    <section id="evolution" ref={ref} className="scene scene-evolution" aria-labelledby="evolution-title" style={{ "--count": milestones.length }}>
       <div className="stage">
         <div className="wall-texture" aria-hidden="true" />
+        <span className="wall-lamp" aria-hidden="true" />
         <header className="evolution-head">
           <p className="meta">Chapter 05</p>
           <h2 id="evolution-title">{film.evolution.heading}</h2>
@@ -61,27 +54,59 @@ export default function Evolution() {
               <path d="M0 3 Q 8 7 16.6 3 T 33.3 3 T 50 3 T 66.6 3 T 83.3 3 T 100 3" />
             </svg>
             {milestones.map((m, i) => (
-              <li key={m.id} className="note" style={{ "--i": i }}>
-                <span className="pin" aria-hidden="true" />
-                {m.when && <p className="note-when">{m.when}</p>}
-                <h3>{m.title}</h3>
-                <p>{m.text}</p>
-                {m.href && (
-                  <a href={m.href} target="_blank" rel="noopener noreferrer" className="note-link">
-                    {m.hrefLabel}
-                    <span className="sr-only"> (opens in a new tab)</span>
-                  </a>
+              <li key={m.id} className={`pin-col${inspect === m.id ? " is-inspected" : ""}`} style={{ "--i": i }}>
+                <article className="note">
+                  <span className="pin" aria-hidden="true" />
+                  {m.when && <p className="note-when">{m.when}</p>}
+                  <h3>{m.title}</h3>
+                  <p>{m.text}</p>
+                  {m.href && (
+                    <a href={m.href} target="_blank" rel="noopener noreferrer" className="note-link">
+                      {m.hrefLabel}
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    className="note-inspect js-only"
+                    aria-expanded={inspect === m.id}
+                    onClick={() => setInspect((v) => (v === m.id ? null : m.id))}
+                  >
+                    {inspect === m.id ? "Pin it back" : "Look closer"}
+                    <span className="sr-only">: {m.title}</span>
+                  </button>
+                </article>
+                {m.evidence && (
+                  <div className={`evidence evidence-${m.evidence.kind}`}>
+                    <span className="evidence-thread" aria-hidden="true" />
+                    <p className="meta">{m.evidence.label}</p>
+                    {m.evidence.kind === "photo" ? (
+                      <figure className="evidence-photo">
+                        <img src={`${site.media}/evidence/preza.webp`} width="640" height="400" loading="lazy" alt="Screenshot of the live preza.co.in storefront" />
+                      </figure>
+                    ) : null}
+                    <p className="evidence-text">{m.evidence.text}</p>
+                    {m.evidence.href && (
+                      <a
+                        href={m.evidence.href}
+                        {...(ext(m.evidence.href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                        {...(m.evidence.href.endsWith(".pdf") ? { download: "" } : {})}
+                      >
+                        {m.evidence.hrefLabel}
+                        {ext(m.evidence.href) && <span className="sr-only"> (opens in a new tab)</span>}
+                      </a>
+                    )}
+                  </div>
                 )}
+                {i === milestones.length - 1 && <span className="strip-stub" aria-hidden="true" />}
               </li>
             ))}
           </ol>
         </div>
-        <div className="film-strip" aria-hidden="true">
-          <span className="sprockets" />
-          <span className="frames" />
-          <span className="sprockets" />
+        <div className="occ occ-pin" data-occ="sheet" aria-hidden="true" />
+        <div className="occ occ-strip" data-occ="strip" aria-hidden="true">
+          <span className="strip-body" />
         </div>
-        <div className="field field-ink" aria-hidden="true" />
       </div>
     </section>
   );

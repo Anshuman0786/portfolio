@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { storage, KEYS } from "../../lib/store.js";
 import { sfx } from "../../audio/audioEngine.js";
 
@@ -25,14 +25,17 @@ function load() {
   return { pages: {}, notes: {} };
 }
 
-export default function JournalCanvas({ page, pageTitle }) {
+// Tools (pencil/eraser) are chosen by the journal (the painted pencil and eraser on the desk are
+// the handles); undo/redo/clear are exposed through the ref and reported with onState, so the
+// physical controls can live on the desk instead of a floating toolbar.
+// `mapPoint(e, canvas)` maps a pointer to normalised canvas coordinates when the page is drawn in
+// perspective on the painting (inverse camera + homography); without it the canvas is axis-aligned.
+const JournalCanvas = forwardRef(function JournalCanvas({ page, pageTitle, tool = "pencil", mapPoint, onState }, ref) {
   const canvas = useRef(null);
   const ctx = useRef(null);
   const size = useRef({ w: 1, h: 1 });
   const pages = useRef(null); // { [page]: { strokes, redo, undoable, note } }
   const active = useRef(null);
-  const [tool, setTool] = useState("pencil");
-  const [confirming, setConfirming] = useState(false);
   const [status, setStatus] = useState("");
   const [, force] = useState(0);
 
@@ -98,12 +101,14 @@ export default function JournalCanvas({ page, pageTitle }) {
     const el = canvas.current;
     ctx.current = el.getContext("2d");
     const ro = new ResizeObserver(() => {
-      const r = el.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      const d = Math.min(devicePixelRatio || 1, 2);
-      size.current = { w: r.width, h: r.height };
-      el.width = Math.round(r.width * d);
-      el.height = Math.round(r.height * d);
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      if (!w || !h) return;
+      // the page is magnified by the camera in the reading beat: oversample so ink stays crisp
+      const d = Math.min((devicePixelRatio || 1) * 1.5, 3);
+      size.current = { w, h };
+      el.width = Math.round(w * d);
+      el.height = Math.round(h * d);
       ctx.current.setTransform(d, 0, 0, d, 0, 0);
       redraw();
     });
@@ -113,7 +118,6 @@ export default function JournalCanvas({ page, pageTitle }) {
 
   useEffect(() => {
     redraw();
-    setConfirming(false);
   }, [page, redraw]);
 
   const note = pages.current[page]?.note ?? "";
@@ -124,9 +128,13 @@ export default function JournalCanvas({ page, pageTitle }) {
   };
 
   const point = (e) => {
-    const r = canvas.current.getBoundingClientRect();
-    const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-    const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+    let p = mapPoint?.(e, canvas.current);
+    if (!p) {
+      const r = canvas.current.getBoundingClientRect();
+      p = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
+    }
+    const x = Math.min(1, Math.max(0, p[0]));
+    const y = Math.min(1, Math.max(0, p[1]));
     return [Math.round(x * 10000) / 10000, Math.round(y * 10000) / 10000];
   };
 
@@ -187,53 +195,34 @@ export default function JournalCanvas({ page, pageTitle }) {
     force((n) => n + 1);
   };
 
+  // returns false when there is something to lose: the caller asks for confirmation first
   const clear = (confirmed = false) => {
     const b = book();
-    if (!confirmed && (b.strokes.length || note.trim())) return setConfirming(true);
+    if (!confirmed && (b.strokes.length || note.trim())) return false;
     b.strokes = [];
     b.redo = [];
     b.undoable = 0;
     b.note = "";
-    setConfirming(false);
     redraw();
     save();
     setStatus("Page cleared.");
     force((n) => n + 1);
+    return true;
   };
 
   const b = book();
   const empty = !b.strokes.length && !note.trim();
+  const canUndo = !!(b.undoable && b.strokes.length);
+  const canRedo = !!b.redo.length;
+  useImperativeHandle(ref, () => ({ undo, redo, clear }));
+  // report only when a value actually changes (an object per render would re-render the parent
+  // forever: it stores the report in state, which re-renders this canvas)
+  useEffect(() => {
+    onState?.({ canUndo, canRedo, empty });
+  }, [canUndo, canRedo, empty, onState]);
 
   return (
     <div className="sketch">
-      <div className="sketch-tools" role="toolbar" aria-label="Sketch tools">
-        <button type="button" className="tool" aria-pressed={tool === "pencil"} onClick={() => setTool("pencil")}>
-          Pencil
-        </button>
-        <button type="button" className="tool" aria-pressed={tool === "eraser"} onClick={() => setTool("eraser")}>
-          Eraser
-        </button>
-        <button type="button" className="tool" onClick={undo} disabled={!b.undoable || !b.strokes.length}>
-          Undo
-        </button>
-        <button type="button" className="tool" onClick={redo} disabled={!b.redo.length}>
-          Redo
-        </button>
-        <button type="button" className="tool" onClick={() => clear()} disabled={empty}>
-          Clear
-        </button>
-      </div>
-      {confirming && (
-        <div className="sketch-confirm" role="group" aria-label="Confirm clearing this page">
-          <p>Clear the sketch and note on this page?</p>
-          <button type="button" className="tool tool-danger" onClick={() => clear(true)} autoFocus>
-            Clear page
-          </button>
-          <button type="button" className="tool" onClick={() => setConfirming(false)}>
-            Keep it
-          </button>
-        </div>
-      )}
       <canvas
         ref={canvas}
         className={`sketch-canvas tool-${tool}`}
@@ -254,4 +243,6 @@ export default function JournalCanvas({ page, pageTitle }) {
       </p>
     </div>
   );
-}
+});
+
+export default JournalCanvas;

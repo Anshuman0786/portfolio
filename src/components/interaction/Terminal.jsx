@@ -17,6 +17,8 @@ const COMMANDS = {
     "  github     where the code lives",
     "  contact    how to reach me",
     "  clear      wipe the screen",
+    "  arcade     open the arcade",
+    "  exit       back to the desktop",
   ],
   whoami: () => [`${person.name}: ${person.role}`, `${person.location}. ${person.availability}.`],
   skills: () => skills.flatMap((g) => [`[${g.group}]`, `  ${g.items.join(" · ")}`]),
@@ -31,17 +33,22 @@ const COMMANDS = {
     return ["INT. WORKSHOP. NIGHT.", "A cursor blinks on an unfinished line.", "It keeps blinking. That's the point.", "(clue logged)"];
   },
 };
-const CHIPS = ["help", "whoami", "skills", "projects", "github", "clear"];
+const CHIPS = ["help", "whoami", "skills", "projects", "github", "clear", "exit"];
 
 let lineId = 0;
 const line = (content, kind = "out") => ({ id: ++lineId, kind, content });
 
-export default function Terminal({ powered = true, onPower }) {
+export default function Terminal({ powered = true, onExit, onArcade, autoFocus = false }) {
   const [lines, setLines] = useState(() => [line("THE WORKSHOP · terminal ready. Type help, or pick a command below.", "sys")]);
   const [value, setValue] = useState("");
   const history = useRef([]);
   const cursor = useRef(-1);
   const log = useRef(null);
+  const input = useRef(null);
+
+  useEffect(() => {
+    if (autoFocus) input.current?.focus({ preventScroll: true });
+  }, [autoFocus]);
 
   useEffect(() => {
     const el = log.current;
@@ -55,6 +62,8 @@ export default function Terminal({ powered = true, onPower }) {
     history.current = [cmd, ...history.current].slice(0, 20);
     cursor.current = -1;
     if (cmd === "clear") return setLines([]);
+    if (cmd === "exit" && onExit) return onExit();
+    if (cmd === "arcade" && onArcade) return onArcade();
     const fn = Object.hasOwn(COMMANDS, cmd) ? COMMANDS[cmd] : null;
     const out = fn ? fn() : [`command not found: ${cmd}`, "Type help for the list."];
     setLines((prev) => [...prev, line(`$ ${cmd}`, "cmd"), ...out.map((o) => line(o, fn ? "out" : "err"))].slice(-80));
@@ -73,10 +82,12 @@ export default function Terminal({ powered = true, onPower }) {
   return (
     <div className={`terminal${powered ? "" : " is-off"}`}>
       <div className="terminal-bar">
-        <span className="meta">Workshop · tty1</span>
-        <button type="button" className="tool terminal-power" aria-pressed={powered} onClick={onPower}>
-          {powered ? "Power off" : "Power on"}
-        </button>
+        <span className="meta">Terminal · tty1</span>
+        {onExit && (
+          <button type="button" className="crt-btn" onClick={onExit}>
+            Desktop
+          </button>
+        )}
       </div>
       <div ref={log} className="terminal-log" role="log" aria-live="polite" aria-label="Terminal output" tabIndex={0}>
         {powered ? (
@@ -108,6 +119,7 @@ export default function Terminal({ powered = true, onPower }) {
           <span className="sr-only">Command</span>
         </label>
         <input
+          ref={input}
           id="terminal-input"
           value={value}
           onChange={(e) => setValue(e.target.value)}
@@ -119,13 +131,13 @@ export default function Terminal({ powered = true, onPower }) {
           disabled={!powered}
           placeholder={powered ? "type help" : ""}
         />
-        <button type="submit" className="tool" disabled={!powered}>
+        <button type="submit" className="crt-btn" disabled={!powered}>
           Run
         </button>
       </form>
       <div className="terminal-chips" aria-label="Suggested commands" role="group">
         {CHIPS.map((c) => (
-          <button key={c} type="button" className="tool chip" disabled={!powered} onClick={() => run(c)}>
+          <button key={c} type="button" className="crt-btn chip" disabled={!powered} onClick={() => run(c)}>
             {c}
           </button>
         ))}

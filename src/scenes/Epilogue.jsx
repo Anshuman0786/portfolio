@@ -1,19 +1,24 @@
 import { useRef, useState } from "react";
 import { person, socials, site, film, credits } from "../content.js";
-import Plate from "../components/experience/Plate.jsx";
+import World, { at } from "../components/experience/World.jsx";
 import ContactLetter from "../components/interaction/ContactLetter.jsx";
 import { useScene } from "../motion/timeline.js";
 import { useStore } from "../lib/store.js";
 import { discoveryStore, resetDiscoveries, TOTAL_DISCOVERIES } from "../lib/discoveries.js";
 import { showStartPanel } from "../lib/experience.js";
 
-// Chapter 07: lake at sunset from the boat's bow. Clear next actions, then a credit roll that
-// moves only with the visitor's own scroll.
+// Chapter 07: the lake at sunset from the boat's bow: the same image the booth projected, so
+// the film arrives here *through* the screen. Clear next actions; a weathered letter lies on the
+// bow deck and rises to the camera as the contact form. Credits roll with the visitor's scroll.
 const TRACKS = {
-  glide: [0, 0.5, "linear"],
-  headline: [0.2, 0.42],
-  roll: [0.5, 1, "linear"],
+  headline: [0, 0.2],
+  roll: [0.45, 1, "linear"],
 };
+// first shot must equal the projection's cover-fit around LAKE_FOCUS (836, 470) for an exact match
+const SHOTS = [
+  { t: 0, x: 836, y: 470, zoom: 1 },
+  { t: 1, x: 836, y: 500, zoom: 1.04 },
+];
 const linkedin = socials.find((s) => s.label === "LinkedIn");
 const github = socials.find((s) => s.label === "GitHub");
 const others = socials.filter((s) => s !== linkedin && s !== github);
@@ -22,7 +27,8 @@ export default function Epilogue() {
   const ref = useRef(null);
   const [writing, setWriting] = useState(false);
   const found = useStore(discoveryStore);
-  useScene(ref, "epilogue", TRACKS, { land: 0.43 });
+  useScene(ref, "epilogue", TRACKS, { shots: SHOTS, land: 0.3 });
+  const letterBtn = useRef(null);
   const allFound = found.length === TOTAL_DISCOVERIES;
 
   return (
@@ -34,15 +40,31 @@ export default function Epilogue() {
       style={{ "--fx": 0.55, "--fy": 0.55, "--ox": 0.65, "--oy": 0.5 }}
     >
       <div className="stage">
-        <Plate id="lake">
-          <span className="light sun-low" aria-hidden="true" />
-        </Plate>
-        <div className="on-art ripple" style={{ "--ax": 0.6, "--ay": 0.6, "--aw": 0.135, "--ah": 0.2 }} aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
-        <div className="scrim scrim-left" aria-hidden="true" />
+        <World
+          plate="lake"
+          art={
+            <>
+              <span className="light sun-low" style={at(1016, 373, 140, 140)} aria-hidden="true" />
+              {/* shimmer only on the water, in the sun's path */}
+              <div className="at ripple" style={at(960, 560, 280, 200)} aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
+              {/* a weathered letter lying on the bow deck */}
+              <button
+                ref={letterBtn}
+                type="button"
+                className="at deck-letter js-only"
+                style={at(905, 838, 130, 62)}
+                onClick={() => setWriting(true)}
+                data-at="0,1.2"
+              >
+                <span className="hotspot-label">Pick up the letter on the deck</span>
+              </button>
+            </>
+          }
+        />
         <div className="epilogue-copy">
           <p className="meta">Chapter 07</p>
           <h2 id="epilogue-title">{film.epilogue.heading}</h2>
@@ -72,7 +94,7 @@ export default function Epilogue() {
               </a>
             </li>
             <li className="js-only">
-              <button type="button" className="btn btn-quiet" onClick={() => setWriting(true)}>
+              <button type="button" className="btn btn-quiet" onClick={() => setWriting(true)} data-letter-opener>
                 Write a letter
               </button>
             </li>
@@ -118,8 +140,9 @@ export default function Epilogue() {
             )}
           </p>
         </div>
+        <div className="projection" data-occ="projection" aria-hidden="true" />
       </div>
-      <ContactLetter open={writing} onClose={() => setWriting(false)} />
+      <ContactLetter open={writing} onClose={() => setWriting(false)} from={letterBtn} />
     </section>
   );
 }

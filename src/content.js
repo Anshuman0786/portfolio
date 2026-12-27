@@ -347,6 +347,7 @@ export const milestones = [
     when: "Year one",
     title: "Started B.Tech CSE at PSIT Kanpur",
     text: "Now in third year.",
+    evidence: { kind: "doc", label: "Transcript line", text: "B.Tech CSE · PSIT Kanpur · CGPA 7.5", href: "/Anshuman-Nigam-Resume.pdf", hrefLabel: "Résumé (PDF)" },
   },
   {
     id: "dsa",
@@ -355,6 +356,7 @@ export const milestones = [
     text: "LeetCode and HackerRank problem solving, later reused in the mini search engine.",
     href: "https://leetcode.com/u/anshuman_2007/",
     hrefLabel: "LeetCode profile",
+    evidence: { kind: "tags", label: "Practice logs", text: "Trie · inverted index · priority queue · edit distance", href: "https://www.hackerrank.com/profile/anshumannigam40", hrefLabel: "HackerRank profile" },
   },
   {
     id: "preza",
@@ -363,12 +365,14 @@ export const milestones = [
     text: "A Shopify store taken from an empty theme to a live, trading business.",
     href: "https://preza.co.in/",
     hrefLabel: "Visit preza.co.in",
+    evidence: { kind: "photo", label: "Live store", text: "Shopify · theme, catalog, cart, wishlist, accounts, on-page SEO" },
   },
   {
     id: "fullstack",
     when: "",
     title: "Going deeper into the full stack",
     text: "Real-time apps over WebSockets, REST APIs in Express, data in MongoDB and SQL.",
+    evidence: { kind: "tags", label: "Case files", text: "Collaborative editor · URL shortener · task boards", href: "#archives", hrefLabel: "Open the archives" },
   },
   {
     id: "github-2026",
@@ -377,12 +381,14 @@ export const milestones = [
     text: "SentinelAI, an observability scaffold, and a C++/raylib Snake game with cross-platform releases.",
     href: "https://github.com/Anshuman0786",
     hrefLabel: "GitHub profile",
+    evidence: { kind: "ticket", label: "Release ticket", text: "Snake · Windows · Linux · macOS (Apple Silicon)", href: "https://github.com/Anshuman0786/Snake-Game", hrefLabel: "Snake-Game on GitHub" },
   },
   {
     id: "now",
     when: "Now",
     title: "Open to remote internships",
     text: "Full stack / software developer, at a startup where shipping starts in week one.",
+    evidence: { kind: "doc", label: "Next step", text: "Remote full-stack or software internship", href: "#epilogue", hrefLabel: "Write to me" },
   },
 ];
 

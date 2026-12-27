@@ -3,6 +3,8 @@ import { person, site } from "../../content.js";
 import ChapterNav from "./ChapterNav.jsx";
 import Cursor from "../Cursor.jsx";
 import FilmLeader from "./FilmLeader.jsx";
+import FocusHud from "./FocusHud.jsx";
+import DebugOverlay from "./DebugOverlay.jsx";
 import Wanderer from "../../scenes/Wanderer.jsx";
 import Origins from "../../scenes/Origins.jsx";
 import Workshop from "../../scenes/Workshop.jsx";
@@ -71,6 +73,8 @@ export default function ExperienceShell() {
           <a href="#wanderer">Back to the beginning</a>
         </p>
       </footer>
+      <FocusHud />
+      {import.meta.env.DEV && <DebugOverlay />}
       <FilmLeader />
       <Cursor />
       <div className="grain" aria-hidden="true" />

@@ -1,51 +1,132 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { interests, film, projects } from "../content.js";
-import Plate from "../components/experience/Plate.jsx";
+import World, { at } from "../components/experience/World.jsx";
 import Particles from "../components/experience/Particles.jsx";
-import SnakeGame from "../components/interaction/SnakeGame.jsx";
-import { useScene } from "../motion/timeline.js";
+import ArcadeScreen from "../components/interaction/ArcadeScreen.jsx";
+import { useScene, getScene, viewport } from "../motion/timeline.js";
+import { openFocus, closeFocus, focusStore } from "../motion/focus.js";
+import { isCine, isReduced } from "../motion/preferences.js";
+import { useStore } from "../lib/store.js";
+import { quadMatrix3d, projectQuad, quadBounds } from "../motion/camera.js";
+import { SCREEN } from "../motion/transitions.js";
 import { sfx } from "../audio/audioEngine.js";
 
-// Chapter 06: projection booth. Film canisters project short notes onto the painted screen
-// (measured x 63.3–84.6 %, y 15.8–30.8 %). The arcade cabinet opens an original Snake game.
+// Chapter 06: the projection booth. The film canisters actually painted on the shelf and table
+// are the selectors: each projects a note onto the real screen (mapped onto its quad). The arcade
+// cabinet is a hit target pinned to its face; the camera moves to it and a front-on bezel built
+// from the cabinet's own materials rises over the painted glass so the game is readable.
+// The exit projects the lake onto the screen and goes through it (motion/transitions).
 const TRACKS = {
-  pan: [0, 0.3],
-  push: [0.2, 0.42],
-  reels: [0.18, 0.3],
-  arcade: [0.4, 0.5],
-  out: [0.86, 1, "linear"],
+  reels: [0.1, 0.24],
+  arcade: [0.5, 0.62],
 };
+const SHOTS = [
+  { t: 0, x: 640, y: 470, zoom: 1.02 },
+  { t: 0.3, x: 560, y: 430, zoom: 1.04 },
+  { t: 0.6, x: 1180, y: 430, zoom: 1.04 },
+  { t: 1, x: 1236, y: 330, zoom: 1.08 },
+];
+// painted canisters (art px)
+const CANS = [
+  [6, 708, 254, 182],
+  [438, 590, 128, 58],
+  [198, 96, 100, 156],
+  [194, 318, 86, 124],
+];
+const CABINET = { x: 1380, y: 415, width: 245, height: 231 };
+const CAB_GLASS = [
+  [1452, 470],
+  [1560, 466],
+  [1552, 562],
+  [1448, 560],
+];
+const SCREEN_M = quadMatrix3d(360, 150, SCREEN);
 const snakeRepo = projects.find((p) => p.slug === "snake-game")?.github;
 
 export default function CinemaRoom() {
   const ref = useRef(null);
+  const cabBtn = useRef(null);
   const [reel, setReel] = useState(interests[0].id);
   const [playing, setPlaying] = useState(false);
-  useScene(ref, "cinema", TRACKS, { land: 0.5 });
+  const focus = useStore(focusStore);
+  useScene(ref, "cinema", TRACKS, { shots: SHOTS, land: 0.3 });
   const selected = interests.find((r) => r.id === reel) ?? interests[0];
 
-  return (
-    <section
-      id="cinema"
-      ref={ref}
-      className="scene scene-cinema"
-      aria-labelledby="cinema-title"
-      style={{ "--fx": 0.5, "--fy": 0.45, "--ox": 0.74, "--oy": 0.3 }}
-    >
-      <div className="stage">
-        <Plate id="cinema">
-          <span className="light projector-beam" aria-hidden="true" />
-        </Plate>
-        <div className="on-art beam-motes" style={{ "--ax": 0.27, "--ay": 0.3, "--aw": 0.36, "--ah": 0.45 }} aria-hidden="true">
-          <Particles kind="motes" />
-        </div>
+  const choose = (id) => {
+    setReel(id);
+    sfx("reel");
+  };
 
-        <div className="scrim scrim-left" aria-hidden="true" />
-        <div className="scene-copy cinema-copy">
+  const openCabinet = () => {
+    sfx("click");
+    if (!isCine()) return setPlaying(true);
+    openFocus({
+      id: "cabinet",
+      scene: "cinema",
+      stage: ref.current.querySelector(".stage"),
+      surface: ref.current.querySelector(".cabinet-close"),
+      rect: CABINET,
+      maxZoom: 2.1,
+      opener: cabBtn.current,
+      backLabel: "Back to room",
+      onEntered: () => setPlaying(true),
+      onLeave: () => setPlaying(false),
+      onExit: () => setPlaying(false),
+    });
+  };
+
+  return (
+    <section id="cinema" ref={ref} className="scene scene-cinema" aria-labelledby="cinema-title">
+      <div className="stage">
+        <World
+          plate="cinema"
+          art={
+            <>
+              <span className="light lens-glow" style={at(400, 440, 110, 110)} aria-hidden="true" />
+              {/* projector light only between the lens and the wall it falls on */}
+              <span className="at beam" style={at(455, 380, 560, 260)} aria-hidden="true">
+                <Particles kind="motes" />
+              </span>
+              <span className="light reel-hub" style={at(372, 268, 96, 96)} aria-hidden="true" />
+              <span className="light booth-lamp" style={at(420, 70, 180, 140)} aria-hidden="true" />
+              {interests.map((r, i) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  className={`at hotspot canister can-${i} js-only`}
+                  style={at(...CANS[i])}
+                  aria-pressed={reel === r.id}
+                  onClick={() => choose(r.id)}
+                  data-at="0.08,1.1"
+                  data-focus-dim
+                >
+                  <span className="hotspot-label">Canister: {r.label}</span>
+                </button>
+              ))}
+              <button
+                ref={cabBtn}
+                type="button"
+                className="at hotspot cabinet-hit js-only"
+                style={at(CABINET.x, CABINET.y, CABINET.width, CABINET.height)}
+                onClick={openCabinet}
+                data-at="0.4,1.1"
+                data-focus-dim
+              >
+                <span className="hotspot-label">Play the arcade cabinet</span>
+              </button>
+            </>
+          }
+        >
+          {/* the projection sits on the painted screen's own perspective plane */}
+          <div className="surface cinema-screen js-only" style={{ ...at(0, 0, 360, 150), transform: SCREEN_M }} aria-live="polite">
+            <p className="screen-label meta">{selected.label}</p>
+            <p className="screen-text">{selected.text}</p>
+          </div>
+        </World>
+        <div className="scene-copy cinema-copy" data-focus-dim>
           <p className="meta">Chapter 06</p>
           <h2 id="cinema-title">{film.cinema.heading}</h2>
           <p className="lead">{film.cinema.lead}</p>
-          {/* without JavaScript the notes are simply listed */}
           <dl className="interest-list no-js-only">
             {interests.map((r) => (
               <div key={r.id}>
@@ -54,87 +135,75 @@ export default function CinemaRoom() {
               </div>
             ))}
           </dl>
-        </div>
-        <div className="reels js-only" role="group" aria-label="Film canisters: choose one to project" data-at="0.16,1.1">
-          {interests.map((r, i) => (
-            <button
-              key={r.id}
-              type="button"
-              className={`reel reel-${r.id}`}
-              aria-pressed={reel === r.id}
-              onClick={() => {
-                setReel(r.id);
-                sfx("reel");
-              }}
-            >
-              <ReelArt kind={i} />
-              <span className="reel-label">{r.label}</span>
-            </button>
-          ))}
-        </div>
-        <div
-          className="on-art cinema-screen js-only"
-          style={{ "--ax": 0.636, "--ay": 0.162, "--aw": 0.206, "--ah": 0.142 }}
-          data-at="0.15,1.1"
-        >
-          <p className="screen-label meta">{selected.label}</p>
-          <p className="screen-text" aria-live="polite">
-            {selected.text}
+          {/* reading alternative for the canisters (also the flow layout's selector) */}
+          <div className="reel-tags js-only" role="group" aria-label="Project a film canister">
+            {interests.map((r) => (
+              <button key={r.id} type="button" className="reel-tag" aria-pressed={reel === r.id} onClick={() => choose(r.id)}>
+                {r.label}
+              </button>
+            ))}
+          </div>
+          <p className="screen-flow js-only" aria-live="polite">
+            <span className="meta">On screen · {selected.label}</span> {selected.text}
+          </p>
+          <p className="arcade-note">
+            <button type="button" className="linklike js-only" onClick={openCabinet}>
+              Play the arcade cabinet
+            </button>{" "}
+            · four small original games. The real Snake is C++ and raylib
+            {snakeRepo && (
+              <>
+                :{" "}
+                <a href={snakeRepo} target="_blank" rel="noopener noreferrer">
+                  source on GitHub<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </>
+            )}
+            .
           </p>
         </div>
-        <div className="on-art arcade-spot js-only" style={{ "--ax": 0.83, "--ay": 0.43, "--aw": 0.13, "--ah": 0.26 }} data-at="0.3,1.1">
-          <button type="button" className="btn btn-solid arcade-btn" onClick={() => setPlaying(true)}>
-            Play the arcade
-          </button>
-        </div>
-        <p className="arcade-note">
-          The cabinet runs a small original Snake. The real one is C++ and raylib
-          {snakeRepo && (
-            <>
-              :{" "}
-              <a href={snakeRepo} target="_blank" rel="noopener noreferrer">
-                source on GitHub<span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            </>
-          )}
-          .
-        </p>
-        <div className="field field-gold" aria-hidden="true" />
+        <CabinetCloseup open={playing} onBack={() => (isCine() ? closeFocus() : setPlaying(false))} />
       </div>
-      <SnakeGame open={playing} onClose={() => setPlaying(false)} repo={snakeRepo} />
     </section>
   );
 }
 
-// Original canister decals: one thematic object each (dunes, aperture, branching path, storyboard).
-function ReelArt({ kind }) {
-  const decal = [
-    <g key="d">
-      <circle cx="38" cy="30" r="7" fill="#c78e48" />
-      <path d="M12 46 Q 26 36 36 44 T 64 42 L64 52 L12 52 Z" fill="#98836a" />
-    </g>,
-    <g key="a" fill="none" stroke="#e8ddc5" strokeWidth="2">
-      <circle cx="38" cy="38" r="14" />
-      {[0, 60, 120, 180, 240, 300].map((r) => (
-        <path key={r} d="M38 24 L44 38" transform={`rotate(${r} 38 38)`} />
-      ))}
-    </g>,
-    <g key="g" fill="none" stroke="#e8ddc5" strokeWidth="2" strokeLinecap="round">
-      <path d="M38 54 V40 M38 40 L26 26 M38 40 L50 26 M50 26 L56 20 M50 26 L50 18" />
-      <circle cx="26" cy="24" r="3" fill="#893d33" stroke="none" />
-    </g>,
-    <g key="s" fill="none" stroke="#e8ddc5" strokeWidth="1.8">
-      <rect x="20" y="24" width="15" height="11" />
-      <rect x="41" y="24" width="15" height="11" />
-      <rect x="20" y="41" width="15" height="11" />
-      <path d="M41 46 h15" stroke="#c78e48" />
-    </g>,
-  ][kind % 4];
+// Front-on cabinet bezel built from the cabinet's materials (tan wood, rust stripe, dark glass).
+// It rises from the painted glass's projected rectangle to a readable size, under the cabinet's
+// edge, and sinks back on exit. In the flow layout it is simply the cabinet block in place.
+function CabinetCloseup({ open, onBack }) {
+  const el = useRef(null);
+  useEffect(() => {
+    const node = el.current;
+    if (!open || !node || !isCine()) return;
+    const cam = getScene("cinema")?.cam;
+    const r = node.getBoundingClientRect();
+    if (cam && r.width) {
+      const g = quadBounds(projectQuad(cam, CAB_GLASS));
+      node.style.setProperty("--gx", `${g.x + g.width / 2 - (r.left + r.width / 2)}px`);
+      node.style.setProperty("--gy", `${g.y + g.height / 2 - (r.top + r.height / 2)}px`);
+      node.style.setProperty("--gs", `${Math.max(0.05, g.width / r.width)}`);
+    }
+    node.classList.remove("is-risen");
+    void node.offsetWidth;
+    node.classList.toggle("is-instant", isReduced());
+    node.classList.add("is-risen");
+    void viewport;
+  }, [open]);
+  if (!open) return <div className="cabinet-close" ref={el} hidden />;
   return (
-    <svg className="reel-art" viewBox="0 0 76 76" width="76" height="76" aria-hidden="true">
-      <circle cx="38" cy="38" r="36" fill="#3a3027" stroke="#98836a" strokeWidth="2" />
-      <circle cx="38" cy="38" r="30" fill="#24261f" />
-      {decal}
-    </svg>
+    <div className="cabinet-close" ref={el} role="region" aria-label="Arcade cabinet">
+      <div className="cab-bezel">
+        <span className="cab-marquee" aria-hidden="true" />
+        <div className="cab-glass">
+          <ArcadeScreen hostId="cabinet" active={open} onBack={onBack} backLabel="Back to room" />
+        </div>
+        <span className="cab-deck" aria-hidden="true">
+          <i />
+          <b />
+          <b />
+        </span>
+      </div>
+    </div>
   );
 }

@@ -1,64 +1,131 @@
 import { useRef, useState } from "react";
 import { skills, film } from "../content.js";
-import Plate from "../components/experience/Plate.jsx";
-import Terminal from "../components/interaction/Terminal.jsx";
+import World, { at } from "../components/experience/World.jsx";
+import Computer from "../components/interaction/Computer.jsx";
 import SoapSecret from "../components/interaction/SoapSecret.jsx";
 import { useScene } from "../motion/timeline.js";
+import { openFocus, closeFocus, focusStore } from "../motion/focus.js";
+import { isCine } from "../motion/preferences.js";
+import { useStore } from "../lib/store.js";
 import { sfx } from "../audio/audioEngine.js";
 
-// Chapter 03: the CRT wakes, skills are listed in plain text, the live terminal sits in the
-// painted screen aperture (measured x 32.4–66.9 %, y 13.3–58.7 %).
+// Chapter 03: the CRT is centre stage. Clicking the monitor (or its power button) moves the
+// camera into the real glass; the screen boots and stays attached to the painting throughout.
+// The exit leaves the computer behind and passes through the dark arch at the back.
 const TRACKS = {
-  wake: [0.06, 0.22],
-  push: [0.25, 0.65],
-  keys: [0.65, 0.85],
-  out: [0.86, 1, "linear"],
+  wake: [0.04, 0.2],
 };
+const SHOTS = [
+  { t: 0, x: 836, y: 430, zoom: 1.0 },
+  { t: 0.35, x: 836, y: 390, zoom: 1.05 },
+  { t: 1, x: 900, y: 380, zoom: 1.08 },
+];
+export const CRT_BEZEL = { x: 480, y: 75, width: 700, height: 555 };
+const GLASS = [548, 118, 566, 434];
 
 export default function Workshop() {
   const ref = useRef(null);
-  const [powered, setPowered] = useState(true);
-  useScene(ref, "workshop", TRACKS, { land: 0.23 });
+  const glassBtn = useRef(null);
+  const [on, setOn] = useState(false);
+  const [boot, setBoot] = useState(0);
+  const focus = useStore(focusStore);
+  useScene(ref, "workshop", TRACKS, { shots: SHOTS, land: 0.2 });
+  const focused = focus.id === "crt" && focus.state !== "story";
+
+  const powerOn = (opener) => {
+    sfx("power");
+    if (!isCine()) {
+      setOn(true);
+      setBoot((n) => n + 1);
+      return;
+    }
+    openFocus({
+      id: "crt",
+      scene: "workshop",
+      stage: ref.current.querySelector(".stage"),
+      surface: ref.current.querySelector(".crt-screen"),
+      rect: CRT_BEZEL,
+      maxZoom: 2,
+      opener: opener ?? glassBtn.current,
+      backLabel: "Back to room",
+      onEntered: () => {
+        setOn(true);
+        setBoot((n) => n + 1);
+      },
+      onLeave: () => setOn(false),
+      onExit: () => setOn(false),
+    });
+  };
+  const powerOff = () => {
+    sfx("power");
+    setOn(false);
+    if (focused) closeFocus();
+    else requestAnimationFrame(() => glassBtn.current?.focus({ preventScroll: true }));
+  };
 
   return (
-    <section
-      id="workshop"
-      ref={ref}
-      className={`scene scene-workshop${powered ? "" : " is-powered-off"}`}
-      aria-labelledby="workshop-title"
-      style={{ "--fx": 0.5, "--fy": 0.42, "--ox": 0.5, "--oy": 0.36 }}
-    >
+    <section id="workshop" ref={ref} className={`scene scene-workshop${on ? " is-on" : ""}`} aria-labelledby="workshop-title">
       <div className="stage">
-        <Plate id="workshop">
-          <span className="light crt-glow" aria-hidden="true" />
-          <span className="light desk-reflection" aria-hidden="true" />
-        </Plate>
-        <div className="scrim scrim-left" aria-hidden="true" />
-        <div className="scene-copy workshop-copy" data-at="0.04,1.1">
+        <World
+          plate="workshop"
+          art={
+            <>
+              <span className="light desk-lamp" style={at(200, 180, 330, 330)} aria-hidden="true" />
+              {/* phosphor glow lives inside the glass only */}
+              <span className="at crt-glow" style={at(...GLASS)} aria-hidden="true" />
+              <span className="at crt-led" style={at(1040, 591, 18, 9)} aria-hidden="true" />
+              {/* the CRT is the hit target: the glass while off, the power button always */}
+              <button
+                ref={glassBtn}
+                type="button"
+                className="at hotspot crt-hit js-only"
+                style={at(...GLASS)}
+                onClick={(e) => powerOn(e.currentTarget)}
+                hidden={on || focused}
+                data-focus-dim
+              >
+                <span className="hotspot-label">Use the computer</span>
+              </button>
+              <button
+                type="button"
+                className="at hotspot crt-power js-only"
+                style={at(1068, 568, 50, 48)}
+                aria-pressed={on}
+                onClick={(e) => (on || focused ? powerOff() : powerOn(e.currentTarget))}
+              >
+                <span className="hotspot-label">{on ? "Power off" : "Power on"}</span>
+              </button>
+              {/* the floppy drive: a shortcut to the case files */}
+              <a className="at hotspot floppy js-only" style={at(908, 664, 194, 44)} href="#archives" data-focus-dim>
+                <span className="hotspot-label">Case files: to the archives</span>
+              </a>
+            </>
+          }
+        >
+          <div className="surface crt-screen js-only" style={at(...GLASS)}>
+            <Computer on={on} onPowerOff={powerOff} focusKey={boot} />
+            {!on && <p className="crt-standby" aria-hidden="true">{focused ? "" : "▮ standby"}</p>}
+          </div>
+          <SoapSecret />
+        </World>
+        <div className="scene-copy workshop-copy" data-focus-dim>
           <p className="meta">Chapter 03</p>
           <h2 id="workshop-title">{film.workshop.heading}</h2>
           <p className="lead">{film.workshop.lead}</p>
-          <dl className="skill-groups">
-            {skills.map((g) => (
-              <div key={g.group}>
-                <dt>{g.group}</dt>
-                <dd>{g.items.join(" · ")}</dd>
-              </div>
-            ))}
-          </dl>
+          <div className="bench-note on-paper">
+            <p className="meta">Bench note · what the workshop runs on</p>
+            <dl className="skill-groups">
+              {skills.map((g) => (
+                <div key={g.group}>
+                  <dt>{g.group}</dt>
+                  <dd>{g.items.join(" · ")}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </div>
-        <div className="on-art crt-screen js-only" style={{ "--ax": 0.338, "--ay": 0.152, "--aw": 0.318, "--ah": 0.418 }} data-at="0.1,1.1">
-          <Terminal
-            powered={powered}
-            onPower={() => {
-              sfx("power");
-              setPowered((p) => !p);
-            }}
-          />
-        </div>
-        <SoapSecret />
-        <div className="crt-vignette" aria-hidden="true" />
-        <div className="field field-ink" aria-hidden="true" />
+        <div className="occ occ-jamb jamb-l" data-occ="jambL" aria-hidden="true" />
+        <div className="occ occ-jamb jamb-r" data-occ="jambR" aria-hidden="true" />
       </div>
     </section>
   );

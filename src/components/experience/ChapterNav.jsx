@@ -6,6 +6,7 @@ import { motionStore, setReducedMotion } from "../../motion/preferences.js";
 import { audioStore, toggleSound, setVolume } from "../../audio/audioEngine.js";
 import { discoveryStore, resetDiscoveries, TOTAL_DISCOVERIES } from "../../lib/discoveries.js";
 import { showStartPanel } from "../../lib/experience.js";
+import { closeFocus } from "../../motion/focus.js";
 
 // Persistent minimal top bar: wordmark, Chapters (drawer), sound, recruiter view.
 export default function ChapterNav() {
@@ -50,7 +51,10 @@ export default function ChapterNav() {
             aria-haspopup="dialog"
             aria-expanded={open}
             aria-controls="chapter-drawer"
-            onClick={() => setOpen(true)}
+            onClick={() => {
+              closeFocus({ instant: true });
+              setOpen(true);
+            }}
           >
             <span className="chapters-label">Chapters</span>
             <span className="chapters-current" aria-hidden="true">
@@ -103,16 +107,22 @@ function DrawerBody({ active, close }) {
     // let the dialog close first so focus returns to the page, then follow the anchor
     e.preventDefault();
     close();
+    closeFocus({ instant: true }); // a focused object closes first, then the reel jumps
     requestAnimationFrame(() => {
       const target = document.getElementById(id);
       if (!target) return;
       history.pushState(null, "", `#${id}`);
       target.scrollIntoView({ behavior: "instant", block: "start" });
       const heading = target.querySelector("h1, h2");
-      if (heading) {
-        heading.setAttribute("tabindex", "-1");
+      if (!heading) return;
+      heading.setAttribute("tabindex", "-1");
+      // the reel reveals the stage on its next frame (a hidden stage can't take focus): focus
+      // after it, and retry once if the stage is still settling
+      const focusIt = (tries) => {
         heading.focus({ preventScroll: true });
-      }
+        if (document.activeElement !== heading && tries > 0) requestAnimationFrame(() => focusIt(tries - 1));
+      };
+      requestAnimationFrame(() => requestAnimationFrame(() => focusIt(10)));
     });
   };
 

@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { contact, person } from "../../content.js";
 import { sfx } from "../../audio/audioEngine.js";
 
-// A plain semantic form styled as typewriter paper. Without a configured backend it opens the
-// visitor's email app (and says so): it never reports a send that didn't happen.
-export default function ContactLetter({ open, onClose }) {
+// A plain semantic form on the weathered letter from the bow deck: the paper rises from the deck
+// toward the camera (FLIP from the painted letter's rectangle) with no dimmed backdrop. Dialog
+// semantics keep focus inside while writing. Without a configured backend it opens the visitor's
+// email app (and says so): it never reports a send that didn't happen.
+export default function ContactLetter({ open, onClose, from }) {
   const dialog = useRef(null);
   const [status, setStatus] = useState("idle"); // idle | sending | sent | error | mailto
   const [errors, setErrors] = useState({});
@@ -14,7 +16,17 @@ export default function ContactLetter({ open, onClose }) {
     if (open && !d.open) {
       setStatus("idle");
       setErrors({});
+      const src = (document.activeElement?.closest?.("[data-letter-opener], .deck-letter") ?? from?.current)?.getBoundingClientRect();
       d.showModal();
+      const to = d.querySelector(".letter")?.getBoundingClientRect();
+      if (src && to && src.width && to.width) {
+        d.style.setProperty("--lx", `${src.left + src.width / 2 - (to.left + to.width / 2)}px`);
+        d.style.setProperty("--ly", `${src.top + src.height / 2 - (to.top + to.height / 2)}px`);
+        d.style.setProperty("--ls", `${Math.max(0.08, src.width / to.width)}`);
+      }
+      d.classList.remove("is-open");
+      void d.offsetWidth;
+      d.classList.add("is-open");
     }
     if (!open && d.open) d.close();
   }, [open]);

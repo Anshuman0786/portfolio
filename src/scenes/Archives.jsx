@@ -1,12 +1,16 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { projects, film } from "../content.js";
-import Plate from "../components/experience/Plate.jsx";
+import World, { at } from "../components/experience/World.jsx";
 import ProjectDossier from "../components/interaction/ProjectDossier.jsx";
 import BoxSecret from "../components/interaction/BoxSecret.jsx";
 import { useScene, scrollToScene } from "../motion/timeline.js";
+import { isCine } from "../motion/preferences.js";
 
 // Chapter 04: the most important chapter. Real projects only; each file is
 // overview → what was built → result → stack → evidence links.
+// The corridor's painted drawers are the index (each one opens its case file); then a drawer of
+// folders slides in and the camera reads along it. One source of truth: the scroll position
+// selects the file, and an opened file holds its index until it is closed.
 const featured = projects.filter((p) => p.featured);
 const onFile = projects.filter((p) => !p.featured);
 const SLOTS = featured.length + (onFile.length ? 1 : 0);
@@ -15,11 +19,27 @@ const TRACK_FROM = 0.22;
 const TRACK_TO = 0.8;
 const TRACKS = {
   approach: [0, 0.14],
-  drawer: [0.06, 0.18],
+  drawer: [0.1, 0.22],
   index: [0.12, 0.22],
-  rail: [0.18, 0.24],
-  out: [0.86, 1, "linear"],
+  rail: [0.16, 0.24],
 };
+// the corridor beat keeps the left drawer column (the index) fully in frame; then the camera
+// settles down the corridor as the drawer of folders slides in
+const SHOTS = [
+  { t: 0, x: 760, y: 470, zoom: 1.0 },
+  { t: 0.12, x: 760, y: 480, zoom: 1.0 },
+  { t: 0.26, x: 836, y: 520, zoom: 1.12 },
+  { t: 1, x: 836, y: 540, zoom: 1.16 },
+];
+// painted drawer fronts on the near-left cabinets (art px): one per featured file
+const DRAWERS = [
+  [92, 66, 154, 160],
+  [92, 236, 154, 170],
+  [92, 418, 154, 146],
+  [92, 572, 154, 168],
+  [262, 496, 104, 112],
+  [368, 496, 96, 112],
+];
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const smooth = (x) => x * x * (3 - 2 * x);
 // stepped travel: each file holds still for half of its segment so it can be read
@@ -38,9 +58,15 @@ export default function Archives() {
   const [current, setCurrent] = useState(0);
   const currentRef = useRef(0);
   currentRef.current = current;
-  const [open, setOpen] = useState(null);
+  const [open, setOpenState] = useState(null);
+  const openRef = useRef(null);
+  const setOpen = (p) => {
+    openRef.current = p;
+    setOpenState(p);
+  };
 
   useScene(ref, "archives", TRACKS, {
+    shots: SHOTS,
     land: 0.24, // index and rail fully in; file 1 still at rest (travel holds until ≈0.244)
     onMeasure() {
       const el = track.current;
@@ -51,6 +77,8 @@ export default function Archives() {
       const pos = travel(u);
       if (track.current) track.current.style.transform = `translate3d(${(-max.current * pos).toFixed(1)}px,0,0)`;
       const idx = Math.round(pos * (SLOTS - 1));
+      // an opened file holds its index: scrolling underneath never swaps the file being read
+      if (openRef.current) return;
       setCurrent((c) => (c === idx ? c : idx));
     },
     onReset() {
@@ -59,18 +87,48 @@ export default function Archives() {
     onFocus(target) {
       const slot = target.closest?.(".dossier-slot");
       if (!slot) return false;
+      // only move when the focused file is not already fully in frame: focus never secretly
+      // selects a neighbour, and clicking a button inside the current file never shifts the track
+      const r = slot.getBoundingClientRect();
+      const inFrame = r.left >= -2 && r.right <= innerWidth + 2;
       const i = Number(slot.dataset.slot);
-      if (i !== currentRef.current) scrollToScene("archives", slotT(i));
+      if (!inFrame || i !== currentRef.current) scrollToScene("archives", slotT(i));
       return true;
     },
   });
 
+  // deep links (#file-preza, back/forward) reveal the intended file in the drawer
+  useEffect(() => {
+    const reveal = () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      if (!id.startsWith("file-") || !isCine()) return;
+      const i = id === "file-on-file" ? SLOTS - 1 : featured.findIndex((p) => `file-${p.slug}` === id);
+      if (i < 0) return;
+      setCurrent(i);
+      requestAnimationFrame(() => requestAnimationFrame(() => scrollToScene("archives", slotT(i))));
+    };
+    reveal();
+    addEventListener("hashchange", reveal);
+    addEventListener("load", reveal);
+    return () => {
+      removeEventListener("hashchange", reveal);
+      removeEventListener("load", reveal);
+    };
+  }, []);
+
   const goTo = (i, e) => {
     const target = document.getElementById(i < featured.length ? `file-${featured[i].slug}` : "file-on-file");
-    if (!document.documentElement.classList.contains("cine")) return; // native anchor jump
+    if (!isCine()) return; // native anchor jump
     e?.preventDefault();
     history.replaceState(null, "", `#${target?.id ?? "archives"}`);
+    setCurrent(i);
     scrollToScene("archives", slotT(i));
+  };
+  // a painted drawer: go to its file and open it in place
+  const openDrawer = (i, e) => {
+    goTo(i, e);
+    if (!isCine()) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => setOpen(featured[i])));
   };
 
   return (
@@ -82,10 +140,35 @@ export default function Archives() {
       style={{ "--n": SLOTS, "--fx": 0.5, "--fy": 0.5, "--ox": 0.5, "--oy": 0.52 }}
     >
       <div className="stage">
-        <Plate id="archive" />
-        <div className="scrim scrim-archive" aria-hidden="true" />
-        <BoxSecret />
-        <div className="drawer-lip" aria-hidden="true" />
+        <World
+          plate="archive"
+          art={
+            <>
+              <span className="light hall-lamp" style={at(740, 40, 200, 160)} aria-hidden="true" />
+              {featured.map((p, i) => (
+                <a
+                  key={p.slug}
+                  className="at hotspot wall-drawer js-only"
+                  style={at(...DRAWERS[i])}
+                  href={`#file-${p.slug}`}
+                  onClick={(e) => openDrawer(i, e)}
+                  data-at="-0.05,0.15"
+                >
+                  <span className="drawer-plate" aria-hidden="true">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className="hotspot-label">
+                    Drawer {String(i + 1).padStart(2, "0")}: {p.title}
+                  </span>
+                </a>
+              ))}
+              <BoxSecret />
+            </>
+          }
+        />
+        <div className="drawer-tray" aria-hidden="true">
+          <span className="tray-handle" />
+        </div>
         <header className="archives-head">
           <p className="meta">Chapter 04</p>
           <h2 id="archives-title">{film.archives.heading}</h2>
@@ -117,7 +200,7 @@ export default function Archives() {
         <div className="track-window" data-at="0.16,1.1">
           <ol className="dossier-track" ref={track}>
             {featured.map((p, i) => (
-              <li key={p.slug} id={`file-${p.slug}`} className="dossier-slot" data-slot={i}>
+              <li key={p.slug} id={`file-${p.slug}`} className={`dossier-slot${i === current ? " is-current" : ""}`} data-slot={i}>
                 <article className="dossier-card on-paper" aria-labelledby={`card-${p.slug}`}>
                   <div className="card-tab meta" aria-hidden="true">
                     File {String(i + 1).padStart(2, "0")}
@@ -161,7 +244,7 @@ export default function Archives() {
               </li>
             ))}
             {onFile.length > 0 && (
-              <li id="file-on-file" className="dossier-slot" data-slot={SLOTS - 1}>
+              <li id="file-on-file" className={`dossier-slot${current === SLOTS - 1 ? " is-current" : ""}`} data-slot={SLOTS - 1}>
                 <article className="dossier-card on-paper card-onfile" aria-labelledby="card-onfile">
                   <div className="card-tab meta" aria-hidden="true">
                     Index
@@ -208,7 +291,8 @@ export default function Archives() {
             Next file <span aria-hidden="true">→</span>
           </button>
         </div>
-        <div className="field field-paper" aria-hidden="true" />
+        <div className="occ occ-sheet" data-occ="sheet" aria-hidden="true" />
+        <div className="occ occ-thread" data-occ="thread" aria-hidden="true" />
       </div>
       <ProjectDossier project={open} onClose={() => setOpen(null)} />
     </section>

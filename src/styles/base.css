@@ -276,8 +276,8 @@ html.reduced *::after {
 }
 
 /* Explicit link states in the film's palette: a visited link never turns browser-purple. */
-a:link,
-a:visited {
+/* zero specificity, so component colours (.btn-solid, .on-paper …) always win */
+:where(a:link, a:visited) {
   color: inherit;
 }
 a.btn:visited {

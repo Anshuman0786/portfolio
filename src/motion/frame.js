@@ -14,9 +14,15 @@ function tick(now) {
   const jobs = [...once];
   once.clear();
   for (const fn of jobs) fn(now, dt);
-  if (!document.hidden) for (const fn of loops) fn(now, dt);
-  if (loops.size && !document.hidden) raf = requestAnimationFrame(tick);
-  else last = 0;
+  // iterate a snapshot: a loop that unregisters and re-registers during this frame (e.g. a React
+  // effect re-running inside a synchronous store update) must not be revisited, or the frame
+  // never ends. Loops removed mid-frame are skipped.
+  if (!document.hidden) for (const fn of [...loops]) if (loops.has(fn)) fn(now, dt);
+  // a job or loop may already have woken the next frame (requestFrame → wake): never schedule a
+  // second tick, or every frame doubles the number of ticks
+  if (loops.size && !document.hidden) {
+    if (!raf) raf = requestAnimationFrame(tick);
+  } else if (!raf) last = 0;
 }
 
 function wake() {

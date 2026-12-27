@@ -1,28 +1,33 @@
 import { useEffect, useRef } from "react";
 import { person, film } from "../content.js";
-import Plate, { ART } from "../components/experience/Plate.jsx";
+import World, { ART, at } from "../components/experience/World.jsx";
 import Particles from "../components/experience/Particles.jsx";
 import ScarfSecret from "../components/interaction/ScarfSecret.jsx";
 import { useScene } from "../motion/timeline.js";
 import { useStore } from "../lib/store.js";
 import { experienceStore, showStartPanel } from "../lib/experience.js";
 
-// Chapter 01: desert establishing shot, rear view → three-quarter portrait, sun → lamp match cut.
+// Chapter 01: the desert establishing shot. The camera drifts toward the observatory while the
+// wanderer stays planted in the foreground; the exit walks into it (motion/transitions).
 const TRACKS = {
-  establish: [0, 0.18, "linear"],
-  lift: [0.18, 0.4],
-  push: [0.4, 0.7],
-  portrait: [0.44, 0.62],
-  glow: [0.7, 0.88],
-  out: [0.88, 1, "linear"],
+  establish: [0, 0.25, "linear"],
+  lift: [0.15, 0.4],
+  portrait: [0.42, 0.62],
+  clear: [0.75, 1],
 };
+// observatory (1345, 455); establishing pushes stay ≤ 1.15× so the painting stays sharp
+const SHOTS = [
+  { t: 0, x: 860, y: 470, zoom: 1.02 },
+  { t: 0.45, x: 960, y: 470, zoom: 1.06 },
+  { t: 1, x: 1120, y: 470, zoom: 1.14 },
+];
 
 export default function Wanderer() {
   const ref = useRef(null);
-  useScene(ref, "wanderer", TRACKS);
+  useScene(ref, "wanderer", TRACKS, { shots: SHOTS });
   const reveal = useStore(experienceStore, (s) => s.reveal);
 
-  // After the film leader: title comes into focus, the silhouette and dust emerge (brief §2, 3550–5000 ms).
+  // After the film leader: title comes into focus, the silhouette and dust emerge.
   useEffect(() => {
     if (!reveal) return undefined;
     const stage = ref.current?.querySelector(".stage");
@@ -37,10 +42,19 @@ export default function Wanderer() {
   return (
     <section id="wanderer" ref={ref} className="scene scene-wanderer" aria-labelledby="film-title">
       <div className="stage">
-        <Plate id="desert" focal={[0.55, 0.55]} priority>
-          {/* sun position measured from the plate: 84% / 25% */}
-          <span className="light sun-glow" aria-hidden="true" />
-        </Plate>
+        <World
+          plate="desert"
+          priority
+          art={
+            <>
+              {/* the painted sun (1415, 280): a local warm bloom, never a screen-wide flash */}
+              <span className="light sun-glow" style={at(1335, 200, 160, 160)} aria-hidden="true" />
+              {/* heat shimmer is confined to the far horizon band; it never touches the figure or text */}
+              <span className="at shimmer" style={at(0, 585, 1100, 70)} aria-hidden="true" />
+            </>
+          }
+        />
+        <Particles kind="dust" className="dust" />
         <div className="wanderer-figure">
           <img
             src={`${ART}/wanderer.webp`}
@@ -63,8 +77,6 @@ export default function Wanderer() {
             alt="Three-quarter portrait of illustrated Anshuman: dark rectangular glasses, loose black waves and an olive field jacket"
           />
         </figure>
-        <Particles kind="dust" className="dust" />
-        <div className="scrim scrim-left" aria-hidden="true" />
         <div className="hero-copy">
           <h1 id="film-title" className="hero-title">
             <span className="film-title">{film.title}</span>
@@ -92,7 +104,7 @@ export default function Wanderer() {
           </p>
         </div>
         <ScarfSecret />
-        <div className="field field-amber" aria-hidden="true" />
+        <div className="occ occ-stone" data-occ="stone" aria-hidden="true" />
       </div>
     </section>
   );

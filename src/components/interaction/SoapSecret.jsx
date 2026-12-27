@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { discover } from "../../lib/discoveries.js";
 import { sfx } from "../../audio/audioEngine.js";
+import { at } from "../experience/World.jsx";
 
 // A small red bar of soap left on the workbench: an original nod to a 1999 psychological drama.
 // No characters, likeness or dialogue from the film.
 export default function SoapSecret() {
   const [open, setOpen] = useState(false);
   return (
-    <div className="on-art soap-secret js-only" style={{ "--ax": 0.155, "--ay": 0.835, "--aw": 0.05, "--ah": 0.06 }} data-at="0.1,0.9">
+    // lying on the open sketchbook at the front-left of the desk
+    <div className={`at soap-secret js-only${open ? " is-open" : ""}`} style={at(150, 846, 78, 46)} data-at="0,1.1" data-focus-dim>
       <button
         type="button"
         className="soap"
@@ -23,7 +25,7 @@ export default function SoapSecret() {
       >
         <span className="sr-only">Pick up the red bar of soap</span>
       </button>
-      <div id="soap-card" className="secret-card soap-card" hidden={!open} role="status">
+      <div id="soap-card" className="secret-note soap-card" hidden={!open} role="status">
         <p className="meta">Workshop rule №1</p>
         <p>Don't talk about unfinished work. Ship it, then talk about it.</p>
         <button type="button" className="btn btn-quiet" onClick={() => setOpen(false)}>

@@ -1,5 +1,5 @@
 import { person, site } from "../../content.js";
-import { ART } from "../experience/Plate.jsx";
+import { ART } from "../experience/World.jsx";
 
 // 404: a wrong turn in the desert, with every useful way out.
 export default function NotFound() {

@@ -22,7 +22,7 @@ function shouldOpen() {
 
 // Real progress: hero plate, character cutout and the display font.
 function watchAssets(signal, onProgress) {
-  const imgs = [document.querySelector(".plate-desert img"), document.querySelector(".wanderer-figure img")].filter(Boolean);
+  const imgs = [document.querySelector(".world-desert .plate-img"), document.querySelector(".wanderer-figure img")].filter(Boolean);
   const jobs = [
     ...imgs.map((img) => (img.complete ? Promise.resolve() : img.decode().catch(() => {}))),
     document.fonts ? document.fonts.load('500 1em "Cormorant Garamond Variable"').catch(() => {}) : Promise.resolve(),
