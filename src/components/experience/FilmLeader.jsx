@@ -15,6 +15,8 @@ const SLOW_MS = 4000;
 function shouldOpen() {
   if (isReduced()) return false;
   if (location.hash) return false;
+  // back/forward restores content, never the overlay
+  if (performance.getEntriesByType?.("navigation")[0]?.type === "back_forward") return false;
   return !session.get(KEYS.intro);
 }
 

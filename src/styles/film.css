@@ -426,6 +426,7 @@ html.cine .epilogue-copy {
 .leader-digit {
   position: relative;
   font: 500 clamp(7rem, 30vmin, 17rem) / 1 var(--font-display);
+  font-variant-numeric: lining-nums;
 }
 
 .leader-skip {

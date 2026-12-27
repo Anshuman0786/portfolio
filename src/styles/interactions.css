@@ -223,6 +223,16 @@ html.cine .page-right > * {
   opacity: calc(1 - var(--close, 0) * 2.2);
 }
 
+/* the turning page catches less lamplight as it lifts off the desk */
+html.cine .page-right::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(40, 28, 16, 0.75), rgba(40, 28, 16, 0.2));
+  opacity: calc(var(--close, 0) * 0.9);
+}
+
 /* ─── terminal ────────────────────────────────────────────────────────────── */
 .terminal {
   position: relative;
