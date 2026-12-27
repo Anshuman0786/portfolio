@@ -217,10 +217,21 @@ function updateActive(y, cine) {
   if (changed) syncHash(s);
 }
 
+// A deep-linked hash is held while the page settles after load or a hash change: the browser's
+// own fragment scroll can land in a neighbouring chapter before the target reveals itself, and
+// rewriting the hash then would lose the link. Any visitor input ends the hold at once.
+let hashHold = typeof performance !== "undefined" ? performance.now() : 0;
+if (typeof window !== "undefined") {
+  addEventListener("hashchange", () => (hashHold = performance.now()));
+  const release = () => (hashHold = 0);
+  for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(ev, release, { passive: true });
+}
+
 function syncHash(s) {
   const cur = decodeURIComponent(location.hash.slice(1));
   const el = cur && document.getElementById(cur);
   if (el && s.el.contains(el)) return; // a deep link inside this chapter (e.g. #file-preza) stays
+  if (el && hashHold && performance.now() - hashHold < 2500) return; // still settling on a deep link
   const url = s.id === order[0]?.id ? location.pathname + location.search : `#${s.id}`;
   if (url === location.pathname + location.search && !location.hash) return;
   if (url === `#${cur}`) return;

@@ -4,7 +4,7 @@
 // The same rules run before first paint in index.html, so there is no layout flash.
 import { createStore, storage, KEYS } from "../lib/store.js";
 
-const CINE_QUERY = "(min-width: 761px) and (min-height: 601px)";
+const CINE_QUERY = "(min-width: 761px) and (min-height: 601px) and (min-aspect-ratio: 1/1)";
 const isBrowser = typeof window !== "undefined";
 
 export const motionStore = createStore({ reduced: false, override: null, cine: false });

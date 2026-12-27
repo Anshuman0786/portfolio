@@ -345,6 +345,7 @@ test.describe("contact", () => {
 
 test.describe("discoveries", () => {
   test("all four unlock the alternate ending; reset clears it", async ({ page }) => {
+    test.setTimeout(90_000); // a walk through four chapters, including booting the computer
     await page.goto("/");
     // 1 · scarf (hero)
     await page.mouse.wheel(0, 200);

@@ -183,3 +183,38 @@ test.describe("deep links and chrome", () => {
     expect(fields).toBe(0);
   });
 });
+
+test.describe("reading layout (reduced motion) keeps every feature", () => {
+  test("the computer and the cabinet both play; the box has a reading-view control", async ({ browser }) => {
+    const ctx = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1280, height: 800 } });
+    const page = await ctx.newPage();
+    await skipIntro(page);
+    const errors = watchErrors(page);
+    await page.goto("/#workshop");
+    await expect(page.locator("html")).not.toHaveClass(/cine/);
+    await page.locator(".crt-power").click();
+    await page.locator(".os-icons").waitFor();
+    await page.locator(".os-icon", { hasText: "Arcade" }).click();
+    await page.locator(".os .arcade-pick", { hasText: "Night Patrol" }).click();
+    await page.locator(".os").getByRole("button", { name: "Start" }).click();
+    await expect(page.locator(".os .arcade-status")).toContainText("Playing");
+    await page.getByRole("button", { name: "Power off", exact: true }).first().click();
+    await expect(page.locator(".os")).toHaveCount(0);
+
+    await page.goto("/#cinema");
+    await page.locator(".cinema-copy").getByRole("button", { name: "Play the arcade cabinet" }).click();
+    const cab = page.getByRole("region", { name: "Arcade cabinet" });
+    await cab.locator(".arcade-pick", { hasText: "Twin Signal" }).click();
+    await cab.getByRole("button", { name: "Start" }).click();
+    await expect(cab.getByRole("status")).toContainText("Playing");
+    await cab.getByRole("button", { name: "Back to arcade" }).click();
+    await cab.getByRole("button", { name: "Back to room" }).click();
+    await expect(cab).toHaveCount(0);
+
+    await page.goto("/#archives");
+    await page.getByRole("button", { name: "Inspect the unlabelled box in the aisle" }).click();
+    await expect(page.locator("#box-card-alt")).toContainText("Case closed.");
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+});

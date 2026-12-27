@@ -487,3 +487,16 @@ html[data-focus="focused"] [data-focus-dim][inert] {
   visibility: hidden;
   transition: opacity 300ms var(--ease-out), visibility 0s linear 300ms;
 }
+
+/* ambient motion runs only where it can be seen (V2 §7): stages off screen pause their loops */
+html.cine .stage[data-vis="hidden"] *,
+html.cine .stage[data-vis="away"] * {
+  animation-play-state: paused !important;
+}
+
+/* the scroll position IS the film's timeline: the browser must never shift it on its own to
+   keep some element in place while late content (fonts, images, measured tracks) settles */
+html.cine,
+html.cine body {
+  overflow-anchor: none;
+}

@@ -132,8 +132,12 @@ test.describe("scene timeline", () => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto("/");
     await expect(page.locator("html")).toHaveClass(/cine/);
+    // V2: the film needs a landscape-or-square frame (the paintings are 16:9); portrait tablets
+    // get the complete reading layout instead of a cropped camera
     await page.setViewportSize({ width: 768, height: 1024 });
-    await expect(page.locator("html")).toHaveClass(/cine/); // 768 wide is still cinematic
+    await expect(page.locator("html")).not.toHaveClass(/cine/);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect(page.locator("html")).toHaveClass(/cine/);
     await page.setViewportSize({ width: 600, height: 960 });
     await expect(page.locator("html")).not.toHaveClass(/cine/);
   });

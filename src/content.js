@@ -74,7 +74,7 @@ export const projects = [
     role: "Freelance · Solo developer",
     year: "", // TODO year shipped
     status: "Live",
-    summary: "Built and launched a live Shopify store for a client, from theme to first-page Google ranking.",
+    summary: "Built and launched a live Shopify store for a client, from an empty theme to a trading business.",
     outcome: "Live store, ranking on page one of Google",
     tech: ["Shopify", "HTML5", "CSS3", "JavaScript (ES6+)", "On-page SEO", "Responsive Design"],
     points: [

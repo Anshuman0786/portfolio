@@ -60,7 +60,7 @@
         try { m = localStorage.getItem("unfinished:v1:motion"); seen = sessionStorage.getItem("unfinished:v1:intro"); } catch (e) {}
         var reduce = m ? m === "reduce" : matchMedia("(prefers-reduced-motion: reduce)").matches;
         if (reduce) c.add("reduced");
-        else if (matchMedia("(min-width: 761px) and (min-height: 601px)").matches) c.add("cine");
+        else if (matchMedia("(min-width: 761px) and (min-height: 601px) and (min-aspect-ratio: 1/1)").matches) c.add("cine");
         if (!reduce && !seen && !location.hash) {
           c.add("intro-pending");
           // never leave the cover up if the app fails to boot

@@ -300,10 +300,6 @@ html.cine .journal-desk .page-count {
   font-size: 12px;
 }
 
-html.cine .journal-desk .tool-flow {
-  display: none;
-}
-
 html.cine .journal-desk .sketch-confirm {
   position: absolute;
   bottom: 100%;

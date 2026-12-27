@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { projects, film } from "../content.js";
 import World, { at } from "../components/experience/World.jsx";
 import ProjectDossier from "../components/interaction/ProjectDossier.jsx";
-import BoxSecret from "../components/interaction/BoxSecret.jsx";
+import BoxSecret, { BoxInspect } from "../components/interaction/BoxSecret.jsx";
 import { useScene, scrollToScene } from "../motion/timeline.js";
-import { isCine } from "../motion/preferences.js";
+import { isCine, motionStore } from "../motion/preferences.js";
 
 // Chapter 04: the most important chapter. Real projects only; each file is
 // overview → what was built → result → stack → evidence links.
@@ -26,8 +26,9 @@ const TRACKS = {
 // the corridor beat keeps the left drawer column (the index) fully in frame; then the camera
 // settles down the corridor as the drawer of folders slides in
 const SHOTS = [
-  { t: 0, x: 760, y: 470, zoom: 1.0 },
-  { t: 0.12, x: 760, y: 480, zoom: 1.0 },
+  // x 0 clamps to the painting's left edge at any aspect; y centres the drawer column (66–740)
+  { t: 0, x: 0, y: 403, zoom: 1.0 },
+  { t: 0.12, x: 0, y: 403, zoom: 1.0 },
   { t: 0.26, x: 836, y: 520, zoom: 1.12 },
   { t: 1, x: 836, y: 540, zoom: 1.16 },
 ];
@@ -72,7 +73,9 @@ export default function Archives() {
       const el = track.current;
       if (el) max.current = Math.max(0, el.scrollWidth - el.parentElement.clientWidth);
     },
-    onUpdate(t) {
+    onUpdate(t, s) {
+      // screen x of the drawer column's right edge (art x 470), so the heading never covers it
+      if (s?.cam) s.el.style.setProperty("--colR", `${Math.max(0, s.cam.tx + 470 * s.cam.k).toFixed(0)}px`);
       const u = clamp((t - TRACK_FROM) / (TRACK_TO - TRACK_FROM));
       const pos = travel(u);
       if (track.current) track.current.style.transform = `translate3d(${(-max.current * pos).toFixed(1)}px,0,0)`;
@@ -97,22 +100,53 @@ export default function Archives() {
     },
   });
 
-  // deep links (#file-preza, back/forward) reveal the intended file in the drawer
+  // deep links (#file-preza, back/forward) reveal the intended file in the drawer. The browser's
+  // own fragment scroll and late layout (fonts, images, a slow device) can land after the first
+  // attempt, so it is re-checked a few times in the first moments: only while the hash still
+  // names that file and the visitor hasn't touched the wheel, keys, pointer or screen.
   useEffect(() => {
-    const reveal = () => {
+    let touched = true;
+    const timers = [];
+    const target = () => {
       const id = decodeURIComponent(location.hash.slice(1));
-      if (!id.startsWith("file-") || !isCine()) return;
-      const i = id === "file-on-file" ? SLOTS - 1 : featured.findIndex((p) => `file-${p.slug}` === id);
-      if (i < 0) return;
-      setCurrent(i);
-      requestAnimationFrame(() => requestAnimationFrame(() => scrollToScene("archives", slotT(i))));
+      if (!id.startsWith("file-") || !isCine()) return -1;
+      return id === "file-on-file" ? SLOTS - 1 : featured.findIndex((p) => `file-${p.slug}` === id);
     };
+    const place = () => {
+      const i = target();
+      if (i < 0 || touched) return;
+      if (currentRef.current !== i) setCurrent(i);
+      // scrollToScene re-measures first (sections can settle late), and scrolling to the same
+      // position is a no-op, so this is safe to repeat
+      scrollToScene("archives", slotT(i));
+    };
+    const reveal = () => {
+      if (target() < 0) return;
+      touched = false;
+      timers.splice(0).forEach(clearTimeout);
+      requestAnimationFrame(() => requestAnimationFrame(place));
+      for (const ms of [250, 600, 1200, 2000]) timers.push(setTimeout(place, ms));
+      document.fonts?.ready.then(place);
+    };
+    const touch = () => (touched = true);
+    const opts = { passive: true };
     reveal();
+    // the film layout may switch on after this effect (motion preference start-up): reveal then
+    let wasCine = isCine();
+    const unsubMotion = motionStore.subscribe(() => {
+      const cine = isCine();
+      if (cine && !wasCine) reveal();
+      wasCine = cine;
+    });
     addEventListener("hashchange", reveal);
-    addEventListener("load", reveal);
+    addEventListener("load", place);
+    for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(ev, touch, opts);
     return () => {
+      unsubMotion();
+      timers.forEach(clearTimeout);
       removeEventListener("hashchange", reveal);
-      removeEventListener("load", reveal);
+      removeEventListener("load", place);
+      for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"]) removeEventListener(ev, touch, opts);
     };
   }, []);
 
@@ -196,6 +230,7 @@ export default function Archives() {
               </li>
             )}
           </ol>
+          <BoxInspect />
         </nav>
         <div className="track-window" data-at="0.16,1.1">
           <ol className="dossier-track" ref={track}>

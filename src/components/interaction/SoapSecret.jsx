@@ -8,8 +8,8 @@ import { at } from "../experience/World.jsx";
 export default function SoapSecret() {
   const [open, setOpen] = useState(false);
   return (
-    // lying on the open sketchbook at the front-left of the desk
-    <div className={`at soap-secret js-only${open ? " is-open" : ""}`} style={at(150, 846, 78, 46)} data-at="0,1.1" data-focus-dim>
+    // on the open desk between the mug and the keyboard (in frame at every aspect)
+    <div className={`at soap-secret js-only${open ? " is-open" : ""}`} style={at(418, 682, 74, 42)} data-at="0,1.1" data-focus-dim>
       <button
         type="button"
         className="soap"

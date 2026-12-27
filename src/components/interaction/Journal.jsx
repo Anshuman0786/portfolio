@@ -173,7 +173,7 @@ export default function Journal() {
         aria-pressed={tool === "pencil"}
         onClick={() => pick("pencil")}
       >
-        <span className="hotspot-label">Pencil</span>
+        <span className="hotspot-label">Pick up the pencil</span>
       </button>
       <button
         type="button"
@@ -182,7 +182,7 @@ export default function Journal() {
         aria-pressed={tool === "eraser"}
         onClick={() => pick("eraser")}
       >
-        <span className="hotspot-label">Eraser</span>
+        <span className="hotspot-label">Pick up the eraser</span>
       </button>
 
       <div className="surface journal-desk js-only" style={at(470, 826, 760, 50)} role="toolbar" aria-label="Journal controls">

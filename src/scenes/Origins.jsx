@@ -12,8 +12,8 @@ const TRACKS = {
 };
 const SHOTS = [
   { t: 0, x: 836, y: 520, zoom: 1.04 },
-  { t: 0.28, x: 850, y: 640, zoom: 1.3 },
-  { t: 1, x: 850, y: 650, zoom: 1.32 },
+  { t: 0.28, x: 850, y: 640, zoom: 1.2 },
+  { t: 1, x: 850, y: 650, zoom: 1.22 },
 ];
 
 export default function Origins() {

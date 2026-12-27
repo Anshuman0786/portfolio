@@ -17,7 +17,8 @@ const TRACKS = {
 // first shot must equal the projection's cover-fit around LAKE_FOCUS (836, 470) for an exact match
 const SHOTS = [
   { t: 0, x: 836, y: 470, zoom: 1 },
-  { t: 1, x: 836, y: 500, zoom: 1.04 },
+  { t: 0.12, x: 836, y: 560, zoom: 1.02 }, // tilt down to the bow deck: the letter is in frame
+  { t: 1, x: 836, y: 560, zoom: 1.04 },
 ];
 const linkedin = socials.find((s) => s.label === "LinkedIn");
 const github = socials.find((s) => s.label === "GitHub");

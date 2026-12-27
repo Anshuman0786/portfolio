@@ -654,13 +654,14 @@ html:not(.cine) .wall-drawer {
 
 html.cine .archives-head {
   /* clear of the painted drawer column (the index) on the left wall */
-  left: max(var(--gutter), 15vw);
-  width: min(32rem, 40vw);
+  left: max(var(--gutter), calc(var(--colR, 0px) + 1.25rem));
+  width: min(30rem, 36vw);
   transform: translateY(calc(var(--rail, 0) * -1svh));
 }
 
 html.cine .archives-head .lead {
-  opacity: calc(1 - var(--rail, 0) * 0.5);
+  /* the lead steps back as the folders rise, so it never sits over a case file */
+  opacity: calc(1 - var(--rail, 0));
 }
 
 /* the pulled-out drawer the folders stand in: olive steel, like the painted cabinets */
@@ -1550,4 +1551,62 @@ html.debug .world .surface {
   color: #4ff;
   font: 12px var(--font-mono);
   pointer-events: none;
+}
+
+/* short cinematic viewports (laptops at 125% zoom, 1366×640 …): a compact case file, so the
+   whole folder including its actions fits between the heading and the controls */
+@media (max-height: 760px) {
+  html.cine .track-window {
+    top: calc(var(--nav-h) + 7.5rem);
+    bottom: 4.75rem;
+  }
+  html.cine .dossier-card {
+    padding: 0.9rem 1.4rem 0.9rem;
+  }
+  html.cine .dossier-card h3 {
+    font-size: clamp(1.4rem, 2.6vw, 2rem);
+    margin-bottom: 0.1rem;
+  }
+  html.cine .dossier-card .card-summary {
+    font-size: 0.98rem;
+    margin-bottom: 0.4rem;
+  }
+  html.cine .dossier-card .card-outcome {
+    margin: 0.3rem 0;
+    font-size: 0.9rem;
+  }
+  html.cine .dossier-card .stack {
+    margin: 0.3rem 0 0.5rem;
+  }
+  html.cine .dossier-card .btn {
+    min-height: 40px;
+    padding-block: 0.4rem;
+  }
+  html.cine .track-controls {
+    bottom: 0.6rem;
+  }
+  html.cine .drawer-tray {
+    height: 18svh;
+  }
+}
+
+/* reading-view alternative for the anonymous box */
+.box-inspect {
+  position: relative;
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--text-soft);
+}
+
+html.cine .box-inspect {
+  text-align: right;
+}
+
+.box-inspect .secret-note {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 12;
+  text-align: left;
 }
