@@ -1,6 +1,7 @@
 import { Component, useEffect } from "react";
 import { person, site } from "../../content.js";
 import ChapterNav from "./ChapterNav.jsx";
+import Cursor from "../Cursor.jsx";
 import FilmLeader from "./FilmLeader.jsx";
 import Wanderer from "../../scenes/Wanderer.jsx";
 import Origins from "../../scenes/Origins.jsx";
@@ -71,6 +72,7 @@ export default function ExperienceShell() {
         </p>
       </footer>
       <FilmLeader />
+      <Cursor />
       <div className="grain" aria-hidden="true" />
     </>
   );

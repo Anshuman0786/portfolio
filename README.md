@@ -20,8 +20,6 @@ npm test          # Playwright suite against the preview build (run `npm run bui
 | `/recruiter/` (or `/?view=recruiter`) | Static, printable one-page résumé view: no motion, sound or easter eggs. Project anchors `#project-<slug>` |
 | `404.html` | "This reel isn't in the archive." |
 
-The previous editorial/runner design is untouched on `main`.
-
 ## Editing content
 
 **All text lives in [`src/content.js`](src/content.js).** The original exports (`person`, `about`, `skills`,
@@ -57,6 +55,7 @@ src/
   components/experience/      FilmLeader, ChapterNav, Plate (art frame), Particles, ExperienceShell
   components/interaction/     Journal(+Canvas), Terminal, ProjectDossier, SnakeGame, ContactLetter, *Secret
   components/pages/           RecruiterView, NotFound
+  components/Cursor.jsx       custom cursor (film only, mouse devices only)
   styles/                     base, nav, film (art frame + leader), scenes, interactions, recruiter
 scripts/prerender.mjs         writes per-route HTML with titles, canonical, noindex for 404
 tests/                        Playwright, one spec per build phase
@@ -159,7 +158,3 @@ use it; until then the build warns and skips them.
 5. Permission to show preza.co.in screenshots in its file (client artwork needs permission/credit).
 6. Formspree (in-page sending) or keep `mailto:`.
 7. Production domain, and whether "The Unfinished" should lead the SEO title.
-
-Housekeeping once the film ships: the old design's files (`src/sections`, `src/runner`, `src/components/*`
-outside `experience/interaction/pages`) and its dependencies (GSAP, Lenis, Bricolage, JetBrains Mono) are no
-longer imported and can be removed.

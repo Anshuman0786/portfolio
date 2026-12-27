@@ -1,14 +1,16 @@
-import { useEffect, useRef } from "react";
-import { gsap, finePointer, reducedMotion } from "../lib/motion.js";
+import { useEffect, useRef, useState } from "react";
+import { addLoop } from "../motion/frame.js";
+import { isReduced } from "../motion/preferences.js";
 import "./Cursor.css";
 
-// "Heading arrow" cursor, built from the site's running-track language:
+// "Heading arrow" cursor for the film (not the recruiter view):
 //   default  notched chevron that turns toward where you're moving (like a racing-game marker),
 //            stretches with speed, squashes on click, leaves a short footstep trail
 //   label    a signpost flag (same shape as the track's section posts): VIEW / OPEN / GO / SAVE / DRAG
 //   magnet   over buttons it becomes a puck pulled toward the button's centre
 //   text     shrinks over body copy; form fields get the native I-beam back
-// Mouse devices only; prefers-reduced-motion = no lag, trail, turning or stretching.
+// Mouse devices only. Reduced motion (system setting or the site's own toggle) = no lag, trail,
+// turning or stretching. Canvases (the sketchbook, the game) keep their own native cursors.
 //
 // Native <dialog>.showModal() renders in the browser's top layer, above every z-index, so
 // the cursor is a manual popover (also top layer) and is re-raised whenever a dialog opens.
@@ -18,6 +20,7 @@ const canPopover = typeof HTMLElement !== "undefined" && "showPopover" in HTMLEl
 const REST_ANGLE = -125; // degrees: points up-left like a normal pointer
 const TRAIL = 5;
 const REST_DELAY = 3; // seconds the arrow keeps its last heading before returning to rest
+const FINE_POINTER = "(hover: hover) and (pointer: fine)";
 
 // what is under the pointer → [state, flag text, magnet element]
 function classify(t) {
@@ -26,6 +29,7 @@ function classify(t) {
   const labelled = t.closest("[data-cursor-label]");
   if (labelled) return ["label", `${labelled.dataset.cursorLabel} ↗`];
   if (t.closest('input[type="range"], [data-cursor="drag"]')) return ["label", "Drag ↔"];
+  if (t.closest('canvas, [data-cursor="native"]')) return ["native"];
   if (t.closest('input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable]'))
     return ["native"];
   const btn = t.closest('button, .btn, [role="button"], summary');
@@ -47,9 +51,13 @@ export default function Cursor() {
   const flagText = useRef(null);
   const puck = useRef(null);
   const trail = useRef([]);
+  // decided after mount: the prerendered HTML has no cursor, so hydration always matches
+  const [enabled, setEnabled] = useState(false);
+
+  useEffect(() => setEnabled(matchMedia(FINE_POINTER).matches), []);
 
   useEffect(() => {
-    if (!finePointer) return;
+    if (!enabled) return;
     const root = document.documentElement;
     const el = wrap.current;
     let armed = false; // the native cursor is only hidden once ours has actually rendered
@@ -124,10 +132,11 @@ export default function Cursor() {
     const onDown = () => (press = 0.78);
     const onUp = () => (press = 1);
 
-    const tick = (_, deltaMs) => {
+    const tick = (_, frameDt) => {
       if (!armed || broken) return;
       try {
-        const dt = Math.min(deltaMs / 1000, 0.05) || 0.016;
+        const dt = frameDt || 0.016;
+        const reducedMotion = isReduced();
         const ease = (rate) => (reducedMotion ? 1 : 1 - Math.exp(-dt * rate));
 
         // magnetic pull toward the hovered button's centre
@@ -182,7 +191,7 @@ export default function Cursor() {
       }
     };
 
-    gsap.ticker.add(tick);
+    const stopLoop = addLoop(tick);
     addEventListener("pointermove", onMove, { passive: true });
     addEventListener("pointerover", onOver, { passive: true });
     root.addEventListener("pointerleave", onLeave);
@@ -190,7 +199,7 @@ export default function Cursor() {
     addEventListener("pointerdown", onDown);
     addEventListener("pointerup", onUp);
     return () => {
-      gsap.ticker.remove(tick);
+      stopLoop();
       mo.disconnect();
       root.classList.remove("has-cursor", "cursor-out", "cursor-native");
       removeEventListener("pointermove", onMove);
@@ -201,9 +210,9 @@ export default function Cursor() {
       removeEventListener("pointerup", onUp);
       if (canPopover && el.matches(":popover-open")) el.hidePopover();
     };
-  }, []);
+  }, [enabled]);
 
-  if (!finePointer) return null;
+  if (!enabled) return null;
   return (
     <div className="cursor" ref={wrap} popover="manual" aria-hidden="true">
       {Array.from({ length: TRAIL }, (_, i) => (

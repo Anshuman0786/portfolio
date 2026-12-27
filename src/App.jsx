@@ -5,7 +5,6 @@ import NotFound from "./components/pages/NotFound.jsx";
 import { startPreferences } from "./motion/preferences.js";
 import { routeFor } from "./lib/route.js";
 
-// The previous editorial/runner design is preserved on `main` (and in src/sections, src/runner).
 export default function App({ path }) {
   const view = routeFor(path);
   useEffect(() => {
