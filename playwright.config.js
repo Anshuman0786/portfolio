@@ -3,6 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 // Tests run against the production build (prerendered HTML + hydration), like the real deploy.
 export default defineConfig({
   testDir: "tests",
+  testMatch: "*.spec.js", // tests/unit/*.test.mjs run under node --test
   timeout: 45_000,
   fullyParallel: true,
   reporter: [["list"]],
