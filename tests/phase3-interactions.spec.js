@@ -4,6 +4,22 @@ import { EMAIL, skipIntro, watchErrors } from "./helpers.js";
 
 /** Scroll the native page (wheel) until the element's data-at window is live. */
 async function scrollUntilLive(page, selector, { max = 120, step = 120 } = {}) {
+  // a chapter jump nudges to its land beat on the next frame: let that settle before scrolling,
+  // or our first wheel steps can race it and leave us heading away from the window
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        let last = -1;
+        let calm = 0;
+        const tick = () => {
+          calm = scrollY === last ? calm + 1 : 0;
+          last = scrollY;
+          if (calm >= 3) resolve();
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
   const live = () => page.locator(selector).evaluate((el) => el.closest("[data-at]")?.hasAttribute("data-live") ?? true);
   for (let i = 0; i < max && !(await live()); i++) {
     await page.mouse.wheel(0, step);
@@ -275,6 +291,7 @@ test.describe("discoveries", () => {
     await page.goto("/");
     // 1 · scarf (hero)
     await page.mouse.wheel(0, 200);
+    // (each discovery is a separate step in the report)
     await page.getByRole("button", { name: "Inspect the wanderer's scarf" }).click();
     await expect(page.locator("#scarf-card")).toContainText("Lisan al-Gaib?");
     await page.keyboard.press("Escape");

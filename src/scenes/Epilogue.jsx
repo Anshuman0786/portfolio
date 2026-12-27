@@ -22,7 +22,7 @@ export default function Epilogue() {
   const ref = useRef(null);
   const [writing, setWriting] = useState(false);
   const found = useStore(discoveryStore);
-  useScene(ref, "epilogue", TRACKS);
+  useScene(ref, "epilogue", TRACKS, { land: 0.43 });
   const allFound = found.length === TOTAL_DISCOVERIES;
 
   return (
