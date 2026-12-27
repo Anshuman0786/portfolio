@@ -1,7 +1,0 @@
-# Handoff checks
-- Browser-native motion laboratory is included as HTML/CSS/JS with a self-contained local asset path, and a separate audio config.
-- Static JS syntax validation succeeds; original web art and compressed versions are verified with ImageMagick metadata; alpha is present in the foreground character.
-- Audio was decoded and technically checked for duration and levels using FFmpeg. The score was quiet at the end, so it was trimmed, normalized conservatively and faded. The leader’s three transient sounds were moved into approximate 1-second intervals. Audible likeness/subjective quality could not be reviewed because audio input was unavailable.
-- Automated browser smoke test was attempted, but the installed Chromium wrapper points to a missing executable in the workspace. Desktop/mobile visual rendering and live interactive tests remain pending; do not claim production-ready QA.
-- The existing portfolio source was not modified or audited in this package. Content, actual project links/resume/contacts, and real project screenshots must be taken from the actual repository. The motion lab uses sample text and does not pretend to be the completed site.
-- A 10-frame transparent scarf idle GIF was checked for frame count, timing, alpha, and visual consistency in a contact sheet. Full hand-drawn walk cycle, facial animation, voice-over, 3D character rig, and recorded film scenes are not included. This kit provides original art plus runtime animation patterns. 

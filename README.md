@@ -1,7 +1,7 @@
 # The Unfinished: Anshuman Nigam
 
 A developer portfolio told as a short illustrated film in seven chapters, with a plain recruiter view
-one click away. Built from the production kit in [`THE_UNFINISHED/`](THE_UNFINISHED/CLAUDE.md).
+one click away.
 
 React 18 · Vite 7 · plain CSS · native scroll · Web Audio · Playwright. No animation libraries.
 

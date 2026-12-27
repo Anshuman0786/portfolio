@@ -1,7 +1,7 @@
 // Opt-in audio (Web Audio). Nothing is fetched or created until the visitor asks for sound with a
 // click or key press; if the browser refuses, the film carries on silently.
 //
-// Assets: only the two original files in the production kit (THE_UNFINISHED/assets/audio):
+// Assets (public/the-unfinished/audio):
 //   film-leader.mp3   3.3 s countdown: three "tik-tok" cues, first transient at 0.287 / 1.253 /
 //                     2.238 s (decoded, −40 dB threshold). Their spacing (0.966 s, 0.985 s) drifts up
 //                     to 47 ms from the visual seconds, so each cue is sliced and placed on its beat.

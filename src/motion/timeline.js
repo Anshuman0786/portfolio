@@ -209,9 +209,3 @@ export function scrollToScene(id, at = 0, behavior = "instant") {
   const top = isCine() ? s.top + s.xin + clamp(at) * s.dur : s.top;
   window.scrollTo({ top: Math.round(top), behavior });
 }
-
-export function getScene(id) {
-  return scenes.get(id);
-}
-
-export const remeasureScenes = remeasure;
