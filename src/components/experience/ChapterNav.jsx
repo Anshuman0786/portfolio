@@ -1,0 +1,207 @@
+import { useEffect, useRef, useState } from "react";
+import { film, discoveries as DISCOVERY_LIST } from "../../content.js";
+import { useStore } from "../../lib/store.js";
+import { chapterStore } from "../../motion/timeline.js";
+import { motionStore, setReducedMotion } from "../../motion/preferences.js";
+import { audioStore, toggleSound, setVolume } from "../../audio/audioEngine.js";
+import { discoveryStore, resetDiscoveries, TOTAL_DISCOVERIES } from "../../lib/discoveries.js";
+import { showStartPanel } from "../../lib/experience.js";
+
+// Persistent minimal top bar: wordmark, Chapters (drawer), sound, recruiter view.
+export default function ChapterNav() {
+  const active = useStore(chapterStore, (s) => s.id);
+  const chapter = film.chapters.find((c) => c.id === active) ?? film.chapters[0];
+  const sound = useStore(audioStore);
+  const [open, setOpen] = useState(false);
+  const dialog = useRef(null);
+  const opener = useRef(null);
+
+  useEffect(() => {
+    const d = dialog.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+
+  // "M" toggles sound anywhere except while typing or playing the game.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== "m" && e.key !== "M") return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target;
+      if (t.closest?.("input, textarea, select, [contenteditable], canvas, [data-keys]")) return;
+      toggleSound();
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <>
+      <header className="topbar">
+        <a className="wordmark" href="#wanderer" aria-label="The Unfinished: back to the beginning">
+          The Unfinished
+        </a>
+        <nav className="topbar-actions" aria-label="Site">
+          <button
+            ref={opener}
+            type="button"
+            className="topbar-btn chapters-btn js-only"
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-controls="chapter-drawer"
+            onClick={() => setOpen(true)}
+          >
+            <span className="chapters-label">Chapters</span>
+            <span className="chapters-current" aria-hidden="true">
+              {chapter.no} · {chapter.label}
+            </span>
+            <span className="sr-only">, current: {chapter.label}</span>
+          </button>
+          <button
+            type="button"
+            className="topbar-btn sound-btn js-only"
+            aria-pressed={sound.on}
+            onClick={() => toggleSound()}
+            title="Toggle sound (M)"
+          >
+            <SoundIcon on={sound.on} />
+            <span>{sound.on ? "Sound on" : "Sound off"}</span>
+          </button>
+          <a className="topbar-btn no-js-only" href="#archives">
+            Work
+          </a>
+          <a className="topbar-btn recruiter-btn" href="/recruiter/">
+            Recruiter view
+          </a>
+        </nav>
+      </header>
+
+      <dialog
+        id="chapter-drawer"
+        ref={dialog}
+        className="drawer"
+        aria-label="Chapters and settings"
+        onClose={() => {
+          setOpen(false);
+          opener.current?.focus({ preventScroll: true });
+        }}
+        onClick={(e) => e.target === dialog.current && setOpen(false)}
+      >
+        <DrawerBody active={active} close={() => setOpen(false)} />
+      </dialog>
+    </>
+  );
+}
+
+function DrawerBody({ active, close }) {
+  const sound = useStore(audioStore);
+  const motion = useStore(motionStore);
+  const found = useStore(discoveryStore);
+
+  const go = (e, id) => {
+    // let the dialog close first so focus returns to the page, then follow the anchor
+    e.preventDefault();
+    close();
+    requestAnimationFrame(() => {
+      const target = document.getElementById(id);
+      if (!target) return;
+      history.pushState(null, "", `#${id}`);
+      target.scrollIntoView({ behavior: "instant", block: "start" });
+      const heading = target.querySelector("h1, h2");
+      if (heading) {
+        heading.setAttribute("tabindex", "-1");
+        heading.focus({ preventScroll: true });
+      }
+    });
+  };
+
+  return (
+    <div className="drawer-inner">
+      <div className="drawer-head">
+        <p className="meta">Reel index</p>
+        <button type="button" className="btn btn-quiet drawer-close" onClick={close}>
+          Close
+        </button>
+      </div>
+      <ol className="drawer-chapters">
+        {film.chapters.map((c) => (
+          <li key={c.id}>
+            <a href={`#${c.id}`} aria-current={c.id === active ? "true" : undefined} onClick={(e) => go(e, c.id)}>
+              <span className="drawer-no">{c.no}</span>
+              <span className="drawer-label">{c.label}</span>
+              <span className="drawer-short">{c.short}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+
+      <section className="drawer-settings" aria-labelledby="settings-title">
+        <h2 id="settings-title" className="meta">
+          Settings
+        </h2>
+        <div className="setting">
+          <button type="button" className="btn" aria-pressed={sound.on} onClick={() => toggleSound()}>
+            {sound.on ? "Sound on" : "Sound off"}
+          </button>
+          <label className="volume">
+            <span>Volume</span>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value={sound.volume}
+              onChange={(e) => setVolume(Number(e.target.value))}
+            />
+          </label>
+        </div>
+        {sound.blocked && <p className="setting-note">The browser blocked audio. The film continues silently.</p>}
+        <p className="setting-note">
+          Press <kbd>M</kbd> to toggle sound. Audio is never loaded until you turn it on.
+        </p>
+        <div className="setting">
+          <button type="button" className="btn" aria-pressed={motion.reduced} onClick={() => setReducedMotion(!motion.reduced)}>
+            Reduce motion
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              close();
+              showStartPanel();
+            }}
+          >
+            Replay intro
+          </button>
+        </div>
+        <div className="setting discoveries">
+          <p>
+            Discoveries: {found.length} of {TOTAL_DISCOVERIES}
+            <span className="sr-only">. Found: {DISCOVERY_LIST.filter((d) => found.includes(d.id)).map((d) => d.label).join(", ") || "none"}</span>
+          </p>
+          <button type="button" className="btn btn-quiet" onClick={resetDiscoveries} disabled={!found.length}>
+            Reset discoveries
+          </button>
+        </div>
+        <p className="setting-note">Discoveries and journal sketches are stored only in this browser.</p>
+      </section>
+    </div>
+  );
+}
+
+function SoundIcon({ on }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none" />
+      {on ? (
+        <>
+          <path d="M15.5 9a4 4 0 0 1 0 6" />
+          <path d="M18 6.5a7.5 7.5 0 0 1 0 11" />
+        </>
+      ) : (
+        <path d="M16 9.5l5 5M21 9.5l-5 5" />
+      )}
+    </svg>
+  );
+}

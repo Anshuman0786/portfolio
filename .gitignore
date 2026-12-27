@@ -1,2 +1,8 @@
 node_modules
 dist
+dist-ssr
+test-results
+playwright-report
+THE_UNFINISHED/assets/art
+THE_UNFINISHED/assets/audio
+THE_UNFINISHED/reference

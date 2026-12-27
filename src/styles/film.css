@@ -1,0 +1,457 @@
+/* ─── JS / no-JS helpers ──────────────────────────────────────────────────── */
+html:not(.js) .js-only {
+  display: none !important;
+}
+
+html.js .no-js-only {
+  display: none !important;
+}
+
+/* ─── art frame math ───────────────────────────────────────────────────────
+   The frame keeps the plates' 1672×941 aspect and covers its container around the focal
+   point (--fx, --fy). Container units resolve against the nearest size container: the
+   pinned stage in cinematic mode, the plate band in flow mode. Anything positioned with
+   --ax/--ay/--aw/--ah (fractions of the painting) stays locked to the art. */
+.scene {
+  --fx: 0.5;
+  --fy: 0.5;
+  --ox: 0.5;
+  --oy: 0.5;
+  --W: max(100cqw, calc(100cqh * 1.7768));
+  --H: max(100cqh, calc(100cqw / 1.7768));
+  --L: clamp(calc(100cqw - var(--W)), calc(50cqw - var(--fx) * var(--W)), 0px);
+  --T: clamp(calc(100cqh - var(--H)), calc(50cqh - var(--fy) * var(--H)), 0px);
+  --cam: 1;
+  --camx: 0px;
+  --camy: 0px;
+  position: relative;
+  background: var(--ink);
+}
+
+.plate {
+  position: relative;
+  overflow: hidden;
+  background: var(--umber);
+  container-type: size;
+}
+
+.plate-frame {
+  position: absolute;
+  left: var(--L);
+  top: var(--T);
+  width: var(--W);
+  height: var(--H);
+  transform-origin: calc(var(--ox) * 100%) calc(var(--oy) * 100%);
+  transform: translate3d(var(--camx), var(--camy), 0) scale(var(--cam));
+}
+
+.plate-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.on-art {
+  position: absolute;
+  left: calc(var(--L) + var(--ax) * var(--W));
+  top: calc(var(--T) + var(--ay) * var(--H));
+  width: calc(var(--aw) * var(--W));
+  height: calc(var(--ah) * var(--H));
+  transform-origin: calc((var(--ox) - var(--ax)) * var(--W)) calc((var(--oy) - var(--ay)) * var(--H));
+  transform: translate3d(var(--camx), var(--camy), 0) scale(var(--cam));
+}
+
+.on-art > .particles,
+.particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* lights: one dominant source per chapter, positioned on the painting */
+.light {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.scrim,
+.field {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.field {
+  opacity: 0;
+}
+
+.field-amber {
+  background: radial-gradient(circle at 84% 25%, #f3c37d 0%, #c78e48 30%, #6e4a26 75%);
+}
+
+.field-ink {
+  background: #110f0c;
+}
+
+.field-paper {
+  background: #d9c7a2;
+}
+
+.field-gold {
+  background: radial-gradient(circle at 27% 51%, #ffe0a3 0%, #d79b52 35%, #8a5a2c 85%);
+}
+
+/* ─── flow layout (mobile, short screens, reduced motion, no JS) ───────────── */
+.scene {
+  padding-bottom: clamp(2.5rem, 8vw, 5rem);
+}
+
+.stage {
+  position: relative;
+  overflow-x: clip; /* bleeding art (the hero figure) never widens the page */
+}
+
+.stage > .plate {
+  height: min(58svh, 520px);
+}
+
+.scrim,
+.field,
+.bezel-cut,
+.crt-vignette,
+.film-strip,
+.drawer-lip,
+.on-art.rain-window,
+.on-art.beam-motes,
+.on-art.ripple,
+.portrait-insert {
+  display: none;
+}
+
+.scene-copy,
+.archives-head,
+.evolution-head,
+.epilogue-copy,
+.credits,
+.hero-copy {
+  position: relative;
+  padding: 1.75rem var(--gutter) 0;
+  max-width: calc(var(--measure) + 2 * var(--gutter));
+}
+
+.lead {
+  font: 400 clamp(1.2rem, 1.9vw, 1.55rem) / 1.4 var(--font-display);
+  color: var(--ivory);
+}
+
+.scene-copy h2,
+.archives-head h2,
+.evolution-head h2,
+.epilogue-copy h2 {
+  margin-top: 0.3rem;
+}
+
+.scene-fallback {
+  padding: 4rem var(--gutter);
+}
+
+/* flow: on-art interactive pieces become ordinary blocks */
+html:not(.cine) .on-art {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: auto;
+  height: auto;
+  transform: none;
+}
+
+/* ─── cinematic layout ─────────────────────────────────────────────────────
+   Native scroll drives everything: sections are tall, stages are sticky, and each scene after
+   the first overlaps the previous one by --xf so the two can cross-fade with no dead scroll. */
+html.cine .scene {
+  --xf: 60svh;
+  height: var(--len, 330svh);
+  padding: 0;
+  background: transparent; /* only stages paint, or a section would cover the stage it overlaps */
+  scroll-margin-top: calc(-1 * var(--xf));
+}
+
+html.cine .scene + .scene,
+html.cine .scene-fallback + .scene {
+  margin-top: calc(-100svh - var(--xf));
+}
+
+html.cine .stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  background: var(--ink);
+  container-type: size;
+  isolation: isolate;
+  opacity: var(--in, 1);
+}
+
+html.cine .stage > .plate {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  container-type: normal;
+}
+
+html.cine .scrim,
+html.cine .field,
+html.cine .on-art.rain-window,
+html.cine .on-art.beam-motes,
+html.cine .on-art.ripple {
+  display: block;
+}
+
+/* not-yet-visible controls never steal clicks; JS marks live windows */
+html.cine .stage:not([data-live]),
+html.cine [data-at]:not([data-live]) {
+  pointer-events: none;
+}
+
+html.cine .scene-copy,
+html.cine .archives-head,
+html.cine .evolution-head,
+html.cine .epilogue-copy {
+  position: absolute;
+  padding: 0;
+  left: var(--gutter);
+  top: calc(var(--nav-h) + clamp(1rem, 5svh, 3.5rem));
+  width: min(var(--measure), 40vw);
+}
+
+.scrim-left {
+  background: linear-gradient(90deg, rgba(16, 14, 10, 0.86) 0%, rgba(16, 14, 10, 0.62) 32%, rgba(16, 14, 10, 0) 62%);
+}
+
+.scrim-top {
+  background: linear-gradient(180deg, rgba(16, 14, 10, 0.8) 0%, rgba(16, 14, 10, 0.35) 38%, rgba(16, 14, 10, 0) 55%),
+    linear-gradient(90deg, rgba(16, 14, 10, 0.7), rgba(16, 14, 10, 0) 45%);
+}
+
+/* ─── film leader overlay ─────────────────────────────────────────────────── */
+.film-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #0e0d0a;
+  color: var(--ivory);
+  overflow: hidden;
+}
+
+.film-overlay::backdrop {
+  background: #0e0d0a;
+}
+
+.start-panel {
+  position: relative;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 20px;
+  text-align: center;
+  isolation: isolate;
+}
+
+/* thin paper-toned aperture ring */
+.aperture {
+  position: absolute;
+  z-index: -1;
+  width: min(78vmin, 640px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid rgba(232, 221, 197, 0.22);
+  box-shadow: inset 0 0 0 18px rgba(232, 221, 197, 0.025);
+}
+
+.aperture span,
+.aperture::before,
+.aperture::after {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  border: 1px dashed rgba(232, 221, 197, 0.14);
+}
+
+.aperture span {
+  inset: 26%;
+  border-style: solid;
+  border-color: rgba(199, 142, 72, 0.22);
+  animation: aperture-breathe 12s ease-in-out infinite alternate;
+}
+
+.aperture::after {
+  inset: 40%;
+  border: 0;
+  background: repeating-conic-gradient(from 0deg, rgba(232, 221, 197, 0.08) 0 6deg, transparent 6deg 60deg);
+}
+
+@keyframes aperture-breathe {
+  to {
+    transform: scale(1.06) rotate(20deg);
+  }
+}
+
+.start-title {
+  margin: 0.2rem 0 0.4rem;
+  font: 500 clamp(3rem, 10vw, 10rem) / 0.95 var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding-left: 0.12em; /* optical: tracking adds trailing space */
+}
+
+.start-name {
+  font: 500 clamp(1rem, 1.8vw, 1.25rem) var(--font-body);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-bottom: 2.25rem;
+}
+
+.start-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.start-begin {
+  min-height: 52px;
+  padding-inline: 1.8rem;
+  font-size: 1.05rem;
+}
+
+.start-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.start-secondary .btn {
+  font-size: 0.88rem;
+  border-color: rgba(232, 221, 197, 0.3);
+}
+
+.start-status {
+  margin-top: 1.75rem;
+  min-height: 1.5em;
+}
+
+/* the leader itself */
+.leader {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #cfc4a8;
+  color: #2a261e;
+  animation: leader-in 300ms linear both;
+  isolation: isolate;
+}
+
+.leader::before {
+  /* projector light falloff + vertical scratches, very low contrast */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at center, rgba(255, 250, 235, 0.35), rgba(60, 50, 35, 0.35) 85%),
+    repeating-linear-gradient(90deg, transparent 0 137px, rgba(70, 60, 45, 0.08) 137px 138px, transparent 138px 211px);
+}
+
+@keyframes leader-in {
+  from {
+    background-color: #0e0d0a;
+  }
+}
+
+.leader-ring {
+  position: relative;
+  width: min(66vmin, 620px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid rgba(42, 38, 30, 0.75);
+  box-shadow: 0 0 0 14px rgba(42, 38, 30, 0.08), inset 0 0 0 10px rgba(42, 38, 30, 0.08);
+  display: grid;
+  place-items: center;
+  animation: jitter 0.24s steps(2) infinite;
+}
+
+@keyframes jitter {
+  50% {
+    transform: translate(0.6px, -0.5px);
+  }
+}
+
+.leader-sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(42, 38, 30, 0.32), rgba(42, 38, 30, 0.04) 25%, transparent 25%);
+  animation: sweep 1s linear 0.3s infinite;
+}
+
+@keyframes sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.leader-cross {
+  position: absolute;
+  inset: -12%;
+  background:
+    linear-gradient(rgba(42, 38, 30, 0.45), rgba(42, 38, 30, 0.45)) center / 100% 1px no-repeat,
+    linear-gradient(rgba(42, 38, 30, 0.45), rgba(42, 38, 30, 0.45)) center / 1px 100% no-repeat;
+}
+
+.leader-digit {
+  position: relative;
+  font: 500 clamp(7rem, 30vmin, 17rem) / 1 var(--font-display);
+}
+
+.leader-skip {
+  position: absolute;
+  right: clamp(16px, 3vw, 2rem);
+  bottom: clamp(16px, 3vw, 2rem);
+  color: #2a261e;
+  border-color: rgba(42, 38, 30, 0.6);
+}
+
+.leader-skip:hover {
+  background: rgba(42, 38, 30, 0.1);
+}
+
+/* 3300–3550 ms: a quiet dark film gate */
+.phase-gate .leader {
+  background: #15130f;
+  transition: background 120ms linear;
+}
+
+.phase-gate .leader-ring,
+.phase-gate .leader::before {
+  opacity: 0;
+}
+
+.phase-gate .leader-skip {
+  color: var(--ivory);
+  border-color: rgba(232, 221, 197, 0.4);
+}

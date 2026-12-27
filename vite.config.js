@@ -48,7 +48,7 @@ function seo() {
         // preload the two fonts used above the fold (build only)
         if (ctx.bundle) {
           const fonts = Object.keys(ctx.bundle).filter((f) =>
-            /(bricolage-grotesque-latin-wght-normal|inter-latin-wght-normal)-.*\.woff2$/.test(f),
+            /(cormorant-garamond-latin-wght-normal|inter-latin-wght-normal)-.*\.woff2$/.test(f),
           );
           const links = fonts.map((f) => `<link rel="preload" href="/${f}" as="font" type="font/woff2" crossorigin>`).join("\n    ");
           out = out.replace("</title>", `</title>\n    ${links}`);
@@ -75,6 +75,7 @@ function seo() {
           ...skills.map((g) => `- ${g.group}: ${g.items.join(", ")}`),
           "",
           "## Links",
+          `- Recruiter view (all of the above on one page): ${url}/recruiter/`,
           `- Resume (PDF): ${url}${site.resume}`,
           `- Email: ${person.email}`,
           ...socials.map((s) => `- ${s.label}: ${s.href}`),
@@ -90,7 +91,7 @@ function seo() {
       this.emitFile({
         type: "asset",
         fileName: "sitemap.xml",
-        source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${url}/</loc><lastmod>${today}</lastmod><priority>1.0</priority></url>\n</urlset>\n`,
+        source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${url}/</loc><lastmod>${today}</lastmod><priority>1.0</priority></url>\n  <url><loc>${url}/recruiter/</loc><lastmod>${today}</lastmod><priority>0.9</priority></url>\n</urlset>\n`,
       });
       this.emitFile({ type: "asset", fileName: "robots.txt", source: `User-agent: *\nAllow: /\n\nSitemap: ${url}/sitemap.xml\n` });
     },
@@ -102,10 +103,5 @@ export default defineConfig({
   build: {
     target: "es2020",
     cssCodeSplit: false,
-    rollupOptions: {
-      output: {
-        manualChunks: { gsap: ["gsap", "gsap/ScrollTrigger", "gsap/SplitText", "lenis"] },
-      },
-    },
   },
 });

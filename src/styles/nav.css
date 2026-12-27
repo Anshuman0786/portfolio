@@ -1,0 +1,229 @@
+/* ─── persistent top bar ──────────────────────────────────────────────────── */
+.topbar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 80;
+  height: var(--nav-h);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 clamp(12px, 3vw, 2.5rem);
+  background: linear-gradient(180deg, rgba(14, 13, 10, 0.88), rgba(14, 13, 10, 0.55) 70%, rgba(14, 13, 10, 0));
+}
+
+.wordmark {
+  margin-right: auto;
+  font: 600 0.82rem/1 var(--font-display);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 0.85rem 0;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.topbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.8rem;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  font: 500 0.84rem/1 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.topbar-btn:hover {
+  border-color: rgba(232, 221, 197, 0.4);
+}
+
+.chapters-current {
+  font: 500 0.72rem/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  color: var(--text-soft);
+  padding-left: 0.55rem;
+  border-left: 1px solid rgba(232, 221, 197, 0.3);
+}
+
+.sound-btn[aria-pressed="true"] {
+  color: var(--amber);
+}
+
+.recruiter-btn {
+  border-color: rgba(232, 221, 197, 0.45);
+}
+
+@media (max-width: 760px) {
+  .chapters-current {
+    display: none;
+  }
+  .sound-btn span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .wordmark {
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+  }
+  .topbar-btn {
+    padding: 0 0.6rem;
+  }
+}
+
+@media (max-width: 374px) {
+  .chapters-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .chapters-btn::before {
+    content: "";
+    width: 18px;
+    height: 12px;
+    background: linear-gradient(currentColor 0 0) 0 0 / 100% 1.6px no-repeat,
+      linear-gradient(currentColor 0 0) 0 50% / 100% 1.6px no-repeat,
+      linear-gradient(currentColor 0 0) 0 100% / 100% 1.6px no-repeat;
+  }
+}
+
+/* ─── chapter drawer ──────────────────────────────────────────────────────── */
+.drawer {
+  margin: 0 0 0 auto;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(440px, 100vw);
+  max-width: 100vw;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid rgba(190, 161, 123, 0.35);
+  background: #1a1813;
+  color: var(--ivory);
+}
+
+.drawer::backdrop {
+  background: rgba(10, 9, 7, 0.62);
+}
+
+.drawer[open] {
+  animation: drawer-in var(--cut) var(--ease-paper);
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+
+.drawer-inner {
+  padding: 1rem clamp(20px, 5vw, 2rem) 2rem;
+}
+
+.drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.drawer-chapters {
+  list-style: none;
+  margin: 0.5rem 0 1.5rem;
+  padding: 0;
+  border-top: 1px solid rgba(232, 221, 197, 0.14);
+}
+
+.drawer-chapters a {
+  display: grid;
+  grid-template-columns: 2.4rem 1fr auto;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-height: 52px;
+  padding: 0.75rem 0.25rem;
+  border-bottom: 1px solid rgba(232, 221, 197, 0.14);
+  text-decoration: none;
+}
+
+.drawer-chapters a:hover .drawer-label {
+  text-decoration: underline;
+}
+
+.drawer-chapters a[aria-current="true"] {
+  color: var(--amber);
+}
+
+.drawer-chapters a[aria-current="true"] .drawer-label::after {
+  content: "  ·  now playing";
+  font: 500 0.72rem var(--font-mono);
+  letter-spacing: 0.08em;
+}
+
+.drawer-no {
+  font: 500 0.8rem var(--font-mono);
+  color: var(--text-soft);
+}
+
+.drawer-label {
+  font: 500 1.4rem/1.1 var(--font-display);
+}
+
+.drawer-short {
+  font: 0.8rem var(--font-body);
+  color: var(--text-soft);
+}
+
+.drawer-settings h2 {
+  margin-bottom: 0.75rem;
+}
+
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.volume input {
+  width: 9rem;
+  accent-color: var(--amber);
+  min-height: 44px;
+}
+
+.setting-note {
+  font-size: 0.85rem;
+  color: var(--text-soft);
+  margin-bottom: 0.9rem;
+}
+
+.setting.discoveries p {
+  margin: 0;
+}
+
+kbd {
+  font: 500 0.8em var(--font-mono);
+  border: 1px solid rgba(232, 221, 197, 0.4);
+  border-radius: 3px;
+  padding: 0.05em 0.35em;
+}

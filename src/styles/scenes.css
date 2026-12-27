@@ -1,0 +1,1141 @@
+/* ═══ scene lengths (cinematic only) ═════════════════════════════════════════
+   --len = own time + one viewport + fade-in overlap + the next scene's overlap (60svh each).
+   Total ≈ 23 viewport heights of scroll. */
+html.cine .scene-wanderer { --len: 400svh; }
+html.cine .scene-origins { --len: 450svh; }
+html.cine .scene-workshop { --len: 450svh; }
+html.cine .scene-archives { --len: calc(360svh + var(--n, 7) * 55svh); }
+html.cine .scene-evolution { --len: 420svh; }
+html.cine .scene-cinema { --len: 450svh; }
+html.cine .scene-epilogue { --len: 330svh; }
+
+/* ═══ 01 · The Wanderer ════════════════════════════════════════════════════ */
+.scene-wanderer {
+  --ox: 0.5;
+  --oy: 0.55;
+  --fh: min(48svh, 128vw);
+  --fr: -2vw;
+  --fb: 0px;
+}
+
+.scene-wanderer .stage > .plate {
+  height: 100svh;
+  min-height: 560px;
+}
+
+.scene-wanderer .scrim-left {
+  display: block;
+  background: linear-gradient(180deg, rgba(16, 14, 10, 0.84) 0%, rgba(16, 14, 10, 0.55) 42%, rgba(16, 14, 10, 0) 68%);
+}
+
+.sun-glow {
+  left: 84.5%;
+  top: 25%;
+  width: 16%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(255, 214, 150, 0.55), rgba(255, 190, 110, 0.14) 45%, rgba(255, 190, 110, 0) 70%);
+  opacity: 0.5;
+}
+
+.wanderer-figure {
+  position: absolute;
+  right: var(--fr);
+  bottom: var(--fb);
+  height: var(--fh);
+  aspect-ratio: 720 / 1080;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+
+.wanderer-figure img {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 10px 8px rgba(33, 23, 14, 0.35));
+}
+
+.hero-copy {
+  position: absolute;
+  inset: calc(var(--nav-h) + 0.75rem) 0 auto 0;
+  padding: 0 var(--gutter);
+  max-width: none;
+}
+
+.hero-title {
+  margin: 0;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.film-title {
+  display: block;
+  font: 500 clamp(2.6rem, 10vw, 10rem) / 0.92 var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.35);
+  max-width: 9ch;
+}
+
+.hero-name {
+  display: block;
+  margin-top: 0.7rem;
+  font: 500 clamp(1.05rem, 2vw, 1.55rem) / 1.2 var(--font-body);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.hero-role {
+  margin: 0.35rem 0 0;
+  font: 500 0.82rem/1.5 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.hero-sub {
+  margin: 0.4rem 0 0;
+  font: italic 400 clamp(1.15rem, 1.8vw, 1.5rem) / 1.3 var(--font-display);
+}
+
+.hero-intro {
+  max-width: 34rem;
+  margin: 1rem 0 0;
+  font-size: 1rem;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.scroll-hint {
+  display: none;
+}
+
+/* the warm "Lisan al-Gaib" light: an alternate desert grade */
+.stage.is-gaib .plate-frame {
+  filter: sepia(0.35) saturate(1.25) brightness(1.06) hue-rotate(-8deg);
+  transition: filter var(--cut) var(--ease-out);
+}
+
+.scene-wanderer .plate-frame {
+  transition: filter var(--cut) var(--ease-out);
+}
+
+/* title comes into focus after the leader: no letter scramble */
+.stage.is-revealing .film-title {
+  animation: focus-in 1.45s var(--ease-out) both;
+}
+
+.stage.is-revealing .hero-name,
+.stage.is-revealing .hero-role,
+.stage.is-revealing .hero-sub,
+.stage.is-revealing .hero-actions {
+  animation: fade-up 1s var(--ease-out) 0.5s both;
+}
+
+.stage.is-revealing .wanderer-figure img {
+  animation: silhouette-in 1.6s var(--ease-out) both;
+}
+
+.stage.is-revealing .dust {
+  animation: fade-in 1.6s linear 0.4s both;
+}
+
+@keyframes focus-in {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    letter-spacing: 0.16em;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes silhouette-in {
+  from {
+    opacity: 0;
+    filter: brightness(0.15) drop-shadow(0 10px 8px rgba(33, 23, 14, 0));
+  }
+  55% {
+    opacity: 1;
+    filter: brightness(0.35) drop-shadow(0 10px 8px rgba(33, 23, 14, 0.2));
+  }
+}
+
+/* cinematic choreography */
+html.cine .scene-wanderer {
+  --fh: min(70svh, 52vw);
+  --fr: 5vw;
+  --fb: 2svh;
+  --cam: calc(1.02 + var(--establish, 0) * 0.04 + var(--push, 0) * 0.08);
+  --camx: calc(var(--push, 0) * -2vw);
+}
+
+html.cine .scene-wanderer .stage > .plate {
+  min-height: 0;
+}
+
+html.cine .scene-wanderer .scrim-left {
+  background: linear-gradient(90deg, rgba(16, 14, 10, 0.78) 0%, rgba(16, 14, 10, 0.45) 34%, rgba(16, 14, 10, 0) 60%),
+    linear-gradient(180deg, rgba(16, 14, 10, 0.5), rgba(16, 14, 10, 0) 30%);
+}
+
+html.cine .hero-copy {
+  inset: auto auto auto var(--gutter);
+  top: calc(var(--nav-h) + clamp(0.5rem, 6svh, 4rem));
+  padding: 0;
+  width: min(60rem, 62vw);
+  transform: translateY(calc(var(--lift, 0) * -3vh));
+}
+
+html.cine .film-title {
+  max-width: none;
+  font-size: clamp(3rem, 8.4vw, 10rem);
+}
+
+html.cine .hero-intro {
+  opacity: var(--lift, 0);
+  transform: translateY(calc((1 - var(--lift, 0)) * 10px));
+}
+
+html.cine .scroll-hint {
+  display: block;
+  margin-top: 1.5rem;
+  opacity: calc(1 - var(--lift, 0) * 2);
+}
+
+html.cine .scroll-hint::after {
+  content: "";
+  display: block;
+  width: 1px;
+  height: 2.5rem;
+  margin: 0.6rem 0 0 0.4rem;
+  background: linear-gradient(var(--text-soft), transparent);
+  animation: hint 2.4s ease-in-out infinite;
+  transform-origin: top;
+}
+
+@keyframes hint {
+  50% {
+    transform: scaleY(0.4);
+  }
+}
+
+html.cine .wanderer-figure {
+  transform: translateX(calc(var(--push, 0) * -1vw)) scale(calc(1 + var(--push, 0) * 0.03));
+  opacity: calc(1 - var(--portrait, 0) * 0.9);
+}
+
+/* shot change: back view → three-quarter portrait, in the same place on screen */
+html.cine .portrait-insert {
+  display: block;
+  position: absolute;
+  right: calc(var(--fr) - 1vw);
+  bottom: 12svh;
+  height: min(60svh, 36vw);
+  aspect-ratio: 6 / 7;
+  margin: 0;
+  padding: 6px;
+  background: var(--ivory);
+  box-shadow: 0 24px 60px rgba(10, 8, 5, 0.55);
+  opacity: var(--portrait, 0);
+  transform: translateY(calc((1 - var(--portrait, 0)) * 2svh)) rotate(-1.2deg);
+}
+
+.portrait-insert img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+html.cine .sun-glow {
+  opacity: calc(0.45 + var(--glow, 0) * 0.55);
+  transform: translate(-50%, -50%) scale(calc(1 + var(--glow, 0) * 2.2));
+}
+
+html.cine .scene-wanderer .field-amber {
+  opacity: calc(var(--glow, 0) * 0.35 + var(--out, 0) * 0.65);
+}
+
+html.cine .scene-wanderer .dust {
+  opacity: calc(1 - var(--out, 0));
+}
+
+/* ═══ 02 · Origins ═════════════════════════════════════════════════════════ */
+.lamp-glow {
+  left: 80%;
+  top: 19%;
+  width: 26%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(255, 199, 116, 0.32), rgba(255, 199, 116, 0) 65%);
+  animation: lamp 12s ease-in-out infinite alternate;
+}
+
+@keyframes lamp {
+  to {
+    opacity: 0.62;
+  }
+}
+
+.journal {
+  padding: 1.5rem var(--gutter) 0;
+}
+
+html.cine .scene-origins {
+  --ox: 0.5;
+  --oy: 0.62;
+  --cam: calc(1 + var(--push, 0) * 0.09);
+}
+
+/* the match cut: Origins opens on the same warm light the desert ended on */
+html.cine .scene-origins .lamp-glow {
+  transform: translate(-50%, -50%) scale(calc(1 + (1 - var(--in, 1)) * 3));
+}
+
+html.cine .scene-origins .origins-copy {
+  opacity: calc(1 - var(--copy, 0) * 0.78);
+}
+
+html.cine .journal {
+  position: absolute;
+  left: 50%;
+  bottom: 4svh;
+  width: min(1080px, 88vw);
+  height: min(64svh, 600px);
+  padding: 0;
+  perspective: 1600px;
+  transform: translateX(-50%) translateY(calc((1 - var(--book, 0)) * 34svh)) scale(calc(1 - var(--out, 0) * 0.08));
+  opacity: calc(var(--book, 0) * (1 - var(--out, 0)));
+}
+
+html.cine .scene-origins .bezel-cut {
+  --fx: 0.5;
+  --fy: 0.42;
+  --L: clamp(calc(100cqw - var(--W)), calc(50cqw - var(--fx) * var(--W)), 0px);
+  --T: clamp(calc(100cqh - var(--H)), calc(50cqh - var(--fy) * var(--H)), 0px);
+  display: block;
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--L) + 0.324 * var(--W));
+  top: calc(var(--T) + 0.133 * var(--H));
+  width: calc(0.345 * var(--W));
+  height: calc(0.454 * var(--H));
+  border: 2px solid rgba(232, 221, 197, 0.75);
+  border-radius: 18px;
+  opacity: var(--out, 0);
+  transform: scale(calc(1.6 - var(--out, 0) * 0.6));
+  pointer-events: none;
+}
+
+html.cine .scene-origins .field-ink {
+  opacity: calc(var(--out, 0) * 0.92);
+}
+
+/* ═══ 03 · The Workshop ════════════════════════════════════════════════════ */
+.skill-groups {
+  margin: 1.25rem 0 0;
+}
+
+.skill-groups div {
+  padding: 0.6rem 0;
+  border-top: 1px solid rgba(232, 221, 197, 0.18);
+}
+
+.skill-groups dt {
+  font: 500 0.78rem/1.5 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.skill-groups dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.98rem;
+}
+
+.crt-screen {
+  margin: 1.5rem var(--gutter) 0;
+}
+
+.crt-glow {
+  left: 50%;
+  top: 36%;
+  width: 52%;
+  aspect-ratio: 1.6;
+  border-radius: 40%;
+  background: radial-gradient(ellipse, rgba(157, 200, 140, 0.18), rgba(157, 200, 140, 0) 65%);
+}
+
+.desk-reflection {
+  left: 50%;
+  top: 76%;
+  width: 46%;
+  aspect-ratio: 4;
+  background: radial-gradient(ellipse, rgba(232, 170, 90, 0.26), rgba(232, 170, 90, 0) 70%);
+}
+
+.scene-workshop.is-powered-off .crt-glow,
+.scene-workshop.is-powered-off .desk-reflection {
+  opacity: 0 !important;
+  transition: opacity var(--cut) var(--ease-out);
+}
+
+html.cine .scene-workshop {
+  /* push from left of the CRT so the screen grows away from the skills column */
+  --ox: 0.28;
+  --oy: 0.36;
+  --cam: calc(1 + var(--push, 0) * 0.1);
+}
+
+html.cine .workshop-copy {
+  width: min(22rem, 24vw);
+}
+
+html.cine .workshop-copy .lead {
+  font-size: clamp(1.1rem, 1.5vw, 1.35rem);
+}
+
+html.cine .crt-screen {
+  margin: 0;
+  opacity: var(--wake, 0);
+}
+
+html.cine .crt-glow {
+  opacity: var(--wake, 0);
+}
+
+html.cine .desk-reflection {
+  opacity: calc(0.35 + var(--keys, 0) * 0.65);
+}
+
+html.cine .crt-vignette {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 42% 46% at 50% 38%, rgba(10, 9, 7, 0) 55%, rgba(10, 9, 7, 0.96) 100%);
+  opacity: var(--out, 0);
+  transform: scale(calc(1.8 - var(--out, 0) * 0.8));
+}
+
+html.cine .scene-workshop .field-ink {
+  opacity: calc(clamp(0, (var(--out, 0) - 0.55) * 2.3, 1));
+}
+
+/* ═══ 04 · The Archives ════════════════════════════════════════════════════ */
+.archive-index ol {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.archive-index {
+  padding: 1rem var(--gutter) 0;
+}
+
+.archive-index a {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  min-height: 44px;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid rgba(232, 221, 197, 0.3);
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+
+.archive-index a:hover {
+  border-color: var(--ivory);
+}
+
+.archive-index a[aria-current="true"] {
+  background: var(--ivory);
+  color: var(--on-paper);
+}
+
+.idx-no {
+  font: 500 0.78rem var(--font-mono);
+}
+
+.track-window {
+  padding: 1.25rem var(--gutter) 0;
+}
+
+.dossier-track {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.track-controls {
+  display: none;
+}
+
+html.cine .scene-archives {
+  --cam: calc(1 + var(--approach, 0) * 0.16);
+}
+
+html.cine .scrim-archive {
+  background: linear-gradient(180deg, rgba(16, 14, 10, 0.85), rgba(16, 14, 10, 0.3) 34%, rgba(16, 14, 10, 0.55)),
+    linear-gradient(90deg, rgba(16, 14, 10, 0.6), rgba(16, 14, 10, 0) 45%);
+  opacity: calc(0.6 + var(--rail, 0) * 0.4);
+}
+
+html.cine .drawer-lip {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34svh;
+  background: linear-gradient(180deg, #4a4d3c, #2f3127 18%, #24261f);
+  border-top: 2px solid #6b6c54;
+  box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.45);
+  transform: translateY(calc((1 - var(--drawer, 0)) * 100%));
+  opacity: calc(1 - var(--rail, 0));
+}
+
+html.cine .drawer-lip::after {
+  /* the handle */
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  width: 14vw;
+  height: 1.1rem;
+  transform: translateX(-50%);
+  border-radius: 0 0 8px 8px;
+  border: 2px solid #a59a78;
+  border-top: 0;
+}
+
+html.cine .archives-head {
+  width: min(36rem, 46vw);
+  transform: translateY(calc(var(--rail, 0) * -1.5svh));
+}
+
+html.cine .archives-head .lead {
+  opacity: calc(1 - var(--rail, 0) * 0.35);
+}
+
+html.cine .archive-index {
+  position: absolute;
+  right: var(--gutter);
+  top: calc(var(--nav-h) + clamp(1rem, 5svh, 3.5rem));
+  width: min(30rem, 38vw);
+  padding: 0;
+  opacity: var(--index, 0);
+  transform: translateY(calc((1 - var(--index, 0)) * 12px));
+}
+
+html.cine .archive-index ol {
+  justify-content: flex-end;
+}
+
+html.cine .archive-index .index-count {
+  text-align: right;
+}
+
+html.cine .archive-index a {
+  padding: 0.45rem 0.65rem;
+  font-size: 0.86rem;
+}
+
+html.cine .archive-index .idx-title {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width var(--quick) var(--ease-out);
+}
+
+html.cine .archive-index a:hover .idx-title,
+html.cine .archive-index a:focus-visible .idx-title,
+html.cine .archive-index a[aria-current="true"] .idx-title {
+  max-width: 16rem;
+}
+
+html.cine .track-window {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--nav-h) + clamp(9rem, 27svh, 15rem));
+  bottom: 5.5rem;
+  padding: 0;
+  overflow: hidden;
+  opacity: var(--rail, 0);
+}
+
+html.cine .dossier-track {
+  display: flex;
+  gap: 4vw;
+  height: 100%;
+  padding: 0 calc((100vw - min(76vw, 1120px)) / 2);
+  width: max-content;
+  will-change: transform;
+}
+
+html.cine .dossier-slot {
+  width: min(76vw, 1120px);
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+html.cine .dossier-card {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+}
+
+html.cine .track-controls {
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  opacity: var(--rail, 0);
+}
+
+.track-status {
+  margin: 0;
+  font: 500 0.82rem var(--font-mono);
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.track-progress {
+  flex: 1;
+  height: 2px;
+  background: rgba(232, 221, 197, 0.2);
+}
+
+.track-progress span {
+  display: block;
+  height: 100%;
+  background: var(--amber);
+  transform-origin: left;
+  transition: transform var(--quick) var(--ease-out);
+}
+
+html.cine .scene-archives .field-paper {
+  opacity: var(--out, 0);
+}
+
+/* ═══ 05 · Evolution ═══════════════════════════════════════════════════════ */
+.scene-evolution {
+  background: #d9c7a2;
+  color: var(--on-paper);
+}
+
+.scene-evolution .meta,
+.on-paper .meta {
+  color: var(--on-paper-soft);
+}
+
+.scene-evolution .lead {
+  color: var(--on-paper);
+}
+
+.wall-texture {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(255, 248, 230, 0.4), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(90, 70, 40, 0.05) 0 2px, transparent 2px 7px),
+    #d6c39c;
+  pointer-events: none;
+}
+
+.wall-window {
+  position: relative;
+  padding: 1.5rem var(--gutter) 0;
+}
+
+.wall {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 1.25rem;
+  border-left: 2px solid var(--rust);
+  display: grid;
+  gap: 1.25rem;
+  position: relative;
+}
+
+.string {
+  display: none;
+}
+
+.note {
+  position: relative;
+  max-width: 34rem;
+  padding: 1.1rem 1.25rem 1rem;
+  background: #efe5cf;
+  box-shadow: 2px 4px 14px rgba(53, 39, 20, 0.22);
+}
+
+.note h3 {
+  font-size: 1.45rem;
+  margin-bottom: 0.3rem;
+}
+
+.note p {
+  margin-bottom: 0.5rem;
+}
+
+.note-when {
+  font: italic 500 1.3rem/1 var(--font-display);
+  color: var(--rust);
+  margin-bottom: 0.4rem;
+}
+
+.note-link {
+  font-weight: 600;
+  color: #6d2f27;
+}
+
+.pin {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #c5655a, var(--rust) 60%, #5d2620);
+  box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.35);
+}
+
+html.cine .scene-evolution .stage {
+  background: #d9c7a2;
+}
+
+html.cine .wall-window {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--nav-h) + clamp(10rem, 30svh, 15rem));
+  bottom: 8svh;
+  padding: 0;
+  overflow: hidden;
+}
+
+html.cine .wall {
+  display: flex;
+  align-items: flex-start;
+  gap: 3.5vw;
+  width: max-content;
+  height: 100%;
+  padding: 2.5rem var(--gutter) 0;
+  border: 0;
+  will-change: transform;
+}
+
+html.cine .string {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 1.6rem;
+  width: 100%;
+  height: 3rem;
+  overflow: visible;
+}
+
+.string path {
+  fill: none;
+  stroke: var(--rust);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+html.cine .note {
+  width: clamp(16rem, 24vw, 21rem);
+  flex: none;
+  /* --shown is written per note by the scene as it crosses the frame */
+  opacity: calc(0.22 + var(--shown, 0) * 0.78);
+  transform: translateY(calc((1 - var(--shown, 0)) * 14px)) rotate(calc((mod(var(--i), 2) - 0.5) * 2.4deg));
+}
+
+html.cine .note:nth-child(odd) {
+  margin-top: 2.5rem;
+}
+
+html.cine .film-strip {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 160vw;
+  height: 34svh;
+  background: #15130f;
+  transform: translate(calc((1 - var(--strip, 0)) * 100vw - var(--strip, 0) * 30vw), -50%);
+  opacity: clamp(0, calc(var(--strip, 0) * 40), 1);
+}
+
+.film-strip .sprockets {
+  height: 16%;
+  background: repeating-linear-gradient(90deg, transparent 0 18px, #d9c7a2 18px 34px, transparent 34px 52px);
+  background-size: 52px 46%;
+  background-position: 0 50%;
+  background-repeat: repeat-x;
+}
+
+.film-strip .frames {
+  flex: 1;
+  margin: 0 0;
+  background: repeating-linear-gradient(90deg, #2a2620 0 calc(20vw - 10px), #15130f calc(20vw - 10px) 20vw);
+}
+
+html.cine .scene-evolution .field-ink {
+  opacity: clamp(0, calc((var(--out, 0) - 0.4) * 1.7), 1);
+}
+
+/* ═══ 06 · Beyond the Code ═════════════════════════════════════════════════ */
+.projector-beam {
+  left: 27.5%;
+  top: 51%;
+  width: 46%;
+  aspect-ratio: 1.6;
+  border-radius: 0;
+  transform: translate(-4%, -50%);
+  background: radial-gradient(ellipse at 0% 50%, rgba(255, 214, 150, 0.32), rgba(255, 214, 150, 0) 70%);
+  animation: lamp 9s ease-in-out infinite alternate;
+}
+
+.reels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 1.25rem var(--gutter) 0;
+}
+
+.reel {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 44px;
+  padding: 0.35rem 0.9rem 0.35rem 0.35rem;
+  background: rgba(22, 21, 16, 0.75);
+  border: 1px solid rgba(232, 221, 197, 0.3);
+  border-radius: 40px;
+  cursor: pointer;
+  font: 500 0.9rem var(--font-body);
+}
+
+.reel-art {
+  width: 44px;
+  height: 44px;
+  transition: transform var(--paper-open) var(--ease-paper);
+}
+
+.reel:hover {
+  border-color: var(--ivory);
+}
+
+.reel[aria-pressed="true"] {
+  border-color: var(--amber);
+  background: rgba(58, 48, 39, 0.92);
+}
+
+.reel[aria-pressed="true"] .reel-art {
+  transform: rotate(120deg);
+}
+
+.cinema-screen {
+  margin: 1rem var(--gutter) 0;
+  padding: 1rem 1.25rem;
+  background: #e9dfc6;
+  color: var(--on-paper);
+  box-shadow: 0 0 40px rgba(255, 224, 170, 0.25);
+}
+
+.screen-label {
+  margin: 0 0 0.25rem;
+}
+
+.screen-text {
+  margin: 0;
+  font: 400 1.15rem/1.35 var(--font-display);
+}
+
+.interest-list div {
+  padding: 0.5rem 0;
+  border-top: 1px solid rgba(232, 221, 197, 0.18);
+}
+
+.interest-list dt {
+  font: 500 1.2rem var(--font-display);
+}
+
+.interest-list dd {
+  margin: 0.2rem 0 0;
+}
+
+.arcade-spot {
+  margin: 1.25rem var(--gutter) 0;
+}
+
+.arcade-note {
+  padding: 0.75rem var(--gutter) 0;
+  font-size: 0.92rem;
+  color: var(--text-soft);
+}
+
+html.cine .scene-cinema {
+  --cam: calc(1 + var(--push, 0) * 0.14);
+  --camx: calc(var(--pan, 0) * -2vw);
+}
+
+html.cine .cinema-copy {
+  width: min(26rem, 30vw);
+}
+
+html.cine .cinema-screen {
+  margin: 0;
+  padding: 0.5em 0.8em;
+  font-size: clamp(10px, 1cqw, 16px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: rgba(233, 223, 198, 0.94);
+  box-shadow: 0 0 2em rgba(255, 224, 170, 0.35);
+  opacity: var(--reels, 0);
+  overflow: hidden;
+}
+
+html.cine .cinema-screen .screen-label {
+  font-size: 0.85em;
+}
+
+html.cine .cinema-screen .screen-text {
+  font-size: 1.12em;
+  line-height: 1.25;
+}
+
+html.cine .reels {
+  position: absolute;
+  left: var(--gutter);
+  bottom: 6svh;
+  padding: 0;
+  max-width: 50vw;
+  opacity: var(--reels, 0);
+  transform: translateY(calc((1 - var(--reels, 0)) * 16px));
+}
+
+html.cine .arcade-spot {
+  margin: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  opacity: var(--arcade, 0);
+}
+
+html.cine .arcade-note {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 2svh;
+  padding: 0.35rem 0.6rem;
+  max-width: 24rem;
+  background: rgba(16, 14, 10, 0.78);
+  opacity: var(--arcade, 0);
+  font-size: 0.85rem;
+}
+
+html.cine .scene-cinema .field-gold {
+  opacity: var(--out, 0);
+}
+
+html.cine .projector-beam {
+  opacity: calc(1 + var(--out, 0));
+  transform: translate(-4%, -50%) scale(calc(1 + var(--out, 0) * 3));
+}
+
+/* ═══ 07 · Epilogue ════════════════════════════════════════════════════════ */
+.sun-low {
+  left: 65%;
+  top: 46%;
+  width: 12%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(255, 200, 130, 0.45), rgba(255, 200, 130, 0) 65%);
+}
+
+.contact-actions {
+  list-style: none;
+  padding: 0;
+  margin: 1.25rem 0 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.epilogue-name {
+  font: 500 0.82rem/1.5 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.also {
+  font-size: 0.95rem;
+}
+
+.alt-ending {
+  margin-top: 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--amber);
+  background: rgba(22, 21, 16, 0.7);
+}
+
+.alt-ending-line {
+  margin: 0 0 0.2rem;
+  font: italic 500 clamp(1.5rem, 2.6vw, 2.2rem) / 1.1 var(--font-display);
+}
+
+.credits {
+  padding-top: 2.5rem;
+}
+
+.credits dl {
+  margin: 0;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.credits dt {
+  font: 500 0.75rem/1.4 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.credits dd {
+  margin: 0;
+  font: 400 1.1rem/1.3 var(--font-display);
+}
+
+.credits-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 1.25rem;
+  font-size: 0.92rem;
+}
+
+.credits-links a,
+.linklike {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.linklike {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.ripple span {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 220, 170, 0.5), transparent);
+  animation: ripple 9s ease-in-out infinite;
+  opacity: 0.4;
+}
+
+.ripple span:nth-child(1) {
+  top: 30%;
+}
+
+.ripple span:nth-child(2) {
+  top: 55%;
+  animation-delay: -3s;
+}
+
+.ripple span:nth-child(3) {
+  top: 78%;
+  animation-delay: -6s;
+}
+
+@keyframes ripple {
+  50% {
+    transform: translateX(6%) scaleX(0.8);
+    opacity: 0.15;
+  }
+}
+
+html.cine .scene-epilogue {
+  --cam: calc(1.025 + var(--glide, 0) * 0.045);
+}
+
+html.cine .epilogue-copy {
+  width: min(38rem, 46vw);
+}
+
+html.cine .epilogue-copy h2 {
+  opacity: calc(0.35 + var(--headline, 0) * 0.65);
+}
+
+html.cine .credits {
+  position: absolute;
+  left: var(--gutter);
+  bottom: 4svh;
+  width: min(34rem, 46vw);
+  padding: 0;
+  opacity: var(--roll, 0);
+  transform: translateY(calc((1 - var(--roll, 0)) * 14svh));
+}
+
+html.cine .credits dl {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 1.5rem;
+}
+
+/* ═══ footer ══════════════════════════════════════════════════════════════ */
+.site-footer {
+  position: relative;
+  z-index: 1;
+  padding: 1.5rem var(--gutter) 2rem;
+  background: #110f0c;
+  font-size: 0.88rem;
+  color: var(--text-soft);
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.site-footer a {
+  display: inline-block;
+  padding: 0.6rem 0;
+}
+
+/* ═══ short / narrow cinematic viewports ══════════════════════════════════ */
+@media (max-width: 1100px) {
+  html.cine .workshop-copy .lead {
+    display: none;
+  }
+}

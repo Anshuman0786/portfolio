@@ -12,12 +12,15 @@ export const site = {
   // Open Graph image and sitemap. On Vercel/Netlify it is detected automatically
   // at build time, so you only need this for a custom domain.
   url: "", // TODO e.g. "https://anshumannigam.dev"
-  title: "Anshuman Nigam: Full Stack Web Developer",
+  title: "Anshuman Nigam — The Unfinished | Developer Portfolio",
+  recruiterTitle: "Anshuman Nigam — Full Stack Web Developer | Recruiter view",
   description:
     "Anshuman Nigam is a full stack web developer (React, Node.js, Express, MongoDB) and B.Tech CSE student at PSIT Kanpur, who shipped a live Shopify store to first-page Google rankings.",
   resume: "/Anshuman-Nigam-Resume.pdf",
-  // Which scroll character to show: "vector" (new rigged SVG runner) or "sprite" (the original image runner).
+  // (legacy design only) Which scroll character to show: "vector" or "sprite".
   runner: "vector",
+  // Base path of the film's artwork and audio (copied from the THE_UNFINISHED kit).
+  media: "/the-unfinished",
 };
 
 export const person = {
@@ -103,6 +106,7 @@ export const skills = [
 export const projects = [
   {
     slug: "preza",
+    featured: true,
     title: "Preza.co.in",
     kind: "E-commerce store",
     role: "Freelance · Solo developer",
@@ -121,7 +125,32 @@ export const projects = [
     github: "",
   },
   {
+    slug: "sentinel-ai",
+    featured: true,
+    title: "SentinelAI",
+    kind: "AIOps reliability platform",
+    role: "Personal project · Full stack",
+    year: "2026",
+    // Status wording follows the repo README: infrastructure and UI/API work, ML modules still scaffolded.
+    status: "In progress",
+    summary: "Open-source incident-investigation platform: ingests microservice telemetry and groups failures into incidents.",
+    outcome: "Runnable observability stack and investigation UI; ML ranking still on the roadmap",
+    problem:
+      "When one microservice fails, errors cascade upstream and on-call engineers jump between dashboards, logs and traces to work out what broke first.",
+    preview: "",
+    tech: ["Python", "FastAPI", "React.js", "TypeScript", "OpenTelemetry", "Kafka", "Docker"],
+    points: [
+      "Three FastAPI demo microservices instrumented with OpenTelemetry, exporting traces, metrics and logs through an OTel collector to Prometheus and Loki.",
+      "Kafka producer/consumer skeleton writing sample events to TimescaleDB, plus fault-injection scripts to reproduce failures.",
+      "JWT/RBAC FastAPI backend with seeded incidents and a React investigation dashboard.",
+      "Anomaly detection, causal ranking and RAG modules are scaffolded, not yet wired to live telemetry.",
+    ],
+    live: "",
+    github: "https://github.com/Anshuman0786/Sentinal-AI",
+  },
+  {
     slug: "code-editor",
+    featured: true,
     title: "Real-Time Collaborative Code Editor",
     kind: "Real-time web app",
     role: "Personal project · Full stack",
@@ -141,6 +170,7 @@ export const projects = [
   },
   {
     slug: "url-shortener",
+    featured: true,
     title: "Distributed URL Shortener",
     kind: "Backend service",
     role: "Personal project · Backend",
@@ -160,7 +190,29 @@ export const projects = [
     github: "", // TODO repo URL
   },
   {
+    slug: "snake-game",
+    featured: true,
+    title: "Snake Game",
+    kind: "Desktop game",
+    role: "Personal project · C++",
+    year: "2026",
+    status: "Released",
+    summary: "Classic Snake in C++ with raylib: grid movement, collisions, sound effects and score, with builds for Windows, Linux and macOS.",
+    outcome: "Downloadable releases for three operating systems",
+    preview: "",
+    tech: ["C++", "raylib", "OOP"],
+    points: [
+      "Game loop with smooth grid-based movement, random food placement and a snake body managed with an STL deque.",
+      "Wall and self-collision detection, score tracking, and sound effects for eating and game over.",
+      "Packaged release builds for Windows, Linux and macOS (Apple Silicon).",
+    ],
+    lessons: "Built as a hands-on way to learn C++, object-oriented design, game loops, collision detection and graphics programming.",
+    live: "",
+    github: "https://github.com/Anshuman0786/Snake-Game",
+  },
+  {
     slug: "task-board",
+    featured: true,
     title: "Task Management App",
     kind: "Trello-style boards",
     role: "Personal project · Full stack",
@@ -286,4 +338,149 @@ export const track = [
   { id: "work", label: "Work" },
   { id: "journey", label: "Journey" },
   { id: "contact", label: "Contact" },
+];
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  THE UNFINISHED: copy for the cinematic story (see THE_UNFINISHED/CLAUDE.md).
+//  Lines marked "proposal" are the brief's suggested wording, written about the
+//  work rather than as a personal quote. Change them freely.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const film = {
+  title: "The Unfinished",
+  subtitle: "A software engineer in progress.", // proposal (brief §2)
+  // Chapter list drives the nav drawer, anchors and the active-chapter label.
+  chapters: [
+    { id: "wanderer", no: "01", label: "The Wanderer", short: "Intro" },
+    { id: "origins", no: "02", label: "Origins", short: "Journal" },
+    { id: "workshop", no: "03", label: "The Workshop", short: "Skills" },
+    { id: "archives", no: "04", label: "The Archives", short: "Work" },
+    { id: "evolution", no: "05", label: "Evolution", short: "Journey" },
+    { id: "cinema", no: "06", label: "Beyond the Code", short: "Interests" },
+    { id: "epilogue", no: "07", label: "Epilogue", short: "Contact" },
+  ],
+  origins: {
+    heading: "Origins",
+    lead: "A desk, a lamp, a notebook full of first attempts.", // proposal
+  },
+  workshop: {
+    heading: "The Workshop",
+    lead: "Where things get taken apart and put back together, a little better each time.", // proposal
+  },
+  archives: {
+    heading: "The Archives",
+    lead: "Every file is something real: what it is, what was built, and where to see it.", // proposal
+  },
+  evolution: {
+    heading: "Evolution",
+    lead: "The evidence wall. No dates are invented; where one isn't confirmed, it isn't shown.", // proposal
+  },
+  cinema: {
+    heading: "Beyond the Code",
+    lead: "Off the clock: wide landscapes, analog film and games that tell stories.", // proposal
+  },
+  epilogue: {
+    heading: "The story continues.",
+    lead: "Hiring for an internship, need a store or web app built, or just want to talk code? My inbox is open.",
+  },
+};
+
+// Journal pages in Origins. Facts only from the résumé / existing site copy.
+export const journal = [
+  {
+    id: "education",
+    title: "Education",
+    lines: [
+      "B.Tech, Computer Science Engineering",
+      "Pranveer Singh Institute of Technology (PSIT), Kanpur",
+      "Currently in third year.", // TODO batch years (2024–2028?) once confirmed
+    ],
+  },
+  { id: "learning", title: "How I learn", lines: [about.heading, about.body[1]] },
+  { id: "next", title: "What's next", lines: [about.body[2]] },
+];
+
+// Evidence wall, oldest first. `when` empty = no date shown (never invented).
+export const milestones = [
+  {
+    id: "btech",
+    when: "Year one",
+    title: "Started B.Tech CSE at PSIT Kanpur",
+    text: "Now in third year.",
+  },
+  {
+    id: "dsa",
+    when: "Ongoing",
+    title: "Daily DSA practice in C++",
+    text: "LeetCode and HackerRank problem solving, later reused in the mini search engine.",
+    href: "https://leetcode.com/u/anshuman_2007/",
+    hrefLabel: "LeetCode profile",
+  },
+  {
+    id: "preza",
+    when: "", // TODO date of the Preza engagement
+    title: "First client: Preza.co.in",
+    text: "A Shopify store taken from an empty theme to a live business, ranking on Google's first page.",
+    href: "https://preza.co.in/",
+    hrefLabel: "Visit preza.co.in",
+  },
+  {
+    id: "fullstack",
+    when: "",
+    title: "Going deeper into the full stack",
+    text: "Real-time apps over WebSockets, REST APIs in Express, data in MongoDB and SQL.",
+  },
+  {
+    id: "github-2026",
+    when: "2026",
+    title: "Building in public",
+    text: "SentinelAI, an observability scaffold, and a C++/raylib Snake game with cross-platform releases.",
+    href: "https://github.com/Anshuman0786",
+    hrefLabel: "GitHub profile",
+  },
+  {
+    id: "now",
+    when: "Now",
+    title: "Open to remote internships",
+    text: "Full stack / software developer, at a startup where shipping starts in week one.",
+  },
+];
+
+// Film canisters in Beyond the Code. proposal copy: owner to approve (brief §3, ch. 06).
+export const interests = [
+  {
+    id: "landscapes",
+    label: "Epic landscapes",
+    text: "Wide frames where the person is small and the horizon does the talking. Good interfaces leave that kind of room too.",
+  },
+  {
+    id: "analog",
+    label: "Analog cinema",
+    text: "Film grain, mechanical countdowns, the click of a projector gate. Constraints that make every frame count.",
+  },
+  {
+    id: "games",
+    label: "Story games",
+    text: "Games that teach through play instead of manuals: the best onboarding is a level, not a tooltip.",
+  },
+  {
+    id: "interfaces",
+    label: "Stories → interfaces",
+    text: "Pacing, reveals, a clear next beat. Telling a story and designing a flow turn out to be the same job.",
+  },
+];
+
+// Optional discoveries. Never hide essential content behind these.
+export const discoveries = [
+  { id: "scarf", label: "The wanderer's scarf" },
+  { id: "film", label: "A hidden terminal command" },
+  { id: "soap", label: "Something red in the workshop" },
+  { id: "box", label: "An anonymous box" },
+];
+
+export const credits = [
+  { role: "A portfolio by", name: "Anshuman Nigam" },
+  { role: "Illustration & character", name: "Original artwork from The Unfinished production kit" },
+  { role: "Score & film leader", name: "Original audio from The Unfinished production kit" },
+  { role: "Type", name: "Cormorant Garamond, Inter, IBM Plex Mono (SIL Open Font License)" },
 ];

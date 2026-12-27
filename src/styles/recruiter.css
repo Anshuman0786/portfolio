@@ -1,0 +1,263 @@
+/* ─── recruiter view: parchment, static, printable ────────────────────────── */
+.recruiter {
+  min-height: 100vh;
+  background: #ece3cf;
+  color: var(--on-paper);
+  color-scheme: light;
+  font-size: 1.0625rem;
+}
+
+.r-wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.r-header {
+  border-bottom: 1px solid rgba(39, 36, 29, 0.18);
+}
+
+.r-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding-block: 0.5rem;
+}
+
+.r-mark {
+  margin: 0;
+  font: 600 0.82rem var(--font-display);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.r-mark a,
+.r-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.r-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.92rem;
+}
+
+.r-nav a:hover {
+  text-decoration: underline;
+}
+
+.r-film {
+  font-weight: 600;
+  color: #6d2f27;
+}
+
+.r-intro {
+  padding: clamp(2rem, 6vw, 4rem) 0 1.5rem;
+}
+
+.r-intro h1 {
+  font-size: clamp(2.6rem, 7vw, 4.75rem);
+  margin: 0;
+}
+
+.r-role {
+  margin: 0.4rem 0 1rem;
+  font: 500 0.85rem/1.5 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--on-paper-soft);
+}
+
+.r-pitch {
+  max-width: 40rem;
+  font: 400 clamp(1.3rem, 2.4vw, 1.6rem) / 1.35 var(--font-display);
+}
+
+.r-avail {
+  font-weight: 600;
+}
+
+.r-actions {
+  list-style: none;
+  padding: 0;
+  margin: 1.25rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.recruiter .btn {
+  color: var(--on-paper);
+  border-color: rgba(39, 36, 29, 0.55);
+}
+
+.recruiter .btn:hover {
+  background: rgba(39, 36, 29, 0.07);
+  border-color: var(--on-paper);
+}
+
+.recruiter .btn-solid {
+  background: var(--on-paper);
+  color: #ece3cf;
+}
+
+.recruiter .btn-solid:hover {
+  background: #6d2f27;
+  color: #ece3cf;
+}
+
+.r-section {
+  padding: 2rem 0;
+  border-top: 1px solid rgba(39, 36, 29, 0.18);
+  max-width: 72ch;
+}
+
+.r-section h2,
+.r-h2-inline {
+  font-size: clamp(1.8rem, 3.4vw, 2.5rem);
+}
+
+.r-h2-inline {
+  margin-top: 2rem;
+}
+
+.r-subhead {
+  margin-top: 2rem;
+  font: 500 0.82rem var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--on-paper-soft);
+}
+
+.r-project,
+.r-entry {
+  margin-bottom: 1.75rem;
+  scroll-margin-top: 1rem;
+}
+
+.r-project h3,
+.r-entry h3 {
+  font-size: 1.6rem;
+  margin-bottom: 0.15rem;
+}
+
+.r-project.is-compact h3 {
+  font-size: 1.35rem;
+}
+
+.r-meta {
+  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--on-paper-soft);
+}
+
+.r-project ul {
+  padding-left: 1.2rem;
+}
+
+.r-project li {
+  margin-bottom: 0.3rem;
+}
+
+.r-links a {
+  font-weight: 600;
+  color: #6d2f27;
+}
+
+.r-skills div {
+  margin-bottom: 0.6rem;
+}
+
+.r-skills dt {
+  font-weight: 650;
+}
+
+.r-skills dd {
+  margin: 0;
+}
+
+.recruiter :focus-visible {
+  outline-color: #6d2f27;
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  .recruiter {
+    background: #fff;
+    color: #000;
+    font-size: 10.5pt;
+  }
+  .r-header,
+  .r-actions,
+  .skip-link,
+  .r-contact p:last-child {
+    display: none;
+  }
+  .r-intro {
+    padding-top: 0;
+  }
+  .r-section {
+    padding: 0.8rem 0;
+    max-width: none;
+  }
+  .r-project,
+  .r-entry {
+    break-inside: avoid;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  .r-links a::after,
+  .r-contact a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-weight: 400;
+  }
+}
+
+/* ─── 404 ────────────────────────────────────────────────────────────────── */
+.notfound {
+  min-height: 100vh;
+  display: grid;
+  align-content: center;
+  padding: 2rem var(--gutter);
+  position: relative;
+  overflow: hidden;
+}
+
+.notfound-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.35;
+}
+
+.notfound-copy {
+  position: relative;
+  max-width: 40rem;
+}
+
+.notfound h1 {
+  font-size: clamp(2.4rem, 6vw, 4.5rem);
+}
+
+.notfound-links {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
