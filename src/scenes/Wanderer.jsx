@@ -8,7 +8,8 @@ import { useStore } from "../lib/store.js";
 import { experienceStore, showStartPanel } from "../lib/experience.js";
 
 // Chapter 01: the desert establishing shot. The camera drifts toward the observatory while the
-// wanderer stays planted in the foreground; the exit walks into it (motion/transitions).
+// wanderer stays planted in the foreground; the exit rises to the low sun, which becomes the lamp
+// of the room inside (motion/transitions).
 const TRACKS = {
   establish: [0, 0.25, "linear"],
   lift: [0.15, 0.4],
@@ -22,9 +23,16 @@ const SHOTS = [
   { t: 1, x: 1120, y: 470, zoom: 1.14 },
 ];
 
+// upright: the frame is a tall window that travels across the plain to the observatory and sun
+const SHOTS_PORTRAIT = [
+  { t: 0, x: 760, y: 470, zoom: 1.0 },
+  { t: 0.5, x: 1180, y: 470, zoom: 1.02 },
+  { t: 1, x: 1400, y: 450, zoom: 1.08 },
+];
+
 export default function Wanderer() {
   const ref = useRef(null);
-  useScene(ref, "wanderer", TRACKS, { shots: SHOTS });
+  useScene(ref, "wanderer", TRACKS, { shots: SHOTS, shotsPortrait: SHOTS_PORTRAIT });
   const reveal = useStore(experienceStore, (s) => s.reveal);
 
   // After the film leader: title comes into focus, the silhouette and dust emerge.
@@ -45,17 +53,20 @@ export default function Wanderer() {
         <World
           plate="desert"
           priority
+          layers={[{ name: "rocks", depth: 0.05 }]}
           art={
             <>
               {/* the painted sun (1415, 280): a local warm bloom, never a screen-wide flash */}
               <span className="light sun-glow" style={at(1335, 200, 160, 160)} aria-hidden="true" />
               {/* heat shimmer is confined to the far horizon band; it never touches the figure or text */}
               <span className="at shimmer" style={at(0, 585, 1100, 70)} aria-hidden="true" />
+              {/* dusk: the land darkens around the sun as the camera rises to it (exit only) */}
+              <span className="at dusk" style={at(0, 0, 1672, 941)} aria-hidden="true" />
             </>
           }
         />
         <Particles kind="dust" className="dust" />
-        <div className="wanderer-figure">
+        <div className="wanderer-figure" data-depth="0.7">
           <img
             src={`${ART}/wanderer.webp`}
             srcSet={`${ART}/wanderer-480.webp 480w, ${ART}/wanderer.webp 720w`}
@@ -104,7 +115,7 @@ export default function Wanderer() {
           </p>
         </div>
         <ScarfSecret />
-        <div className="occ occ-stone" data-occ="stone" aria-hidden="true" />
+        <Particles kind="dustNear" className="dust dust-near" />
       </div>
     </section>
   );

@@ -70,20 +70,27 @@ test.describe("seams: physical transitions, both directions", () => {
         await seamAt(page, b, q);
         const [va, vb, oa, ob] = [await vis(page, a), await vis(page, b), await opacity(page, a), await opacity(page, b)];
         states.push(`${q}:${va}/${vb}`);
-        // no whole-scene opacity crossfade, ever
+        // at rest a stage is never translucent, clipped or masked: seams leave nothing behind
+        if (q === 0 || q === 1) {
+          expect(oa, `${a} opacity at q=${q}`).toBe(1);
+          expect(ob, `${b} opacity at q=${q}`).toBe(1);
+          const left = await page.locator(`#${b} > .stage`).evaluate((s) => s.style.clipPath + s.style.maskImage + s.style.opacity);
+          expect(left, `${b} portal styles at q=${q}`).toBe("");
+        }
+        // the outgoing shot is never faded: only the incoming one is opened (portal, iris or matched dissolve)
         expect(oa, `${a} opacity at q=${q}`).toBe(1);
-        expect(ob, `${b} opacity at q=${q}`).toBe(1);
         if (q === 0) {
           expect(va).toBe("full");
           expect(vb).toBe("hidden");
         } else if (q === 1) {
           expect(vb).toBe("full");
         } else {
-          // mid-seam: the outgoing world is still drawn and the incoming one shows only through
-          // its portal/occluder: never a clean cut and never an empty frame
+          // mid-seam: the outgoing world is still drawn under the incoming one
           expect(va).not.toBe("hidden");
           expect(["portal", "full", "hidden"]).toContain(vb);
         }
+        // nothing invented is laid over the paintings any more
+        await expect(page.locator(".occ, [data-occ]:not(.projection)")).toHaveCount(0);
         // no full-screen flash (white, amber or flat paper) at any sampled point
         const f = await frameStats(page);
         expect(f.sd, `frame detail at ${a}→${b} q=${q} (mean ${f.mean.toFixed(0)})`).toBeGreaterThan(14);
@@ -195,7 +202,7 @@ test.describe("reading layout (reduced motion) keeps every feature", () => {
     await page.locator(".crt-power").click();
     await page.locator(".os-icons").waitFor();
     await page.locator(".os-icon", { hasText: "Arcade" }).click();
-    await page.locator(".os .arcade-pick", { hasText: "Night Patrol" }).click();
+    await page.locator(".os .arcade-pick", { hasText: "Retro Grand Prix" }).click();
     await page.locator(".os").getByRole("button", { name: "Start" }).click();
     await expect(page.locator(".os .arcade-status")).toContainText("Playing");
     await page.getByRole("button", { name: "Power off", exact: true }).first().click();

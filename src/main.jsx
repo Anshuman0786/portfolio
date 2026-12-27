@@ -9,6 +9,7 @@ import "./styles/nav.css";
 import "./styles/film.css";
 import "./styles/scenes.css";
 import "./styles/interactions.css";
+import "./styles/portrait.css";
 import "./styles/recruiter.css";
 import App from "./App.jsx";
 import { routeFor } from "./lib/route.js";

@@ -180,3 +180,37 @@ export function screenToQuadLocal(c, quad, w, h, sx, sy) {
   const inv = invertH(homography(rectQuad({ x: 0, y: 0, width: w, height: h }), quad));
   return applyH(inv, p.x, p.y);
 }
+
+// ─── easing and portal helpers for the seams ──────────────────────────────
+export const easeIn = (t) => t * t;
+export const easeOut = (t) => 1 - (1 - t) * (1 - t);
+export const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+/** Keep a camera inside the plate (no outside-image pixels), scaling up to cover if it must. */
+export function clampCamera(c, vw, vh, W = ART_W, H = ART_H) {
+  const k = Math.max(c.k, coverK(W, H, vw, vh));
+  // keep the same world point under the viewport centre when the scale had to change
+  const cx = (vw / 2 - c.tx) / c.k;
+  const cy = (vh / 2 - c.ty) / c.k;
+  return { k, tx: clamp(vw / 2 - k * cx, vw - k * W, 0), ty: clamp(vh / 2 - k * cy, vh - k * H, 0) };
+}
+
+/** Make sure the plate seen through camera c covers the screen rect r (a portal's bounds). */
+export function coverRect(c, r, W = ART_W, H = ART_H) {
+  let { k, tx, ty } = c;
+  const need = Math.max(r.width / W, r.height / H);
+  if (k < need) {
+    const cx = r.x + r.width / 2;
+    const cy = r.y + r.height / 2;
+    const wx = (cx - tx) / k;
+    const wy = (cy - ty) / k;
+    k = need;
+    tx = cx - k * wx;
+    ty = cy - k * wy;
+  }
+  return { k, tx: clamp(tx, r.x + r.width - k * W, r.x), ty: clamp(ty, r.y + r.height - k * H, r.y) };
+}
+
+/** A soft elliptical iris (CSS mask) centred on a screen point: opaque core, feathered rim. */
+export const iris = (x, y, rx, ry, soft = 0.6) =>
+  `radial-gradient(ellipse ${rx.toFixed(1)}px ${ry.toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px, #000 ${((1 - soft) * 100).toFixed(1)}%, transparent 100%)`;

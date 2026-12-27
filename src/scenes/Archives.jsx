@@ -26,11 +26,20 @@ const TRACKS = {
 // the corridor beat keeps the left drawer column (the index) fully in frame; then the camera
 // settles down the corridor as the drawer of folders slides in
 const SHOTS = [
+  // arrive through the arch looking straight down the aisle, then the drawer column (the index)
   // x 0 clamps to the painting's left edge at any aspect; y centres the drawer column (66–740)
-  { t: 0, x: 0, y: 403, zoom: 1.0 },
+  { t: 0, x: 836, y: 470, zoom: 1.0 },
+  { t: 0.05, x: 0, y: 403, zoom: 1.0 },
   { t: 0.12, x: 0, y: 403, zoom: 1.0 },
   { t: 0.26, x: 836, y: 520, zoom: 1.12 },
   { t: 1, x: 836, y: 540, zoom: 1.16 },
+];
+const SHOTS_PORTRAIT = [
+  { t: 0, x: 836, y: 470, zoom: 1.0 },
+  { t: 0.06, x: 250, y: 430, zoom: 1.0 },
+  { t: 0.13, x: 250, y: 430, zoom: 1.0 },
+  { t: 0.26, x: 836, y: 500, zoom: 1.06 },
+  { t: 1, x: 836, y: 520, zoom: 1.12 },
 ];
 // painted drawer fronts on the near-left cabinets (art px): one per featured file
 const DRAWERS = [
@@ -68,6 +77,7 @@ export default function Archives() {
 
   useScene(ref, "archives", TRACKS, {
     shots: SHOTS,
+    shotsPortrait: SHOTS_PORTRAIT,
     land: 0.24, // index and rail fully in; file 1 still at rest (travel holds until ≈0.244)
     onMeasure() {
       const el = track.current;
@@ -165,6 +175,26 @@ export default function Archives() {
     requestAnimationFrame(() => requestAnimationFrame(() => setOpen(featured[i])));
   };
 
+  // touch: a sideways flick on the folders goes to the next or previous file (vertical movement
+  // stays the page's own scroll)
+  const touch = useRef(null);
+  const swipe = {
+    start: (e) => {
+      const t = e.touches[0];
+      touch.current = { x: t.clientX, y: t.clientY };
+    },
+    end: (e) => {
+      const from = touch.current;
+      touch.current = null;
+      const t = e.changedTouches[0];
+      if (!from || !t || !isCine()) return;
+      const dx = t.clientX - from.x;
+      const dy = t.clientY - from.y;
+      if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      goTo(Math.min(SLOTS - 1, Math.max(0, currentRef.current + (dx < 0 ? 1 : -1))));
+    },
+  };
+
   return (
     <section
       id="archives"
@@ -176,9 +206,16 @@ export default function Archives() {
       <div className="stage">
         <World
           plate="archive"
+          layers={[
+            { name: "cab-left", depth: 0.09 },
+            { name: "cab-right", depth: 0.09 },
+          ]}
           art={
             <>
               <span className="light hall-lamp" style={at(740, 40, 200, 160)} aria-hidden="true" />
+              <span className="light floor-pool" style={at(600, 760, 480, 150)} aria-hidden="true" />
+              {/* the far doors: the next room's lamp shows through them as the camera comes near */}
+              <span className="light door-glow" style={at(759, 482, 160, 180)} aria-hidden="true" />
               {featured.map((p, i) => (
                 <a
                   key={p.slug}
@@ -232,7 +269,7 @@ export default function Archives() {
           </ol>
           <BoxInspect />
         </nav>
-        <div className="track-window" data-at="0.16,1.1">
+        <div className="track-window" data-at="0.16,1.1" onTouchStart={swipe.start} onTouchEnd={swipe.end}>
           <ol className="dossier-track" ref={track}>
             {featured.map((p, i) => (
               <li key={p.slug} id={`file-${p.slug}`} className={`dossier-slot${i === current ? " is-current" : ""}`} data-slot={i}>
@@ -326,8 +363,6 @@ export default function Archives() {
             Next file <span aria-hidden="true">→</span>
           </button>
         </div>
-        <div className="occ occ-sheet" data-occ="sheet" aria-hidden="true" />
-        <div className="occ occ-thread" data-occ="thread" aria-hidden="true" />
       </div>
       <ProjectDossier project={open} onClose={() => setOpen(null)} />
     </section>

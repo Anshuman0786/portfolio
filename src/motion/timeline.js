@@ -16,7 +16,7 @@ import { useEffect, useLayoutEffect } from "react";
 import { createStore } from "../lib/store.js";
 import { requestFrame } from "./frame.js";
 import { isCine, motionStore } from "./preferences.js";
-import { ART_W, ART_H, camera, cssMatrix, dollyCamera, focusCamera, shotPose } from "./camera.js";
+import { ART_W, ART_H, camera, coverK, cssMatrix, dollyCamera, focusCamera, shotPose } from "./camera.js";
 import { focusAmount, focusTarget, onFocusFrame, closeFocus, focusStore } from "./focus.js";
 import { TRANSITIONS } from "./transitions.js";
 
@@ -28,6 +28,21 @@ let vh = 800;
 let navH = 56;
 let started = false;
 let activeIdx = -1;
+let portrait = false;
+
+// The film's playhead follows the scroll position through a short exponential filter, so a
+// stepped mouse wheel or a flung touch scroll reads as one camera move with soft acceleration and
+// deceleration, in both directions. Scrolling itself stays native: nothing is intercepted. Jumps
+// (chapter links, deep links, Home/End) snap, so navigation never plays a long catch-up move.
+const TAU = 0.11; // seconds
+let play = 0;
+let playReady = false;
+export const playhead = () => play;
+// tests wait for the camera to come to rest before measuring a frame
+if (typeof window !== "undefined") window.__unfinishedPlayhead = playhead;
+// things near the lens (depth layers, the figure, dust) drift a few pixels against a mouse pointer.
+// The painting itself, and every hit target on it, never moves under the cursor.
+const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
 
 export const chapterStore = createStore({ id: "wanderer", progress: 0 });
 
@@ -39,12 +54,13 @@ const ease = {
   in: (x) => x * x,
 };
 
-export const viewport = () => ({ vw, vh, navH });
+export const viewport = () => ({ vw, vh, navH, portrait });
 export const getScene = (id) => scenes.get(id);
 
 function measure() {
   vh = window.innerHeight;
   vw = document.documentElement.clientWidth || window.innerWidth;
+  portrait = motionStore.get().portrait;
   navH = document.querySelector(".topbar")?.getBoundingClientRect().height || 56;
   const y = window.scrollY;
   const cine = isCine();
@@ -67,6 +83,17 @@ function measure() {
   for (const s of list) {
     s.stage = s.el.querySelector(":scope > .stage");
     s.world = s.stage?.querySelector(":scope > .world") ?? null;
+    s.dom = s.stage?.querySelector(":scope > .dom-cam") ?? null;
+    s.depth = [...(s.stage?.querySelectorAll("[data-depth]") ?? [])].map((node) => ({
+      node,
+      d: Number(node.dataset.depth) || 0,
+      inWorld: !!node.closest(".world"),
+    }));
+    s.lastDepth = "";
+    s.lastDom = "";
+    s.lastMask = null;
+    s.lastOpacity = null;
+    s.photo = null;
     s.occ = {};
     for (const o of s.stage?.querySelectorAll("[data-occ]") ?? []) s.occ[o.dataset.occ] = o;
     s.stageLive = null;
@@ -89,21 +116,65 @@ function setVis(s, vis) {
   s.stage.dataset.vis = vis;
 }
 
-function setClip(s, clip) {
-  if (s.lastClip === clip || !s.stage) return;
-  s.lastClip = clip;
-  s.stage.style.clipPath = clip || "";
+// how an incoming stage is shown during its seam: cut to a painted opening (clip), opened by a
+// soft iris of light (mask), or dissolved through matched material (opacity)
+function setPortal(s, portal) {
+  if (!s.stage) return;
+  const clip = portal?.clip ?? null;
+  const mask = portal?.mask ?? null;
+  const opacity = portal?.opacity ?? null;
+  const st = s.stage.style;
+  if (s.lastClip !== clip) {
+    s.lastClip = clip;
+    st.clipPath = clip || "";
+  }
+  if (s.lastMask !== mask) {
+    s.lastMask = mask;
+    st.maskImage = mask || "";
+    st.webkitMaskImage = mask || "";
+  }
+  const o = opacity === null || opacity >= 0.999 ? "" : opacity.toFixed(3);
+  if (s.lastOpacity !== o) {
+    s.lastOpacity = o;
+    st.opacity = o;
+  }
 }
 
-function update() {
-  const y = window.scrollY;
+// A scene without a painted plate (the evidence wall) is moved as one DOM layer instead.
+function setDomCam(s) {
+  if (!s.dom) return;
+  const c = s.domCam;
+  const m = c ? `matrix(${c.k.toFixed(5)},0,0,${c.k.toFixed(5)},${c.tx.toFixed(2)},${c.ty.toFixed(2)})` : "";
+  if (m === s.lastDom) return;
+  s.lastDom = m;
+  s.domApplied = c ?? null;
+  s.dom.style.transform = m;
+}
+
+function update(now, dt = 0.016) {
+  const real = window.scrollY;
   const cine = isCine();
-  const view = { vw, vh, navH };
+  const view = { vw, vh, navH, portrait };
   const focus = focusTarget();
   const fa = focusAmount();
 
   // leaving a focused object by scrolling well away is an intentional exit, never a trap
-  if (focus && Math.abs(y - focus.savedY) > vh * 0.45 && focusStore.get().state !== "leaving") closeFocus();
+  if (focus && Math.abs(real - focus.savedY) > vh * 0.45 && focusStore.get().state !== "leaving") closeFocus();
+
+  if (!playReady || !cine || Math.abs(real - play) > vh * 0.6) play = real;
+  else {
+    play += (real - play) * (1 - Math.exp(-dt / TAU));
+    if (Math.abs(real - play) < 0.35) play = real;
+  }
+  playReady = true;
+  const y = play;
+  if (cine) {
+    const a = 1 - Math.exp(-dt / 0.28);
+    ptr.x += (ptr.tx - ptr.x) * a;
+    ptr.y += (ptr.ty - ptr.y) * a;
+    if (Math.abs(ptr.tx - ptr.x) < 0.002) ptr.x = ptr.tx;
+    if (Math.abs(ptr.ty - ptr.y) < 0.002) ptr.y = ptr.ty;
+  }
 
   for (const s of order) {
     const rel = y - s.top;
@@ -115,7 +186,7 @@ function update() {
     // story camera (scene time clamped: during its exit the scene holds its last shot)
     if (s.world && s.shots) {
       const tt = clamp(s.t);
-      s.pose = shotPose(s.shots, tt);
+      s.pose = shotPose((portrait && s.shotsPortrait) || s.shots, tt);
       s.baseCam = camera(ART_W, ART_H, vw, vh, s.pose);
       s.cam = s.baseCam;
       if (focus && focus.scene === s.id && fa > 0) {
@@ -144,8 +215,10 @@ function update() {
       A.el.style.setProperty("--exit", q.toFixed(4));
       B.el.style.setProperty("--in", q.toFixed(4));
       const tr = TRANSITIONS[A.id];
-      const clip = tr ? tr(q, A, B, view) : null;
-      setClip(B, inside ? clip : null);
+      const portal = tr ? tr(q, A, B, view) : null;
+      setPortal(B, inside ? portal : null);
+      setDomCam(A);
+      setDomCam(B);
     }
     // one visibility rule per stage: unopened and fully covered stages do no paint work
     for (const s of order) {
@@ -157,6 +230,10 @@ function update() {
     }
   }
 
+  // pointer drift for depth layers: off while an object is focused
+  const lean = cine && !portrait ? 1 - fa : 0;
+  const lx = ptr.x * lean;
+  const ly = ptr.y * lean;
   for (const s of order) {
     if (!cine) continue;
     if (s.world && s.cam) {
@@ -165,6 +242,25 @@ function update() {
         s.lastMatrix = m;
         s.world.style.transform = m;
         s.onCamera?.(s.cam, s);
+      }
+    }
+    // depth: layers nearer the lens travel further than the painting behind them
+    if (s.depth.length && s.onScreen) {
+      const c = s.cam;
+      const cx = c ? (vw / 2 - c.tx) / c.k - ART_W / 2 : 0;
+      const cy = c ? (vh / 2 - c.ty) / c.k - ART_H / 2 : 0;
+      const z = c ? c.k / coverK(ART_W, ART_H, vw, vh) : 1;
+      // the portrait camera travels much further across each plate: keep the layers' drift small
+      const damp = portrait ? 0.22 : 1;
+      const key = `${cx.toFixed(1)},${cy.toFixed(1)},${z.toFixed(3)},${lx.toFixed(3)},${ly.toFixed(3)}`;
+      if (key !== s.lastDepth) {
+        s.lastDepth = key;
+        for (const l of s.depth) {
+          if (l.inWorld) {
+            l.node.style.translate = `${(-(cx * l.d * damp) - (lx * 120 * l.d) / (c?.k || 1)).toFixed(2)}px ${(-(cy * l.d * damp) - (ly * 70 * l.d) / (c?.k || 1)).toFixed(2)}px`;
+            l.node.style.scale = Math.pow(z, l.d * 0.6).toFixed(4);
+          } else l.node.style.translate = `${(-lx * 34 * l.d).toFixed(2)}px ${(-ly * 20 * l.d).toFixed(2)}px`;
+        }
       }
     }
     if (!s.onScreen && s.lastOff) continue;
@@ -194,7 +290,8 @@ function update() {
     s.onUpdate?.(t, s);
   }
 
-  updateActive(y, cine);
+  updateActive(real, cine);
+  if (cine && (play !== real || ptr.x !== ptr.tx || ptr.y !== ptr.ty)) schedule();
 }
 
 // One canonical chapter index from measured progress, with a little hysteresis: the header label,
@@ -255,9 +352,23 @@ function clearVars() {
     s.stage?.removeAttribute("data-live");
     if (s.stage) {
       s.stage.style.clipPath = "";
+      s.stage.style.maskImage = "";
+      s.stage.style.webkitMaskImage = "";
+      s.stage.style.opacity = "";
       delete s.stage.dataset.vis;
     }
     if (s.world) s.world.style.transform = "";
+    if (s.dom) s.dom.style.transform = "";
+    s.domCam = null;
+    s.domApplied = null;
+    s.lastDom = "";
+    s.lastMask = null;
+    s.lastOpacity = null;
+    s.lastDepth = "";
+    for (const l of s.depth || []) {
+      l.node.style.translate = "";
+      l.node.style.scale = "";
+    }
     for (const o of Object.values(s.occ || {})) o.removeAttribute("style");
     s.stageLive = null;
     s.lastMatrix = "";
@@ -320,6 +431,16 @@ function start() {
   addEventListener("hashchange", onHashChange);
   document.addEventListener("click", onHashClick);
   onFocusFrame(schedule);
+  addEventListener(
+    "pointermove",
+    (e) => {
+      if (e.pointerType !== "mouse" || !isCine()) return;
+      ptr.tx = (e.clientX / vw) * 2 - 1;
+      ptr.ty = (e.clientY / vh) * 2 - 1;
+      schedule();
+    },
+    { passive: true },
+  );
   let wasCine = isCine();
   motionStore.subscribe(() => {
     const cine = isCine();
@@ -336,7 +457,7 @@ export function useScene(ref, id, tracks = {}, handlers = {}) {
     const el = ref.current;
     if (!el) return undefined;
     start();
-    const s = { id, el, tracks, t: -1, q: 0, last: null, windows: [], occ: {}, ...handlers };
+    const s = { id, el, tracks, t: -1, q: 0, last: null, windows: [], occ: {}, depth: [], ...handlers };
     scenes.set(id, s);
     remeasure();
     if (hashId(location.hash) === id) land(id); // deep link

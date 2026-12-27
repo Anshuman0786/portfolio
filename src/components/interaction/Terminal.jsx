@@ -18,8 +18,10 @@ const COMMANDS = {
     "  contact    how to reach me",
     "  clear      wipe the screen",
     "  arcade     open the arcade",
+    "  ver        system version",
     "  exit       back to the desktop",
   ],
+  ver: () => ["WORKSHOP/OS 1.0  ·  640K conventional memory  ·  amber display adapter"],
   whoami: () => [`${person.name}: ${person.role}`, `${person.location}. ${person.availability}.`],
   skills: () => skills.flatMap((g) => [`[${g.group}]`, `  ${g.items.join(" · ")}`]),
   projects: () => [
@@ -66,7 +68,7 @@ export default function Terminal({ powered = true, onExit, onArcade, autoFocus =
     if (cmd === "arcade" && onArcade) return onArcade();
     const fn = Object.hasOwn(COMMANDS, cmd) ? COMMANDS[cmd] : null;
     const out = fn ? fn() : [`command not found: ${cmd}`, "Type help for the list."];
-    setLines((prev) => [...prev, line(`$ ${cmd}`, "cmd"), ...out.map((o) => line(o, fn ? "out" : "err"))].slice(-80));
+    setLines((prev) => [...prev, line(`C:\\> ${cmd}`, "cmd"), ...out.map((o) => line(o, fn ? "out" : "err"))].slice(-80));
   };
 
   const onKeyDown = (e) => {
@@ -81,14 +83,6 @@ export default function Terminal({ powered = true, onExit, onArcade, autoFocus =
 
   return (
     <div className={`terminal${powered ? "" : " is-off"}`}>
-      <div className="terminal-bar">
-        <span className="meta">Terminal · tty1</span>
-        {onExit && (
-          <button type="button" className="crt-btn" onClick={onExit}>
-            Desktop
-          </button>
-        )}
-      </div>
       <div ref={log} className="terminal-log" role="log" aria-live="polite" aria-label="Terminal output" tabIndex={0}>
         {powered ? (
           lines.map((l) => (
@@ -115,7 +109,7 @@ export default function Terminal({ powered = true, onExit, onArcade, autoFocus =
         }}
       >
         <label htmlFor="terminal-input" className="terminal-prompt">
-          <span aria-hidden="true">$</span>
+          <span aria-hidden="true">C:\&gt;</span>
           <span className="sr-only">Command</span>
         </label>
         <input

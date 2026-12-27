@@ -1,6 +1,6 @@
 import snake from "./snake.js";
 import twinSignal from "./twin-signal.js";
 import reelBreaker from "./reel-breaker.js";
-import nightPatrol from "./night-patrol.js";
+import retroGrandPrix from "./retro-grand-prix.js";
 
-export const GAMES = [snake, twinSignal, reelBreaker, nightPatrol];
+export const GAMES = [snake, twinSignal, reelBreaker, retroGrandPrix];

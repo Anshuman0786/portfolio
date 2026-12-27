@@ -118,7 +118,7 @@ test.describe("scene timeline", () => {
   test("resize across the breakpoint switches layout and clears scroll vars", async ({ page }) => {
     await page.goto("/#origins");
     await expect(page.locator("html")).toHaveClass(/cine/);
-    await page.setViewportSize({ width: 700, height: 900 });
+    await page.setViewportSize({ width: 700, height: 420 }); // a small landscape screen: reading layout
     await expect(page.locator("html")).not.toHaveClass(/cine/);
     expect(await page.locator("#origins > .stage").evaluate((s) => getComputedStyle(s).position)).toBe("relative");
     expect(await page.locator("#origins").evaluate((el) => el.style.getPropertyValue("--t"))).toBe("");
@@ -128,18 +128,25 @@ test.describe("scene timeline", () => {
     await expect.poll(() => page.locator("#origins").evaluate((el) => el.style.getPropertyValue("--t"))).not.toBe("");
   });
 
-  test("orientation change on a tablet re-measures (landscape cine ↔ portrait flow)", async ({ page }) => {
+  test("orientation change re-measures: wide cut ↔ portrait cut, and small landscape screens read", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto("/");
-    await expect(page.locator("html")).toHaveClass(/cine/);
-    // V2: the film needs a landscape-or-square frame (the paintings are 16:9); portrait tablets
-    // get the complete reading layout instead of a cropped camera
+    const html = page.locator("html");
+    await expect(html).toHaveClass(/cine/);
+    await expect(html).not.toHaveClass(/portrait/);
+    // held upright, the film plays its portrait cut (own camera framing, reel bar at the foot)
     await page.setViewportSize({ width: 768, height: 1024 });
-    await expect(page.locator("html")).not.toHaveClass(/cine/);
+    await expect(html).toHaveClass(/cine/);
+    await expect(html).toHaveClass(/portrait/);
+    await expect(page.locator(".reel-bar")).toBeVisible();
     await page.setViewportSize({ width: 1024, height: 768 });
-    await expect(page.locator("html")).toHaveClass(/cine/);
-    await page.setViewportSize({ width: 600, height: 960 });
-    await expect(page.locator("html")).not.toHaveClass(/cine/);
+    await expect(html).not.toHaveClass(/portrait/);
+    await expect(page.locator(".reel-bar")).toBeHidden();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(html).toHaveClass(/portrait/);
+    // a phone on its side is too short to hold a pinned stage: the reading layout
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(html).not.toHaveClass(/cine/);
   });
 });
 

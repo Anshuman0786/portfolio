@@ -42,6 +42,7 @@ export default function ArcadeScreen({ hostId, active = true, onBack, backLabel 
   const input = useRef({ held: new Set(), pressed: new Set(), pointer: { active: false, x: 0, y: 0 } });
   const [gameId, setGameId] = useState(null);
   const lastGame = useRef(null);
+  const swipe = useRef(null);
   // the menu takes focus when it appears (the button that opened it may have unmounted, and a
   // focus lost to <body> would let Escape leave the whole object instead of one level)
   useEffect(() => {
@@ -274,6 +275,19 @@ export default function ArcadeScreen({ hostId, active = true, onBack, backLabel 
     if (!game || status !== "playing") return;
     if (e.type === "pointerdown") canvas.current.setPointerCapture(e.pointerId);
     const p = input.current.pointer;
+    // four-way games (Snake) are steered by flicking on the glass: each flick is one turn
+    if (e.pointerType !== "mouse" && game.touch.length === 4) {
+      if (e.type === "pointerdown") swipe.current = { x: e.clientX, y: e.clientY };
+      else if (e.type === "pointermove" && swipe.current) {
+        const dx = e.clientX - swipe.current.x;
+        const dy = e.clientY - swipe.current.y;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) > 22) {
+          input.current.pressed.add(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up");
+          swipe.current = { x: e.clientX, y: e.clientY };
+        }
+      } else swipe.current = null;
+      return;
+    }
     if (e.type === "pointerup" || e.type === "pointercancel") {
       p.active = false;
       return;
@@ -392,7 +406,7 @@ export default function ArcadeScreen({ hostId, active = true, onBack, backLabel 
               Back to arcade
             </button>
           </div>
-          <div className="arcade-pad" role="group" aria-label="Touch controls">
+          <div className={`arcade-pad pad-${game.touch.join("-")}`} role="group" aria-label="Touch controls">
             {game.touch.map((name) => (
               <button key={name} type="button" className={`pad pad-${name}`} aria-label={name === "fire" ? "Fire" : `Hold ${name}`} {...hold(name)}>
                 {{ up: "▲", down: "▼", left: "◀", right: "▶", fire: "●" }[name]}

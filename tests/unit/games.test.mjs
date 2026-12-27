@@ -5,7 +5,7 @@ import { mulberry32 } from "../../src/arcade/rng.js";
 import snake, { N, STEP } from "../../src/arcade/games/snake.js";
 import twin, * as TS from "../../src/arcade/games/twin-signal.js";
 import reel, * as RB from "../../src/arcade/games/reel-breaker.js";
-import patrol, * as NP from "../../src/arcade/games/night-patrol.js";
+import gp, * as GP from "../../src/arcade/games/retro-grand-prix.js";
 
 const DT = 1 / 60;
 const KEYS = ["up", "down", "left", "right", "fire"];
@@ -60,10 +60,12 @@ const BOUNDS = {
     assert.ok(Math.hypot(s.ball.vx, s.ball.vy) <= TS.BALL_MAX + 1e-6);
   },
   "reel-breaker": (s) => assert.ok(s.capsules.length <= 96 && s.px >= 0 && s.px <= reel.W - RB.PAD_W),
-  "night-patrol": (s) => {
-    assert.ok(s.pulses.length <= NP.MAX_PULSES);
-    assert.ok(s.shapes.length <= NP.MAX_SHAPES);
-    assert.ok(s.sparks.length <= NP.MAX_SPARKS);
+  "retro-grand-prix": (s) => {
+    assert.equal(s.rivals.length, GP.RIVALS);
+    assert.ok(s.x >= GP.CAR_W / 2 && s.x <= gp.W - GP.CAR_W / 2);
+    assert.ok(s.speed >= 0 && s.speed <= GP.TOP_SPEED + 1e-9);
+    assert.ok(s.damage >= 0 && s.damage <= GP.MAX_DAMAGE);
+    for (const r of s.rivals) assert.ok(r.x >= GP.CAR_W / 2 && r.x <= gp.W - GP.CAR_W / 2 && r.speed >= 0 && r.speed < GP.TOP_SPEED);
   },
 };
 
@@ -433,101 +435,371 @@ describe("reel breaker", () => {
   });
 });
 
-// --- Night Patrol -------------------------------------------------------
-describe("night patrol", () => {
-  const quiet = (s) => {
-    s.spawnLeft = 99; // keep the wave from ending
-    s.spawnT = 1e9;
-    s.shapes = [];
+// --- Retro Grand Prix ---------------------------------------------------
+describe("retro grand prix", () => {
+  const FAR = 50000;
+  // Send the whole field up the road so the player has the circuit alone.
+  const alone = (s) => {
+    for (const r of s.rivals) r.dist += FAR;
+    return s;
   };
+  // Park one rival at a gap/offset from the player, holding a straight line at a fixed pace.
+  const park = (s, i, gap, off, pace) => {
+    const dist = s.dist + gap;
+    Object.assign(s.rivals[i], { dist, pace, speed: pace, lane: off, off, amp: 0, x: GP.centre(dist) + off });
+  };
+  const onRoad = (s, off = 0) => {
+    s.x = GP.centre(s.dist) + off;
+    return s;
+  };
+  const follow = (s, off = 0, held = []) => input(held, [], { active: true, x: GP.centre(s.dist + 12) + off, y: 0 });
+  const overlap = (a, b, w, l) => Math.abs(a.dist - b.dist) < l && Math.abs(a.x - b.x) < w;
 
-  test("fire cooldown limits pulses", () => {
-    const s = patrol.create(1);
-    quiet(s);
-    let fired = 0;
-    let prev = 0;
-    for (let i = 0; i < 60; i++) {
-      patrol.update(s, DT, input(["fire"], ["fire"]));
-      if (s.pulses.length > prev) fired++;
-      prev = s.pulses.length;
-      assert.ok(s.pulses.length <= NP.MAX_PULSES);
+  // A tidy driver: take the freest line across the road and never cut across a car alongside.
+  function driver(s) {
+    const off = s.x - GP.centre(s.dist);
+    const near = s.rivals.filter((r) => r.dist - s.dist > -34 && r.dist - s.dist < 150);
+    let best = 0;
+    let bestScore = -Infinity;
+    for (const o of [-48, -36, -24, -12, 0, 12, 24, 36, 48]) {
+      let room = 60;
+      for (const r of near) {
+        const ro = r.x - GP.centre(r.dist);
+        room = Math.min(room, Math.abs(ro - o));
+        if (r.dist - s.dist < 34 && (ro - o) * (ro - off) < 0) room = -100;
+      }
+      const sc = Math.min(room, 34) * 10 - Math.abs(o - off) * 0.5 - Math.abs(o) * 0.1;
+      if (sc > bestScore) (bestScore = sc), (best = o);
     }
-    assert.ok(fired <= 4 && fired >= 3, `fired ${fired}`);
+    const d = GP.centre(s.dist + 30) + best - s.x;
+    return input(d > 3 ? ["right"] : d < -3 ? ["left"] : []);
+  }
+
+  test("the circuit loops seamlessly and the whole road fits the canvas", () => {
+    assert.ok(Math.abs(GP.centre(0) - GP.centre(GP.LAP)) < 1e-9);
+    for (let d = 0; d < GP.LAP; d += 137) assert.ok(Math.abs(GP.centre(d) - GP.centre(d + 2 * GP.LAP)) < 1e-6);
+    let maxStep = 0;
+    for (let d = 0; d <= GP.LAP; d++) {
+      const c = GP.centre(d);
+      assert.ok(c - GP.ROAD_HALF - GP.KERB >= 0 && c + GP.ROAD_HALF + GP.KERB <= gp.W, `road leaves the canvas at ${d}`);
+      maxStep = Math.max(maxStep, Math.abs(GP.centre(d + 1) - c));
+    }
+    // The player can always out-steer the steepest bend at top speed.
+    assert.ok(maxStep * GP.TOP_SPEED < GP.STEER);
+    const lapTime = GP.LAP / GP.TOP_SPEED;
+    assert.ok(lapTime >= 20 && lapTime <= 25);
   });
 
-  test("a pulse hitting a shape scores", () => {
-    const s = patrol.create(1);
-    quiet(s);
-    const x = s.x + NP.RELAY_W / 2 - NP.SIZE / 2;
-    s.shapes = [{ x, bx: x, y: 150, kind: "ring", phase: -s.t * 1.3 }];
-    s.shields = [];
-    patrol.update(s, DT, input([], ["fire"]));
-    for (let i = 0; i < 40; i++) patrol.update(s, DT, NONE);
-    assert.equal(s.shapes.length, 0);
-    assert.equal(s.score, 10);
+  test("grid: seven rivals ahead, on the road, none on top of another car", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = gp.create(seed);
+      assert.equal(s.rivals.length, GP.RIVALS);
+      assert.equal(s.pos, GP.RIVALS + 1);
+      assert.ok(!GP.offRoad(s));
+      const cars = [s, ...s.rivals];
+      s.rivals.forEach((r, i) => {
+        assert.ok(r.dist > s.dist);
+        assert.ok(Math.abs(r.off) <= GP.LANE_MAX && Math.abs(r.lane) <= GP.LANE_MAX);
+        assert.ok(r.pace < GP.TOP_SPEED && r.pace > GP.TOP_SPEED * 0.8);
+        if (i) assert.ok(r.pace > s.rivals[i - 1].pace, "quicker cars start further up");
+      });
+      for (const a of cars) for (const b of cars) if (a !== b) assert.ok(!overlap(a, b, GP.CAR_W, GP.CAR_L));
+    }
+    assert.notDeepEqual(gp.create(1).rivals, gp.create(2).rivals);
   });
 
-  test("static reaching the relay costs a life; lost at zero", () => {
-    const s = patrol.create(1);
-    quiet(s);
-    s.shields = [];
-    s.shapes = [{ x: 20, bx: 20, y: NP.GROUND - NP.SIZE - 0.1, kind: "zig", phase: 0 }];
-    patrol.update(s, DT, NONE);
-    assert.equal(s.lives, 2);
-    assert.equal(s.shapes.length, 0);
-    s.lives = 1;
+  test("steering clamps to the canvas for keys and pointer", () => {
+    const s = alone(gp.create(1));
+    for (let i = 0; i < 600; i++) gp.update(s, DT, input(["left"]));
+    assert.equal(s.x, GP.CAR_W / 2);
+    for (let i = 0; i < 900; i++) gp.update(s, DT, input(["right"]));
+    assert.equal(s.x, gp.W - GP.CAR_W / 2);
+    gp.update(s, DT, input([], [], { active: true, x: -1e9, y: 0 }));
+    assert.ok(s.x >= GP.CAR_W / 2 && s.x <= gp.W - GP.CAR_W / 2);
+    const x = s.x;
+    gp.update(s, 0.05, input(["left"]));
+    assert.ok(Math.abs(s.x - x) <= GP.STEER * 0.05 + 1e-9);
+  });
+
+  test("throttle is automatic and tops out on the road", () => {
+    const s = alone(gp.create(1));
+    for (let i = 0; i < 240; i++) gp.update(s, DT, follow(s));
+    assert.equal(s.speed, GP.TOP_SPEED);
+    assert.ok(!GP.offRoad(s));
+    assert.ok(s.dist > 0);
+  });
+
+  test("the verge slows the car a lot", () => {
+    const s = alone(gp.create(1));
+    s.speed = GP.TOP_SPEED;
+    s.x = GP.CAR_W / 2; // the road never reaches the canvas edge
+    assert.ok(GP.offRoad(s));
+    gp.update(s, DT, NONE);
+    assert.ok(s.speed < GP.TOP_SPEED);
+    for (let i = 0; i < 60; i++) gp.update(s, DT, NONE);
+    assert.equal(s.speed, GP.OFF_MAX);
+    assert.ok(GP.OFF_MAX < GP.TOP_SPEED / 2);
+    // Back on the tarmac it picks up again.
+    for (let i = 0; i < 240; i++) gp.update(s, DT, follow(s));
+    assert.equal(s.speed, GP.TOP_SPEED);
+  });
+
+  test("braking slows the car but never stops it", () => {
+    const s = onRoad(alone(gp.create(1)));
+    s.speed = GP.TOP_SPEED;
+    gp.update(s, DT, follow(s, 0, ["down"]));
+    assert.ok(s.speed < GP.TOP_SPEED);
+    for (let i = 0; i < 120; i++) gp.update(s, DT, follow(s, 0, ["down"]));
+    assert.equal(s.speed, GP.BRAKE_MIN);
+    const t = alone(gp.create(1));
+    for (let i = 0; i < 120; i++) gp.update(t, DT, input(["down"]));
+    assert.ok(t.dist > 0 && t.speed <= GP.BRAKE_MIN);
+  });
+
+  test("a tidy driver finishes three laps near the front", () => {
+    for (const seed of [1, 7, 23, 40]) {
+      const s = gp.create(seed);
+      let steps = 0;
+      for (; steps < 60 * 120 && s.status === "playing"; steps++) gp.update(s, DT, driver(s));
+      assert.equal(gp.status(s), "won", `seed ${seed}`);
+      assert.ok(s.dist >= GP.LAPS * GP.LAP);
+      assert.equal(s.lap, GP.LAPS);
+      assert.ok(s.pos <= 3, `seed ${seed} finished P${s.pos}`);
+      assert.ok(gp.score(s) > 1000);
+      assert.match(gp.label(s), /^Chequered flag\. Finished \d of 8\. Score \d+\.$/);
+    }
+  });
+
+  test("a passive or reckless driver still reaches the end of the race", () => {
+    for (const held of [[], ["down"], ["left"], ["right", "down"], ["up", "fire"]]) {
+      const s = gp.create(3);
+      let steps = 0;
+      for (; steps < 20000 && s.status === "playing"; steps++) gp.update(s, DT, input(held));
+      assert.notEqual(gp.status(s), "playing", `held ${held} hung`);
+      assert.ok(Number.isInteger(gp.score(s)) && gp.score(s) >= 0);
+    }
+  });
+
+  test("an idle car scores far less than a clean run", () => {
+    const idle = gp.create(7);
+    for (let i = 0; i < 20000 && idle.status === "playing"; i++) gp.update(idle, DT, NONE);
+    const good = gp.create(7);
+    for (let i = 0; i < 20000 && good.status === "playing"; i++) gp.update(good, DT, driver(good));
+    assert.ok(gp.score(good) > 2 * gp.score(idle));
+  });
+
+  test("overtaking gains a place; being re-passed loses it but keeps the points", () => {
+    const s = onRoad(alone(gp.create(1)), -30);
+    s.speed = GP.TOP_SPEED;
+    park(s, 0, 60, 30, 150);
+    assert.equal(GP.place(s), 8);
+    for (let i = 0; i < 90; i++) gp.update(s, DT, follow(s, -30));
+    assert.equal(s.pos, 7);
+    assert.equal(s.best, 7);
+    assert.equal(s.damage, 0);
+    assert.equal(s.score, GP.PASS_POINTS);
+    assert.match(gp.label(s), /^Position 7 of 8\. Lap 1 of 3\./);
+    // Crawl, and the rival comes back past on its own side.
+    for (let i = 0; i < 400 && s.pos === 7; i++) gp.update(s, DT, follow(s, -30, ["down"]));
+    assert.equal(s.pos, 8);
+    assert.equal(s.best, 7);
+    assert.equal(s.damage, 0);
+    assert.equal(s.score, GP.PASS_POINTS);
+  });
+
+  test("contact costs speed and one damage per touch", () => {
+    const s = onRoad(alone(gp.create(1)));
+    s.speed = GP.TOP_SPEED;
+    park(s, 0, 30, 0, 100);
+    let i = 0;
+    for (; i < 30 && s.damage === 0; i++) gp.update(s, DT, follow(s));
+    assert.equal(s.damage, 1);
+    assert.equal(s.invuln, GP.INVULN);
+    assert.ok(s.speed <= GP.TOP_SPEED * GP.BUMP_KEEP + 1e-9);
+    assert.equal(gp.status(s), "playing");
+    // Still touching on the following frames: no second hit inside the grace period.
+    gp.update(s, DT, follow(s));
+    assert.ok(overlap(s, s.rivals[0], GP.HIT_W, GP.HIT_L));
+    for (let k = 0; k < 60; k++) gp.update(s, DT, follow(s));
+    assert.equal(s.damage, 1);
+    assert.match(gp.label(s), /Damage 1 of 3/);
+  });
+
+  test("a new touch after the grace period counts again; the third retires the car", () => {
+    const s = onRoad(alone(gp.create(1)));
+    s.score = 250;
+    s.damage = 1;
+    s.speed = GP.TOP_SPEED;
+    park(s, 0, 10, 0, 100);
+    gp.update(s, DT, follow(s));
+    assert.equal(s.damage, 2);
     s.invuln = 0;
-    s.shapes = [{ x: 20, bx: 20, y: NP.GROUND - NP.SIZE - 0.1, kind: "zig", phase: 0 }];
-    patrol.update(s, DT, NONE);
-    assert.equal(s.lives, 0);
-    assert.equal(patrol.status(s), "lost");
+    park(s, 0, 10, 0, 100);
+    gp.update(s, DT, follow(s));
+    assert.equal(s.damage, 3);
+    assert.equal(gp.status(s), "lost");
+    assert.equal(gp.score(s), 250, "a retired car keeps its score");
+    assert.match(gp.label(s), /^Retired on lap 1 in position 8\. Score 250\.$/);
+    const frozen = JSON.stringify(s);
+    gp.update(s, DT, input(["left"]));
+    assert.equal(JSON.stringify(s), frozen);
   });
 
-  test("static hitting a shield erodes chunks", () => {
-    const s = patrol.create(1);
-    quiet(s);
-    const sh = s.shields[0];
-    const before = sh.chunks.reduce((a, b) => a + b, 0);
-    s.shapes = [{ x: sh.x + 16, bx: sh.x + 16, y: patrol.H - 80 - NP.SIZE + 1, kind: "diamond", phase: -s.t * 1.3 }];
-    patrol.update(s, DT, NONE);
-    assert.ok(sh.chunks.reduce((a, b) => a + b, 0) < before);
-    assert.equal(s.lives, 3);
+  test("rivals coming up behind a slow car go round it instead of ramming it", () => {
+    const s = onRoad(gp.create(5));
+    for (const r of s.rivals) r.dist -= 420; // whole field behind
+    assert.equal(GP.place(s), 1);
+    for (let i = 0; i < 60 * 30; i++) gp.update(s, DT, follow(s, 0, ["down"]));
+    assert.equal(s.damage, 0);
+    assert.ok(s.pos > 1, "at least one rival got by");
   });
 
-  test("clearing a wave advances with a bonus", () => {
-    const s = patrol.create(1);
-    s.spawnLeft = 0;
-    s.shapes = [];
-    patrol.update(s, DT, NONE);
-    assert.equal(s.wave, 2);
-    assert.equal(s.score, 50);
-  });
-
-  test("spawns keep their distance from each other and the relay", () => {
-    const s = patrol.create(4);
-    for (let i = 0; i < 60 * 30 && s.status === "playing"; i++) {
-      const before = s.shapes.length;
-      patrol.update(s, DT, NONE);
-      if (s.shapes.length > before) {
-        const n = s.shapes[s.shapes.length - 1];
-        for (const o of s.shapes.slice(0, -1)) assert.ok(Math.hypot(o.x - n.x, o.y - n.y) >= 20);
-        assert.ok(Math.hypot(n.x - s.x, n.y - NP.RELAY_Y) >= 120);
+  test("rivals never overlap one another during a race", () => {
+    for (const seed of [2, 9, 31]) {
+      const s = gp.create(seed);
+      for (let i = 0; i < 60 * 120 && s.status === "playing"; i++) {
+        gp.update(s, DT, i % 400 < 60 ? input(["down"]) : driver(s));
+        for (const a of s.rivals) for (const b of s.rivals) if (a !== b) assert.ok(!overlap(a, b, GP.HIT_W, GP.HIT_L));
       }
     }
   });
 
-  test("identical score traces for a fixed seed", () => {
+  test("laps count up, pay a bonus, and the flag pays place, clean and time bonuses", () => {
+    const s = onRoad(alone(gp.create(1)));
+    s.speed = GP.TOP_SPEED;
+    s.dist = GP.LAP - 1;
+    onRoad(s);
+    gp.update(s, DT, follow(s));
+    assert.equal(s.lap, 2);
+    assert.equal(s.score, GP.LAP_POINTS);
+    assert.equal(gp.status(s), "playing");
+
+    // Last metres of lap three: three cars still ahead, one bump taken, 60s on the clock.
+    for (let i = 3; i < GP.RIVALS; i++) s.rivals[i].dist -= 2 * FAR;
+    s.best = 5;
+    s.damage = 1;
+    s.time = 60;
+    s.dist = GP.LAPS * GP.LAP - 1;
+    onRoad(s);
+    gp.update(s, DT, follow(s));
+    assert.equal(gp.status(s), "won");
+    assert.equal(s.pos, 4);
+    const expected =
+      GP.LAP_POINTS + // lap 1 above
+      GP.PASS_POINTS + // new best position, 5 -> 4
+      GP.LAP_POINTS +
+      GP.PLACE_POINTS * 4 +
+      GP.CLEAN_POINTS * 2 +
+      Math.round((GP.PAR_TIME - s.time) * 10);
+    assert.equal(gp.score(s), expected);
+    assert.equal(gp.label(s), `Chequered flag. Finished 4 of 8. Score ${expected}.`);
+    assert.doesNotThrow(() => gp.render(fakeCtx(), s));
+  });
+
+  test("a slow finish earns no negative time bonus", () => {
+    const s = onRoad(alone(gp.create(1)));
+    s.speed = GP.TOP_SPEED;
+    s.time = 500;
+    s.dist = GP.LAPS * GP.LAP - 1;
+    onRoad(s);
+    gp.update(s, DT, follow(s));
+    assert.equal(gp.status(s), "won");
+    assert.equal(gp.score(s), GP.LAP_POINTS + GP.CLEAN_POINTS * GP.MAX_DAMAGE);
+  });
+
+  test("score is a non-negative integer that never decreases", () => {
+    const r = mulberry32(17);
+    let s = gp.create(17);
+    let prev = 0;
+    for (let i = 0; i < 30000; i++) {
+      gp.update(s, DT, i % 3000 < 1500 ? driver(s) : randomInput(r));
+      const sc = gp.score(s);
+      assert.ok(Number.isInteger(sc) && sc >= prev, `score went ${prev} -> ${sc}`);
+      prev = sc;
+      if (s.status !== "playing") (s = gp.create(i)), (prev = 0);
+    }
+  });
+
+  test("no NaN anywhere after 5,000 steps of random input", () => {
+    for (const seed of [1, 2, 3]) {
+      const r = mulberry32(seed * 7);
+      let s = gp.create(seed);
+      for (let i = 0; i < 5000; i++) {
+        gp.update(s, DT, randomInput(r));
+        if (i % 50 === 0) assertFinite(s);
+        if (s.status !== "playing") s = gp.create(seed + i);
+      }
+      assertFinite(s);
+    }
+  });
+
+  test("tolerates missing input and odd dt", () => {
+    const s = gp.create(1);
+    const before = JSON.stringify(s);
+    gp.update(s, 0, NONE);
+    gp.update(s, NaN, undefined);
+    gp.update(s, -1, {});
+    assert.equal(JSON.stringify(s), before, "zero-length steps change nothing");
+    gp.update(s, 1e9, undefined);
+    assert.ok(Math.abs(s.time - 0.05) < 1e-12, "dt is clamped");
+    gp.update(s, DT, { held: new Set(["left"]) });
+    assertFinite(s);
+  });
+
+  test("identical traces for a fixed seed", () => {
     const run = () => {
       const r = mulberry32(8);
-      const s = patrol.create(77);
+      const s = gp.create(77);
       const trace = [];
       for (let i = 0; i < 3000; i++) {
-        patrol.update(s, DT, randomInput(r));
-        trace.push(patrol.score(s), s.lives);
+        gp.update(s, DT, randomInput(r));
+        trace.push(gp.score(s), s.pos, s.damage, s.x);
       }
       return trace;
     };
-    const a = run();
-    assert.deepEqual(a, run());
+    assert.deepEqual(run(), run());
+  });
+
+  test("label only changes when position, lap, damage, score or status change", () => {
+    const s = gp.create(4);
+    const key = () => [s.pos, s.lap, s.damage, s.score, s.status].join();
+    let label = gp.label(s);
+    let k = key();
+    let changes = 0;
+    for (let i = 0; i < 60 * 120 && s.status === "playing"; i++) {
+      gp.update(s, DT, driver(s));
+      const l = gp.label(s);
+      if (key() === k) assert.equal(l, label);
+      else if (l !== label) changes++;
+      label = l;
+      k = key();
+    }
+    assert.ok(changes > 0 && changes < 40, `${changes} announcements in a race`);
+    // Driving alone mid-lap: nothing to announce for seconds on end.
+    const t = alone(gp.create(4));
+    const first = gp.label(t);
+    for (let i = 0; i < 600; i++) gp.update(t, DT, follow(t));
+    assert.equal(gp.label(t), first);
+    assert.equal(first, "Position 8 of 8. Lap 1 of 3. Damage 0 of 3. Score 0.");
+  });
+
+  test("render draws the attract frame, mid-race frames and both banners", () => {
+    const ctx = fakeCtx();
+    gp.render(ctx, gp.create(7));
+    assert.ok(ctx.__calls.fillRect > 300, "road, kerbs, cars and HUD are drawn");
+    const s = gp.create(7);
+    for (let i = 0; i < 60 * 30; i++) {
+      gp.update(s, DT, driver(s));
+      if (i % 97 === 0) assert.doesNotThrow(() => gp.render(fakeCtx(), s));
+    }
+    s.invuln = 0.75;
+    assert.doesNotThrow(() => gp.render(fakeCtx(), s));
+    for (const status of ["won", "lost"]) {
+      const words = [];
+      const c = fakeCtx();
+      c.fillText = (str) => words.push(str);
+      gp.render(c, { ...s, status });
+      assert.ok(words.some((w) => (status === "won" ? /CHEQUERED FLAG/.test(w) : /RETIRED/.test(w))));
+    }
   });
 });

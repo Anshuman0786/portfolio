@@ -20,32 +20,52 @@ html.cine .scene-epilogue { --xf: 110svh; --len: 380svh; }
   color: var(--ivory);
   cursor: pointer;
   text-decoration: none;
-  /* a quiet affordance at rest; the highlight grows on hover/focus, never the object */
-  box-shadow: inset 0 0 0 1px rgba(232, 221, 197, 0.0);
-  transition: box-shadow var(--quick) var(--ease-out), background var(--quick) var(--ease-out);
+  outline: none; /* the point of light and the label below are the focus indicator */
 }
 
+/* the affordance is a small point of light resting on the object itself: no frame is ever drawn
+   around a painted thing. Hover and keyboard focus warm it and bring up its label. */
 .hotspot::after {
   content: "";
   position: absolute;
-  right: 8%;
-  top: 10%;
-  width: 9px;
-  height: 9px;
+  left: var(--dot-x, 50%);
+  top: var(--dot-y, 50%);
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
   border-radius: 50%;
-  background: rgba(232, 221, 197, 0.55);
-  box-shadow: 0 0 0 0 rgba(232, 221, 197, 0.4);
-  animation: token-breathe 10s ease-in-out infinite;
+  background: rgba(244, 226, 190, 0.85);
+  box-shadow: 0 0 0 0 rgba(244, 226, 190, 0.45), 0 0 14px 4px rgba(240, 181, 106, 0.35);
+  animation: token-breathe 5s ease-in-out infinite;
+  transition: transform var(--quick) var(--ease-out), background var(--quick) var(--ease-out);
 }
 
-.hotspot:hover,
-.hotspot:focus-visible {
-  background: rgba(240, 181, 106, 0.08);
-  box-shadow: inset 0 0 0 2px rgba(240, 181, 106, 0.75), 0 0 24px rgba(240, 181, 106, 0.18);
+.hotspot::before {
+  /* a soft pool of lamplight on the object, only while it is pointed at */
+  content: "";
+  position: absolute;
+  inset: -6%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at var(--dot-x, 50%) var(--dot-y, 50%), rgba(255, 206, 140, 0.22), rgba(255, 206, 140, 0) 68%);
+  opacity: 0;
+  transition: opacity 260ms var(--ease-out);
+  pointer-events: none;
 }
 
-.hotspot[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 2px rgba(199, 142, 72, 0.85);
+.hotspot:hover::before,
+.hotspot:focus-visible::before {
+  opacity: 1;
+}
+
+.hotspot:hover::after,
+.hotspot:focus-visible::after {
+  background: #f6c98a;
+  transform: scale(1.35);
+}
+
+.hotspot:focus-visible::after {
+  box-shadow: 0 0 0 3px rgba(22, 21, 16, 0.9), 0 0 0 5px #f0b56a, 0 0 16px 6px rgba(240, 181, 106, 0.45);
+  animation: none;
 }
 
 .hotspot[aria-pressed="true"]::after {
@@ -57,12 +77,12 @@ html.cine .scene-epilogue { --xf: 110svh; --len: 380svh; }
   left: 50%;
   bottom: calc(100% + 6px);
   translate: -50% 0;
-  padding: 0.25rem 0.55rem;
+  padding: 0.1rem 0.2rem;
   white-space: nowrap;
-  background: rgba(22, 21, 16, 0.92);
-  border: 1px solid rgba(232, 221, 197, 0.35);
-  font: 500 13px/1.3 var(--font-body);
+  font: italic 500 17px/1.2 var(--font-display);
+  letter-spacing: 0.02em;
   color: var(--ivory);
+  text-shadow: 0 1px 2px #000, 0 0 12px rgba(0, 0, 0, 0.9), 0 0 22px rgba(0, 0, 0, 0.8);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--quick) var(--ease-out);
@@ -75,7 +95,7 @@ html.cine .scene-epilogue { --xf: 110svh; --len: 380svh; }
 
 /* inside the transformed world, labels are counter-scaled to stay a readable size */
 html.cine .world .hotspot-label {
-  font-size: 14px;
+  font-size: 18px;
 }
 
 /* ═══ 01 · The Wanderer ════════════════════════════════════════════════════ */
@@ -88,6 +108,15 @@ html.cine .world .hotspot-label {
 .sun-glow {
   background: radial-gradient(circle, rgba(255, 214, 150, 0.5), rgba(255, 190, 110, 0.12) 45%, rgba(255, 190, 110, 0) 70%);
   animation: lamp 14s ease-in-out infinite alternate;
+}
+
+/* the sun swells as the camera rises to it, and the lamp it becomes is still swollen on arrival */
+html.cine .sun-glow {
+  scale: calc(1 + var(--exit, 0) * 7);
+}
+
+html.cine .lamp-glow {
+  scale: calc(1 + (1 - var(--in, 1)) * 2.2);
 }
 
 .shimmer {
@@ -289,7 +318,7 @@ html.cine .hero-copy {
   width: min(60rem, 62vw);
   /* the text clears the landmark as the camera walks toward it (local, never the whole frame) */
   transform: translateY(calc(var(--lift, 0) * -3vh - var(--exit, 0) * 12vh));
-  opacity: calc(1 - var(--exit, 0) * 2.4);
+  opacity: var(--leave);
 }
 
 html.cine .film-title {
@@ -328,9 +357,27 @@ html.cine .scroll-hint::after {
 /* the wanderer is planted in the foreground: as the camera moves toward the observatory he
    slides out of frame faster than the distant land (parallax), never morphing or walking */
 html.cine .wanderer-figure {
-  transform: translate(calc(var(--establish, 0) * 0.6vw + var(--exit, 0) * 16vw), calc(var(--exit, 0) * 9svh))
-    scale(calc(1 + var(--establish, 0) * 0.02 + var(--exit, 0) * 0.22));
+  /* the camera rises to the sun: the figure, nearest the lens, drops out of the bottom of frame */
+  transform: translate(calc(var(--establish, 0) * 0.6vw - var(--exit, 0) * 14vw), calc(var(--exit, 0) * 150svh))
+    scale(calc(1 + var(--establish, 0) * 0.02 + var(--exit, 0) * 0.9));
   opacity: calc(1 - var(--portrait, 0) * 0.9);
+}
+
+/* dusk gathers around the sun as the camera rises to it; the disc itself stays alight */
+.dusk {
+  display: none;
+}
+
+html.cine .dusk {
+  display: block;
+  pointer-events: none;
+  background: radial-gradient(circle at 84.6% 29.8%, rgba(24, 16, 14, 0) 3%, rgba(24, 16, 14, 0.5) 16%, rgba(14, 12, 16, 0.9) 60%);
+  opacity: clamp(0, (var(--exit, 0) - 0.04) * 2.1, 1);
+}
+
+html.cine .scene-wanderer .dust-near {
+  z-index: 8;
+  opacity: var(--leave);
 }
 
 html.cine .portrait-insert {
@@ -357,19 +404,6 @@ html.cine .portrait-insert {
 
 html.cine .scene-wanderer .dust {
   z-index: 4;
-}
-
-/* the stone pier: the desert's own painted rock, carried across the lens with a dark doorway */
-html.cine .occ-stone {
-  background:
-    radial-gradient(ellipse 60% 80% at 50% 50%, rgba(20, 13, 8, 0) 40%, rgba(20, 13, 8, 0.55)),
-    linear-gradient(rgba(58, 40, 26, 0.28), rgba(30, 20, 12, 0.45)),
-    url("/the-unfinished/art/desert.webp");
-  /* scaled so the painting's lower rock band alone covers the frame (no edge ever shows) */
-  background-size: 100% 100%, 100% 100%, calc(var(--ss, 1) * max(480vw, 860svh)) auto;
-  background-position: 0 0, 0 0, calc(var(--sx, 0px) - var(--ss, 1) * max(270vw, 484svh)) calc(var(--sy, 0px) - var(--ss, 1) * max(194vw, 348svh));
-  background-repeat: repeat;
-  filter: saturate(0.85);
 }
 
 /* ═══ 02 · Origins ═════════════════════════════════════════════════════════ */
@@ -401,7 +435,12 @@ html:not(.cine) .journal-open {
 
 html.cine .origins-copy {
   width: min(30rem, 36vw);
-  opacity: calc(1 - var(--copy, 0) * 0.55);
+  opacity: calc((1 - var(--copy, 0) * 0.55) * var(--show));
+}
+
+/* the ink lifts off the page as the camera pushes into the paper */
+html.cine .journal .surface {
+  opacity: var(--leave);
 }
 
 html.cine .origins-copy .origins-bio {
@@ -411,29 +450,6 @@ html.cine .origins-copy .origins-bio {
 html.cine .journal {
   position: absolute;
   inset: 0;
-}
-
-/* the leaf that turns past the lens on the way to the workshop */
-html.cine .occ-leaf {
-  inset: 0 auto 0 0;
-  height: 100%;
-  background:
-    radial-gradient(ellipse at 70% 40%, rgba(255, 248, 228, 0.5), transparent 65%),
-    repeating-linear-gradient(0deg, rgba(120, 90, 50, 0.07) 0 1px, transparent 1px 4px),
-    linear-gradient(90deg, #cdb88f, #e6d6b2 18%, #e9dab7 70%, #c9b287);
-  box-shadow: -40px 0 80px rgba(20, 14, 8, 0.55), 40px 0 80px rgba(20, 14, 8, 0.45);
-  clip-path: polygon(0 0, 100% 1%, 99.4% 9%, 100% 18%, 99.2% 30%, 100% 44%, 99.5% 58%, 100% 71%, 99.3% 86%, 100% 100%, 0 100%, 0.6% 80%, 0 62%, 0.5% 40%, 0 20%);
-}
-
-.leaf-fold {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 22%;
-  background: linear-gradient(90deg, rgba(60, 40, 20, 0.45), transparent);
-}
-
-html.cine .shade-door {
-  background: radial-gradient(ellipse 55% 60% at 50% 55%, rgba(12, 9, 6, 0.75), rgba(12, 9, 6, 0.97));
 }
 
 /* ═══ 03 · The Workshop ════════════════════════════════════════════════════ */
@@ -551,18 +567,34 @@ html.cine .workshop-copy h2 {
   font-size: clamp(2rem, 3.6vw, 3.6rem);
 }
 
-html.cine .occ-jamb {
-  inset: 0 auto 0 0;
-  background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.35), transparent 30%, transparent 70%, rgba(0, 0, 0, 0.45)),
-    repeating-linear-gradient(0deg, rgba(110, 112, 90, 0.08) 0 3px, transparent 3px 11px),
-    linear-gradient(180deg, #3b3d31, #25271f 60%, #1b1c16);
-}
-
 /* ═══ 04 · The Archives ════════════════════════════════════════════════════ */
 .hall-lamp {
   background: radial-gradient(ellipse, rgba(255, 210, 140, 0.22), rgba(255, 210, 140, 0) 70%);
   animation: lamp 13s ease-in-out infinite alternate;
+}
+
+.floor-pool {
+  background: radial-gradient(ellipse, rgba(255, 214, 150, 0.1), rgba(255, 214, 150, 0) 70%);
+  animation: sway 9s ease-in-out infinite alternate;
+}
+
+@keyframes sway {
+  from {
+    transform: translateX(-10px);
+  }
+  to {
+    transform: translateX(10px);
+  }
+}
+
+.door-glow {
+  display: none;
+}
+
+html.cine .door-glow {
+  display: block;
+  background: radial-gradient(ellipse 50% 50%, rgba(255, 206, 140, 0.85), rgba(255, 196, 120, 0.3) 38%, rgba(255, 196, 120, 0) 70%);
+  opacity: clamp(0, (var(--exit, 0) - 0.03) * 3.2, 1);
 }
 
 .wall-drawer {
@@ -680,7 +712,7 @@ html.cine .drawer-tray {
   border-top: 3px solid #727359;
   border-radius: 6px 6px 0 0;
   box-shadow: 0 -24px 50px rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.06);
-  transform: translateY(calc((1 - var(--drawer, 0)) * 110%));
+  transform: translateY(calc((1 - var(--drawer, 0)) * 110% + var(--exit, 0) * 260%));
 }
 
 .tray-handle {
@@ -703,7 +735,7 @@ html.cine .archive-index {
   top: calc(var(--nav-h) + clamp(1rem, 5svh, 3.5rem));
   width: min(30rem, 38vw);
   padding: 0;
-  opacity: var(--index, 0);
+  opacity: calc(var(--index, 0) * var(--leave));
   transform: translateY(calc((1 - var(--index, 0)) * 12px));
 }
 
@@ -750,7 +782,8 @@ html.cine .track-window {
   padding: 0;
   overflow: hidden;
   overflow: clip; /* never scrolled by anchor jumps or focus */
-  transform: translateY(calc((1 - var(--rail, 0)) * 40svh));
+  /* the camera walks on down the aisle: the pulled-out drawer and its folders pass below the lens */
+  transform: translateY(calc((1 - var(--rail, 0)) * 40svh + var(--exit, 0) * 190svh));
   clip-path: inset(-50svh 0 0 0);
 }
 
@@ -790,7 +823,7 @@ html.cine .track-controls {
   display: flex;
   align-items: center;
   gap: 1rem;
-  opacity: var(--rail, 0);
+  opacity: calc(var(--rail, 0) * var(--leave));
 }
 
 html.cine .track-controls .btn {
@@ -816,55 +849,6 @@ html.cine .track-controls .btn {
   background: var(--amber);
   transform-origin: left;
   transition: transform var(--quick) var(--ease-out);
-}
-
-/* the folder paper that fills the frame on the way to the evidence wall */
-html.cine .occ-sheet,
-html.cine .occ-pin {
-  inset: 0 auto auto 0;
-  /* manila folder stock: grain, darker worn edges, a heavy contact shadow (never a flat flash) */
-  background:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/><feColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .12 0 0 0 .22 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
-    radial-gradient(ellipse 80% 70% at 45% 40%, rgba(255, 244, 214, 0.28), transparent 75%),
-    linear-gradient(90deg, rgba(90, 62, 30, 0.28), transparent 6%, transparent 94%, rgba(90, 62, 30, 0.3)),
-    linear-gradient(180deg, rgba(90, 62, 30, 0.22), transparent 7%, transparent 92%, rgba(90, 62, 30, 0.3)),
-    repeating-linear-gradient(0deg, rgba(110, 80, 40, 0.07) 0 1px, transparent 1px 5px),
-    linear-gradient(160deg, #d6bf8f, #c9ae7b 60%, #bc9f6b);
-  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(70, 48, 22, 0.4);
-  transform-origin: 0 0;
-}
-
-html.cine .occ-sheet::before {
-  /* the folder tab, with its case label */
-  content: "CASE FILE";
-  position: absolute;
-  right: 8%;
-  top: -26px;
-  height: 26px;
-  padding: 5px 22px 0;
-  background: #cdb383;
-  border-radius: 8px 8px 0 0;
-  font: 600 11px var(--font-mono);
-  letter-spacing: 0.2em;
-  color: #6d2f27;
-  box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.25);
-}
-
-html.cine .occ-pin {
-  background-color: #efe5cf;
-}
-
-html.cine .occ-thread {
-  inset: auto;
-  left: var(--x0, 0);
-  top: var(--y0, 0);
-  width: calc((100vw - var(--x0, 0px) + 40px) * var(--draw, 0));
-  height: 3px;
-  z-index: 41;
-  background: repeating-linear-gradient(90deg, #a0473c 0 5px, #7a3129 5px 9px);
-  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.45);
-  transform: rotate(-4deg);
-  transform-origin: 0 50%;
 }
 
 /* ═══ 05 · Evolution ═══════════════════════════════════════════════════════ */
@@ -1028,7 +1012,52 @@ html.cine .occ-thread {
 }
 
 html.cine .scene-evolution .stage {
-  background: #26281f;
+  background: #1f2119;
+}
+
+/* the wall is larger than the frame, so it still fills it while the camera is stepping up to it */
+html.cine .wall-texture {
+  inset: -30%;
+}
+
+/* the photograph at the end of the wall: the next chapter is the room in the picture */
+.booth-photo {
+  position: relative;
+  display: block;
+  max-width: 26rem;
+  padding: 10px 10px 0;
+  background: #f1e8d2;
+  color: var(--on-paper);
+  text-decoration: none;
+  box-shadow: 3px 8px 22px rgba(0, 0, 0, 0.5);
+}
+
+.booth-print {
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #1a140e;
+}
+
+.booth-print img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 36% 50%;
+}
+
+.booth-caption {
+  display: block;
+  padding: 0.45rem 0.2rem 0.6rem;
+  font: italic 500 1.3rem/1.1 var(--font-display);
+  color: #6d2f27;
+}
+
+html.cine .pin-col.pin-photo {
+  width: clamp(17rem, 25vw, 23rem);
+  padding-top: 1.2rem;
+  transform: none;
+  margin-right: 6vw;
 }
 
 html.cine .evolution-head {
@@ -1124,47 +1153,6 @@ html.cine .pin-col.is-inspected {
 html.cine .pin-col.is-inspected .note {
   transform: scale(1.18) translateY(6%);
   box-shadow: 4px 18px 40px rgba(0, 0, 0, 0.6);
-}
-
-.strip-stub {
-  display: none;
-}
-
-html.cine .strip-stub {
-  display: block;
-  position: absolute;
-  right: -2.5rem;
-  top: 1.2rem;
-  width: 5rem;
-  height: 2.1rem;
-  background:
-    repeating-linear-gradient(90deg, transparent 0 6px, #d9c7a2 6px 11px, transparent 11px 17px) 0 3px / 100% 5px no-repeat,
-    repeating-linear-gradient(90deg, transparent 0 6px, #d9c7a2 6px 11px, transparent 11px 17px) 0 calc(100% - 3px) / 100% 5px no-repeat,
-    #15130f;
-  transform: rotate(18deg);
-  box-shadow: 2px 4px 8px rgba(0, 0, 0, 0.5);
-}
-
-/* the film strip that unwinds across the lens into the booth */
-html.cine .occ-strip {
-  inset: 0 auto auto 0;
-  width: 0;
-  height: 0;
-  transform-origin: 0 0;
-}
-
-.strip-body {
-  position: absolute;
-  left: -900px;
-  top: -84px;
-  width: 1800px;
-  height: 168px;
-  background:
-    repeating-linear-gradient(90deg, transparent 0 10px, #d9c7a2 10px 20px, transparent 20px 30px) var(--shift, 0px) 8px / 100% 10px repeat-x,
-    repeating-linear-gradient(90deg, transparent 0 10px, #d9c7a2 10px 20px, transparent 20px 30px) var(--shift, 0px) calc(100% - 8px) / 100% 10px repeat-x,
-    repeating-linear-gradient(90deg, #15130f 0 10px, #2a2620 10px 170px, #15130f 170px 180px) calc(var(--shift, 0px) + 0px) 24px / 100% 120px repeat-x,
-    #15130f;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
 }
 
 /* ═══ 06 · Beyond the Code ═════════════════════════════════════════════════ */
@@ -1290,7 +1278,6 @@ html.cine .cinema-copy {
   left: 44vw;
   top: calc(var(--nav-h) + 30svh);
   width: min(24rem, 30vw);
-  opacity: calc(1 - var(--exit, 0) * 3);
 }
 
 /* ═══ 07 · Epilogue ════════════════════════════════════════════════════════ */
@@ -1451,6 +1438,35 @@ html.cine .epilogue-copy {
   width: min(38rem, 46vw);
 }
 
+/* the bow rides the water; the branch overhead moves in the evening air */
+html.cine .layer-boat img {
+  animation: bob 7s ease-in-out infinite alternate;
+  transform-origin: 50% 90%;
+}
+
+@keyframes bob {
+  from {
+    transform: translateY(-1.5px) rotate(-0.18deg);
+  }
+  to {
+    transform: translateY(2px) rotate(0.2deg);
+  }
+}
+
+html.cine .layer-tree img {
+  animation: branch 9s ease-in-out infinite alternate;
+  transform-origin: 98% 62%;
+}
+
+@keyframes branch {
+  from {
+    transform: rotate(-0.22deg);
+  }
+  to {
+    transform: rotate(0.3deg);
+  }
+}
+
 html.cine .epilogue-copy h2 {
   opacity: calc(0.4 + var(--headline, 0) * 0.6);
 }
@@ -1609,4 +1625,135 @@ html.cine .box-inspect {
   top: 100%;
   z-index: 12;
   text-align: left;
+}
+
+/* ═══ seams: viewport-space chrome never shows through a portal ═══════════════ */
+html.cine .track-window,
+html.cine .drawer-tray {
+  opacity: var(--arrive);
+}
+
+html.cine .crt-hit .hotspot-label,
+html.cine .crt-standby {
+  opacity: calc(0.85 * var(--leave));
+}
+
+html.cine .cinema-copy {
+  opacity: var(--show);
+}
+
+/* through the far doors there is first only a lamp-lit room; what is pinned in it resolves as
+   the camera gets near enough to read it */
+html.cine .wall-window,
+html.cine .evolution-head {
+  opacity: clamp(0, (var(--in, 1) - 0.42) * 3, 1);
+}
+
+/* a hit target outside its beat, or behind a focused object, shows no point of light */
+html.cine [data-at]:not([data-live]).hotspot::after,
+html.cine [data-at]:not([data-live]).hotspot::before,
+html[data-focus] .hotspot::after,
+html[data-focus] .hotspot::before {
+  opacity: 0;
+  animation: none;
+}
+
+/* the bench note lies on the right of the desk, clear of the machine, the floppy drive and the
+   things hidden on the left of the bench */
+html.cine .workshop-copy .bench-note {
+  position: fixed;
+  right: var(--gutter);
+  bottom: 5svh;
+  width: min(20rem, 23vw);
+  margin: 0;
+  padding: 0.7rem 0.95rem 0.45rem;
+  transform: rotate(-2.2deg);
+  clip-path: polygon(0 1.5%, 4% 0, 31% 1%, 63% 0, 100% 1.2%, 99.2% 34%, 100% 71%, 99% 100%, 58% 99%, 22% 100%, 0 98.6%, 0.8% 52%);
+}
+
+html.cine .workshop-copy .bench-note .skill-groups dd {
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+html.cine .workshop-copy .bench-note .skill-groups div {
+  padding: 0.3rem 0;
+}
+
+/* ═══ depth layers ════════════════════════════════════════════════════════════
+   Each is only its own corner of the painting (a box in art pixels holding the plate at its
+   native offset), feathered where it meets the picture behind, so the compositor carries a
+   small masked layer instead of a second full plate. */
+html.cine .world-art .depth-layer {
+  inset: auto;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  overflow: hidden;
+  -webkit-mask-image: var(--mask);
+  mask-image: var(--mask);
+}
+
+html.cine .world-art .depth-layer .plate-img {
+  inset: auto;
+  left: calc(-1 * var(--x));
+  top: calc(-1 * var(--y));
+  width: 1672px;
+  height: 941px;
+  max-width: none;
+}
+
+.layer-rocks {
+  --x: 420px; --y: 520px; --w: 1252px; --h: 421px;
+  --mask: linear-gradient(to bottom right, transparent 46%, #000 54%);
+  transform-origin: 80% 100%;
+}
+
+.world-journal .layer-chair {
+  --x: 0px; --y: 690px; --w: 340px; --h: 251px;
+  --mask: radial-gradient(ellipse 96% 96% at 8% 100%, #000 78%, transparent 100%);
+  transform-origin: 0 100%;
+}
+
+.world-journal .layer-lamp {
+  --x: 1170px; --y: 0px; --w: 502px; --h: 660px;
+  --mask: radial-gradient(ellipse closest-side at 50% 50%, #000 70%, transparent 100%);
+  transform-origin: 100% 40%;
+}
+
+.layer-bench {
+  --x: 1270px; --y: 590px; --w: 402px; --h: 351px;
+  --mask: radial-gradient(ellipse 100% 100% at 100% 100%, #000 70%, transparent 100%);
+  transform-origin: 100% 100%;
+}
+
+/* the near cabinets widen from the aisle's vanishing point as the camera walks in */
+.layer-cab-left {
+  --x: 0px; --y: 0px; --w: 258px; --h: 941px;
+  --mask: linear-gradient(90deg, #000 95%, transparent 100%);
+  transform-origin: 836px 574px;
+}
+
+.layer-cab-right {
+  --x: 1405px; --y: 0px; --w: 267px; --h: 941px;
+  --mask: linear-gradient(270deg, #000 95%, transparent 100%);
+  transform-origin: -569px 574px;
+}
+
+.world-cinema .layer-chair {
+  --x: 1130px; --y: 580px; --w: 542px; --h: 361px;
+  --mask: radial-gradient(ellipse 100% 100% at 100% 100%, #000 74%, transparent 100%);
+  transform-origin: 100% 100%;
+}
+
+.layer-boat {
+  --x: 296px; --y: 620px; --w: 1080px; --h: 321px;
+  --mask: radial-gradient(ellipse 50% 100% at 50% 100%, #000 88%, transparent 100%);
+  transform-origin: 50% 100%;
+}
+
+.layer-tree {
+  --x: 1190px; --y: 0px; --w: 482px; --h: 560px;
+  --mask: radial-gradient(ellipse 100% 100% at 100% 32%, #000 55%, transparent 100%);
 }

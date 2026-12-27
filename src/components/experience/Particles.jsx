@@ -6,6 +6,8 @@ import { isReduced, motionStore } from "../../motion/preferences.js";
 // Runs on the shared frame loop only while visible; DPR ≤ 1.5; ≤ 100 desktop / 50 mobile.
 const KINDS = {
   dust: { desk: 70, mob: 34, color: "rgba(239, 209, 150, 0.32)" },
+  // a few grains close to the lens: larger, faster, softer
+  dustNear: { desk: 14, mob: 7, color: "rgba(244, 214, 160, 0.2)", size: 3.4, speed: 3.2, base: "dust" },
   rain: { desk: 90, mob: 46, color: "rgba(205, 220, 211, 0.26)" },
   motes: { desk: 46, mob: 24, color: "rgba(255, 224, 170, 0.4)" },
 };
@@ -18,6 +20,9 @@ export default function Particles({ kind = "dust", className = "" }) {
     const ctx = canvas?.getContext("2d");
     if (!ctx) return undefined;
     const cfg = KINDS[kind];
+    const kind0 = cfg.base ?? kind;
+    const size = cfg.size ?? 1;
+    const speed = cfg.speed ?? 1;
     let w = 0;
     let h = 0;
     let items = [];
@@ -50,17 +55,17 @@ export default function Particles({ kind = "dust", className = "" }) {
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = cfg.color;
       ctx.strokeStyle = cfg.color;
-      if (kind === "rain") ctx.beginPath();
+      if (kind0 === "rain") ctx.beginPath();
       for (const p of items) {
-        if (kind === "dust") {
-          p.x += p.v * dt;
+        if (kind0 === "dust") {
+          p.x += p.v * speed * dt;
           p.y += Math.sin(now / 1800 + p.p) * 4 * dt;
           if (p.x > w + 4) p.x = -4;
           ctx.globalAlpha = 0.55 + 0.45 * Math.sin(now / 2400 + p.p);
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.s * 0.55, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, p.s * 0.55 * size, 0, Math.PI * 2);
           ctx.fill();
-        } else if (kind === "rain") {
+        } else if (kind0 === "rain") {
           p.y += p.v * 22 * dt;
           p.x -= 6 * dt;
           if (p.y > h) {
@@ -79,7 +84,7 @@ export default function Particles({ kind = "dust", className = "" }) {
           ctx.fill();
         }
       }
-      if (kind === "rain") {
+      if (kind0 === "rain") {
         ctx.lineWidth = 1;
         ctx.stroke();
       }

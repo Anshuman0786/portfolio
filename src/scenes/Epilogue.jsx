@@ -3,6 +3,7 @@ import { person, socials, site, film, credits } from "../content.js";
 import World, { at } from "../components/experience/World.jsx";
 import ContactLetter from "../components/interaction/ContactLetter.jsx";
 import { useScene } from "../motion/timeline.js";
+import { LAKE_POSE, LAKE_POSE_PORTRAIT } from "../motion/transitions.js";
 import { useStore } from "../lib/store.js";
 import { discoveryStore, resetDiscoveries, TOTAL_DISCOVERIES } from "../lib/discoveries.js";
 import { showStartPanel } from "../lib/experience.js";
@@ -14,11 +15,16 @@ const TRACKS = {
   headline: [0, 0.2],
   roll: [0.45, 1, "linear"],
 };
-// first shot must equal the projection's cover-fit around LAKE_FOCUS (836, 470) for an exact match
+// the first shot is the projection's own framing (LAKE_POSE), so the match through the screen is exact
 const SHOTS = [
-  { t: 0, x: 836, y: 470, zoom: 1 },
-  { t: 0.12, x: 836, y: 560, zoom: 1.02 }, // tilt down to the bow deck: the letter is in frame
-  { t: 1, x: 836, y: 560, zoom: 1.04 },
+  { t: 0, ...LAKE_POSE },
+  { t: 0.14, x: 836, y: 560, zoom: 1.06 }, // tilt down to the bow deck: the letter is in frame
+  { t: 1, x: 836, y: 566, zoom: 1.1 },
+];
+const SHOTS_PORTRAIT = [
+  { t: 0, ...LAKE_POSE_PORTRAIT },
+  { t: 0.16, x: 930, y: 560, zoom: 1.06 },
+  { t: 1, x: 900, y: 566, zoom: 1.1 },
 ];
 const linkedin = socials.find((s) => s.label === "LinkedIn");
 const github = socials.find((s) => s.label === "GitHub");
@@ -28,7 +34,7 @@ export default function Epilogue() {
   const ref = useRef(null);
   const [writing, setWriting] = useState(false);
   const found = useStore(discoveryStore);
-  useScene(ref, "epilogue", TRACKS, { shots: SHOTS, land: 0.3 });
+  useScene(ref, "epilogue", TRACKS, { shots: SHOTS, shotsPortrait: SHOTS_PORTRAIT, land: 0.3 });
   const letterBtn = useRef(null);
   const allFound = found.length === TOTAL_DISCOVERIES;
 
@@ -43,6 +49,10 @@ export default function Epilogue() {
       <div className="stage">
         <World
           plate="lake"
+          layers={[
+            { name: "boat", depth: 0.06 },
+            { name: "tree", depth: 0.03 },
+          ]}
           art={
             <>
               <span className="light sun-low" style={at(1016, 373, 140, 140)} aria-hidden="true" />

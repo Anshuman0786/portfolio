@@ -1,4 +1,4 @@
-// Phase 3: journal sketching, terminal, dossiers, arcade, contact letter, discoveries.
+// Phase 3: the notebook (pages and Talk to me), terminal, dossiers, arcade, contact letter, discoveries.
 import { test, expect } from "@playwright/test";
 import { EMAIL, skipIntro, watchErrors, sceneAt, openComputer, openTerminal } from "./helpers.js";
 
@@ -12,7 +12,7 @@ async function scrollUntilLive(page, selector, { max = 120, step = 120 } = {}) {
         let last = -1;
         let calm = 0;
         const tick = () => {
-          calm = scrollY === last ? calm + 1 : 0;
+          calm = scrollY === last && Math.abs((window.__unfinishedPlayhead?.() ?? scrollY) - scrollY) < 0.5 ? calm + 1 : 0;
           last = scrollY;
           if (calm >= 3) resolve();
           else requestAnimationFrame(tick);
@@ -29,96 +29,64 @@ async function scrollUntilLive(page, selector, { max = 120, step = 120 } = {}) {
   expect(await live(), `${selector} became interactive`).toBe(true);
 }
 
-const inkPixels = (page) =>
-  page.locator(".sketch-canvas").evaluate((c) => {
-    const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
-    let n = 0;
-    for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++;
-    return n;
-  });
-
-async function stroke(page, from, to) {
-  const box = await page.locator(".sketch-canvas").boundingBox();
-  const at = ([x, y]) => [box.x + box.width * x, box.y + box.height * y];
-  await page.mouse.move(...at(from));
-  await page.mouse.down();
-  for (let i = 1; i <= 12; i++) await page.mouse.move(...at([from[0] + ((to[0] - from[0]) * i) / 12, from[1] + ((to[1] - from[1]) * i) / 12]));
-  await page.mouse.up();
-}
-
 test.beforeEach(async ({ page }) => skipIntro(page));
 
 test.describe("journal", () => {
-  test("ink, erase, undo/redo, clear with confirm; stored only locally", async ({ page }) => {
+  test("Talk to me: written questions, typed questions and the email fallback; nothing leaves the browser", async ({ page }) => {
     const errors = watchErrors(page);
-    const posts = [];
-    page.on("request", (r) => r.method() !== "GET" && posts.push(r.url()));
+    const sent = [];
+    page.on("request", (r) => r.method() !== "GET" && sent.push(r.url()));
     await page.goto("/#origins");
-    await scrollUntilLive(page, ".sketch-canvas");
-    // the painted pencil/eraser on the desk are the tool handles; page controls sit on the desk
-    const tools = page.getByRole("toolbar", { name: "Journal controls" });
-    const eraser = page.getByRole("button", { name: "Eraser", exact: true });
+    await scrollUntilLive(page, ".talk-form");
+    const log = page.getByRole("log", { name: "Conversation" });
+    await expect(log).toContainText("Ask what you would ask across a table.");
 
-    expect(await inkPixels(page)).toBe(0);
-    await stroke(page, [0.15, 0.3], [0.85, 0.7]);
-    const inked = await inkPixels(page);
-    expect(inked).toBeGreaterThan(200);
+    // a written question: the camera leans in to the page and the notebook answers from the résumé
+    const y0 = await page.evaluate(() => scrollY);
+    await page.getByRole("button", { name: "What are you looking for?" }).click();
+    await expect(log).toContainText("remote full-stack or software internship");
+    await expect(page.locator(".focus-hud")).toContainText("Back to the desk");
+    expect(await page.evaluate(() => scrollY)).toBe(y0); // a camera move, never a page scroll
 
-    await eraser.click();
-    await expect(eraser).toHaveAttribute("aria-pressed", "true");
-    await stroke(page, [0.5, 0.1], [0.5, 0.9]);
-    const erased = await inkPixels(page);
-    expect(erased).toBeLessThan(inked);
+    // typed, matched by keyword
+    const input = page.getByLabel("Ask in your own words");
+    await input.fill("do you know docker and redis?");
+    await input.press("Enter");
+    await expect(log).toContainText("Backend: Node.js");
+    await expect(input).toHaveValue("");
 
-    // replaying strokes antialiases a few pixels differently from live drawing
-    const near = (a, b) => Math.abs(a - b) <= Math.max(8, b * 0.02);
-    await tools.getByRole("button", { name: "Undo" }).click();
-    await expect.poll(async () => near(await inkPixels(page), inked)).toBe(true);
-    await tools.getByRole("button", { name: "Redo" }).click();
-    await expect.poll(async () => near(await inkPixels(page), erased)).toBe(true);
+    // typed, unknown: the notebook says so and offers the question as an email (no fake answer)
+    await input.fill("<b>favourite food</b>");
+    await input.press("Enter");
+    await expect(log).toContainText("isn't written in this notebook yet");
+    await expect(log.locator("b")).toHaveCount(0); // typed text is rendered as text
+    const mail = log.getByRole("link", { name: "Send this question by email" });
+    await expect(mail).toHaveAttribute("href", new RegExp(`^mailto:${EMAIL}\\?subject=.*&body=.*favourite`));
 
-    // persisted in localStorage, survives reload
-    expect(await page.evaluate(() => localStorage.getItem("unfinished:v1:journal"))).toContain("pencil");
-    await page.reload();
-    await scrollUntilLive(page, ".sketch-canvas");
-    await expect.poll(() => inkPixels(page)).toBeGreaterThan(100);
+    // the drawing tools are gone for good
+    await expect(page.locator(".sketch-canvas, .tool-handle, [aria-label='Journal controls']")).toHaveCount(0);
 
-    // clear asks first; cancel keeps, confirm wipes
-    await tools.getByRole("button", { name: "Clear" }).click();
-    const confirm = page.getByRole("group", { name: "Confirm clearing this page" });
-    await expect(confirm.getByRole("button", { name: "Clear page" })).toBeFocused();
-    await confirm.getByRole("button", { name: "Keep" }).or(confirm.getByRole("button", { name: "Cancel" })).click();
-    expect(await inkPixels(page)).toBeGreaterThan(100);
-    await tools.getByRole("button", { name: "Clear" }).click();
-    await confirm.getByRole("button", { name: "Clear page" }).click();
-    await expect.poll(() => inkPixels(page)).toBe(0);
-
-    expect(posts).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".focus-hud")).toHaveCount(0);
+    expect(sent).toEqual([]);
     expect(errors).toEqual([]);
   });
 
-  test("touch drawing works and doesn't scroll the page", async ({ browser }) => {
-    const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true });
-    const page = await ctx.newPage();
-    await skipIntro(page);
+  test("pages turn; the conversation stays on the facing page", async ({ page }) => {
     await page.goto("/#origins");
-    await scrollUntilLive(page, ".sketch-canvas");
-    expect(await page.locator(".sketch-canvas").evaluate((c) => getComputedStyle(c).touchAction)).toBe("none");
-    await ctx.close();
-  });
-
-  test("pages turn and the note field keeps text per page", async ({ page }) => {
-    await page.goto("/#origins");
-    await scrollUntilLive(page, ".sketch-canvas");
-    await page.getByPlaceholder("Leave a thought…").fill("first page note");
+    await scrollUntilLive(page, ".talk-form");
+    await page.getByRole("button", { name: "Who are you?" }).click();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".focus-hud")).toHaveCount(0);
+    await expect(page.locator(".journal-entry.is-current h3")).toHaveText("Education");
     await page.getByRole("button", { name: /Next page/ }).click();
     await expect(page.locator(".page-count")).toHaveText(/Page 2 of 3/);
-    await expect(page.getByPlaceholder("Leave a thought…")).toHaveValue("");
+    await expect(page.locator(".journal-entry.is-current h3")).toHaveText("How I learn");
     await page.getByRole("button", { name: /Previous page/ }).click();
-    await expect(page.getByPlaceholder("Leave a thought…")).toHaveValue("first page note");
-    await page.reload();
-    await scrollUntilLive(page, ".sketch-canvas");
-    await expect(page.getByPlaceholder("Leave a thought…")).toHaveValue("first page note");
+    await expect(page.locator(".page-count")).toHaveText(/Page 1 of 3/);
+    await page.getByRole("button", { name: "What's next", exact: true }).click();
+    await expect(page.locator(".page-count")).toHaveText(/Page 3 of 3/);
+    await expect(page.getByRole("log", { name: "Conversation" })).toContainText("third-year Computer Science student");
   });
 });
 
@@ -285,7 +253,7 @@ test.describe("arcade", () => {
     await page.evaluate(() => localStorage.setItem("unfinished.arcade.v1.reel-breaker", "1234"));
     await page.locator(".os-icon", { hasText: "Arcade" }).click();
     await expect(page.locator(".arcade-pick", { hasText: "Reel Breaker" })).toContainText("1234");
-    for (const title of ["Snake", "Twin Signal", "Reel Breaker", "Night Patrol"]) {
+    for (const title of ["Snake", "Twin Signal", "Reel Breaker", "Retro Grand Prix"]) {
       await page.locator(".arcade-pick", { hasText: title }).click();
       const status = page.locator(".os .arcade-status");
       await expect(status).toContainText("Press Start");

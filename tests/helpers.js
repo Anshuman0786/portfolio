@@ -50,7 +50,9 @@ export const scrollCalm = (page) =>
         let last = -1;
         let calm = 0;
         const tick = () => {
-          calm = scrollY === last ? calm + 1 : 0;
+          // the film's playhead eases after the scroll position: calm means both have stopped
+          const play = window.__unfinishedPlayhead?.() ?? scrollY;
+          calm = scrollY === last && Math.abs(play - scrollY) < 0.5 ? calm + 1 : 0;
           last = scrollY;
           if (calm >= 4) resolve();
           else requestAnimationFrame(tick);

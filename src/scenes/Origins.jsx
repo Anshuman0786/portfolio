@@ -6,7 +6,7 @@ import Journal from "../components/interaction/Journal.jsx";
 import { useScene } from "../motion/timeline.js";
 
 // Chapter 02: inside the observatory: a rainy desk at night. Arrival settles the camera over the
-// real notebook until the pages fill most of the frame; the exit turns a leaf past the lens.
+// real notebook until the pages fill most of the frame; the exit pushes into the paper itself.
 const TRACKS = {
   copy: [0.12, 0.3],
 };
@@ -16,14 +16,28 @@ const SHOTS = [
   { t: 1, x: 850, y: 650, zoom: 1.22 },
 ];
 
+// upright: down from the lamp and the rain to the left page, read it, then across the spine to
+// the right page ("Talk to me")
+const SHOTS_PORTRAIT = [
+  { t: 0, x: 1120, y: 300, zoom: 1.0 },
+  { t: 0.26, x: 646, y: 640, zoom: 1.08 },
+  { t: 0.52, x: 646, y: 640, zoom: 1.08 },
+  { t: 0.7, x: 1056, y: 640, zoom: 1.08 },
+  { t: 1, x: 1056, y: 644, zoom: 1.08 },
+];
+
 export default function Origins() {
   const ref = useRef(null);
-  useScene(ref, "origins", TRACKS, { shots: SHOTS, land: 0.32 });
+  useScene(ref, "origins", TRACKS, { shots: SHOTS, shotsPortrait: SHOTS_PORTRAIT, land: 0.32 });
   return (
     <section id="origins" ref={ref} className="scene scene-origins" aria-labelledby="origins-title">
       <div className="stage">
         <World
           plate="journal"
+          layers={[
+            { name: "chair", depth: 0.07 },
+            { name: "lamp", depth: 0.03 },
+          ]}
           art={
             <>
               <span className="light lamp-glow" style={at(1180, 120, 300, 300)} aria-hidden="true" />
@@ -37,15 +51,11 @@ export default function Origins() {
         >
           <Journal />
         </World>
-        <div className="scene-copy origins-copy">
+        <div className="scene-copy origins-copy" data-focus-dim>
           <p className="meta">Chapter 02</p>
           <h2 id="origins-title">{film.origins.heading}</h2>
           <p className="lead">{film.origins.lead}</p>
           <p className="origins-bio">{about.body[0]}</p>
-        </div>
-        <div className="shade shade-door" data-occ="shade" aria-hidden="true" />
-        <div className="occ occ-leaf" data-occ="leaf" aria-hidden="true">
-          <span className="leaf-fold" />
         </div>
       </div>
     </section>

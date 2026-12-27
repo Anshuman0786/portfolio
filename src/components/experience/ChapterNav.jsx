@@ -81,6 +81,11 @@ export default function ChapterNav() {
         </nav>
       </header>
 
+      <ReelBar active={active} openDrawer={() => {
+        closeFocus({ instant: true });
+        setOpen(true);
+      }} />
+
       <dialog
         id="chapter-drawer"
         ref={dialog}
@@ -95,6 +100,54 @@ export default function ChapterNav() {
         <DrawerBody active={active} close={() => setOpen(false)} />
       </dialog>
     </>
+  );
+}
+
+// The portrait film's navigation: a thumb-height reel at the foot of the frame. Previous and next
+// chapter on either side, the current chapter in the middle (it opens the reel index), and a
+// thin line of film above it that fills as the story plays. It is viewport chrome, never moved
+// by the camera; the wide cut does not show it.
+function ReelBar({ active, openDrawer }) {
+  const progress = useStore(chapterStore, (s) => s.progress);
+  const list = film.chapters;
+  const i = Math.max(0, list.findIndex((c) => c.id === active));
+  const prev = list[i - 1];
+  const next = list[i + 1];
+  const done = (i + Math.min(1, Math.max(0, progress))) / list.length;
+  return (
+    <nav className="reel-bar js-only" aria-label="Chapters">
+      <span className="reel-line" aria-hidden="true">
+        <span style={{ transform: `scaleX(${done.toFixed(3)})` }} />
+        {list.map((c, n) => (
+          <i key={c.id} style={{ left: `${(n / list.length) * 100}%` }} />
+        ))}
+      </span>
+      {prev ? (
+        <a className="reel-step" href={`#${prev.id}`} aria-label={`Previous chapter: ${prev.label}`}>
+          <span aria-hidden="true">‹</span>
+        </a>
+      ) : (
+        <span className="reel-step is-off" aria-hidden="true">
+          ‹
+        </span>
+      )}
+      <button type="button" className="reel-now" onClick={openDrawer} aria-haspopup="dialog">
+        <span className="reel-no" aria-hidden="true">
+          {list[i].no}
+        </span>
+        <span className="reel-label">{list[i].label}</span>
+        <span className="sr-only">: open the chapter list</span>
+      </button>
+      {next ? (
+        <a className="reel-step" href={`#${next.id}`} aria-label={`Next chapter: ${next.label}`}>
+          <span aria-hidden="true">›</span>
+        </a>
+      ) : (
+        <span className="reel-step is-off" aria-hidden="true">
+          ›
+        </span>
+      )}
+    </nav>
   );
 }
 
@@ -194,7 +247,7 @@ function DrawerBody({ active, close }) {
             Reset discoveries
           </button>
         </div>
-        <p className="setting-note">Discoveries and journal sketches are stored only in this browser.</p>
+        <p className="setting-note">Discoveries and best scores are stored only in this browser. Nothing you type is sent anywhere.</p>
       </section>
     </div>
   );

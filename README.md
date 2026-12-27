@@ -124,7 +124,7 @@ Mix: music 0.2, SFX 0.35, −6 dB duck under SFX, at most 3 overlapping SFX, lim
 Audio is off by default and nothing audio-related loads before a click. Visible sound toggle, volume, `M` to mute.
 Reduced motion (system or the drawer toggle, remembered) removes the opening, pinning and parallax. One `h1`,
 skip link, labelled dialogs that return focus, keyboard and touch alternatives for drawing and the game.
-Journal sketches and discoveries are stored only in this browser. If the app bundle fails or hangs, the page
+Discoveries and arcade best scores are stored only in this browser; nothing typed into "Talk to me" is sent anywhere. If the app bundle fails or hangs, the page
 drops to the complete no-JS layout.
 
 ## QA (Phase 5, production build)

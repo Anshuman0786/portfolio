@@ -1,0 +1,561 @@
+/* ═══ THE PORTRAIT CUT ════════════════════════════════════════════════════════
+   A phone held upright does not get the wide film squeezed, nor the reading layout: it gets its
+   own cut. The frame is a tall window that travels across each painting (shot lists per scene,
+   `shotsPortrait`), captions sit where a thumb is not, the chapter reel lives at the foot of the
+   frame, the computer fills the screen once the camera is inside its glass, and games get
+   thumb-sized keys. Reduced motion (system or the setting) still gives the reading layout. */
+.reel-bar {
+  display: none;
+}
+
+html.cine.portrait {
+  --reel-h: 3.5rem;
+  --gutter: 20px;
+  --foot: calc(var(--reel-h) + env(safe-area-inset-bottom, 0px));
+}
+
+/* ─── navigation: the reel at the foot of the frame ───────────────────────── */
+html.cine.portrait .reel-bar {
+  position: fixed;
+  z-index: 90;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--foot);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  display: flex;
+  align-items: stretch;
+  background: linear-gradient(180deg, rgba(14, 12, 9, 0), rgba(14, 12, 9, 0.86) 34%, rgba(14, 12, 9, 0.96));
+  transition: transform 260ms var(--ease-out), opacity 260ms var(--ease-out);
+}
+
+.reel-line {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 0.55rem;
+  height: 2px;
+  background: rgba(232, 221, 197, 0.2);
+}
+
+.reel-line > span {
+  display: block;
+  height: 100%;
+  background: var(--amber);
+  transform-origin: left;
+}
+
+.reel-line i {
+  position: absolute;
+  top: -2px;
+  width: 1px;
+  height: 6px;
+  background: rgba(232, 221, 197, 0.55);
+}
+
+.reel-step {
+  flex: none;
+  width: 4rem;
+  display: grid;
+  place-items: center;
+  padding-top: 0.6rem;
+  color: var(--ivory);
+  font: 400 2rem/1 var(--font-display);
+  text-decoration: none;
+}
+
+.reel-step.is-off {
+  opacity: 0.25;
+}
+
+.reel-now {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 1.2rem 0 0;
+  border: 0;
+  background: none;
+  color: var(--ivory);
+  cursor: pointer;
+}
+
+.reel-no {
+  font: 500 0.72rem var(--font-mono);
+  letter-spacing: 0.14em;
+  color: var(--text-soft);
+}
+
+.reel-label {
+  font: 500 1.2rem/1 var(--font-display);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* inside an object (the computer, the cabinet, the notebook) the reel steps away */
+html.cine.portrait[data-focus] .reel-bar {
+  transform: translateY(100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+html.cine.portrait .chapters-btn {
+  display: none;
+}
+
+html.cine.portrait .site-footer {
+  padding-bottom: calc(var(--foot) + 1rem);
+}
+
+/* ─── captions ────────────────────────────────────────────────────────────── */
+html.cine.portrait .scene-copy,
+html.cine.portrait .archives-head,
+html.cine.portrait .evolution-head,
+html.cine.portrait .epilogue-copy {
+  left: 20px;
+  right: 20px;
+  width: auto;
+  top: calc(var(--nav-h) + 0.9rem);
+}
+
+html.cine.portrait .scene-copy h2,
+html.cine.portrait .archives-head h2,
+html.cine.portrait .evolution-head h2,
+html.cine.portrait .epilogue-copy h2 {
+  font-size: clamp(2.2rem, 11vw, 3.2rem);
+}
+
+html.cine.portrait .lead {
+  font-size: 1.15rem;
+}
+
+html.cine.portrait .scene-copy::before,
+html.cine.portrait .archives-head::before,
+html.cine.portrait .epilogue-copy::before,
+html.cine.portrait .hero-copy::before {
+  inset: -2rem -20px -2.5rem -20px;
+  background: linear-gradient(180deg, rgba(14, 12, 9, 0.72), rgba(14, 12, 9, 0.5) 60%, rgba(14, 12, 9, 0));
+}
+
+/* ─── 01 · the wanderer ───────────────────────────────────────────────────── */
+html.cine.portrait .scene-wanderer {
+  --fh: 43svh;
+  --fr: -7vw;
+  --fb: calc(var(--foot) - 0.5rem);
+}
+
+html.cine.portrait .hero-copy {
+  left: 20px;
+  right: 20px;
+  width: auto;
+  top: calc(var(--nav-h) + 1rem);
+}
+
+html.cine.portrait .film-title {
+  font-size: clamp(2.4rem, 13.2vw, 4.6rem);
+  letter-spacing: 0.04em;
+}
+
+html.cine.portrait .hero-intro {
+  max-width: 58vw;
+  font-size: 0.95rem;
+}
+
+html.cine.portrait .hero-actions {
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 54vw;
+}
+
+html.cine.portrait .scroll-hint {
+  display: none;
+}
+
+html.cine.portrait .portrait-insert {
+  display: none;
+}
+
+html.cine.portrait .wanderer-figure {
+  opacity: 1;
+}
+
+html.cine.portrait .scarf-secret {
+  opacity: 1;
+}
+
+/* ─── 02 · origins ────────────────────────────────────────────────────────── */
+html.cine.portrait .origins-copy {
+  width: auto;
+  opacity: calc((1 - var(--copy, 0)) * var(--show));
+}
+
+html.cine.portrait .journal-tabs {
+  flex-wrap: nowrap;
+}
+
+/* ─── 03 · the workshop ───────────────────────────────────────────────────── */
+html.cine.portrait .workshop-copy {
+  width: auto;
+}
+
+html.cine.portrait .workshop-copy .lead {
+  display: block;
+  font-size: 1.1rem;
+}
+
+html.cine.portrait .workshop-copy h2 {
+  font-size: clamp(2.2rem, 11vw, 3.2rem);
+}
+
+html.cine.portrait .workshop-copy .bench-note {
+  left: 20px;
+  right: 20px;
+  width: auto;
+  bottom: calc(var(--foot) + 0.9rem);
+  opacity: calc(1 - var(--wake, 0));
+}
+
+html.cine.portrait .crt-hit .hotspot-label {
+  font-size: 22px;
+}
+
+/* the machine's screen, once the camera is inside the glass */
+.crt-sheet[hidden] {
+  display: none;
+}
+
+html.cine.portrait .crt-sheet {
+  position: absolute;
+  z-index: 30;
+  left: 10px;
+  right: 10px;
+  top: calc(var(--nav-h) + 3.4rem);
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}
+
+html.cine.portrait .crt-sheet .os {
+  padding: 14px 12px 12px;
+  background: none;
+  font-size: 14px;
+}
+
+html.cine.portrait .crt-sheet .os-icons {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 22px 10px;
+}
+
+html.cine.portrait .crt-sheet .os-icon {
+  font-size: 15px;
+  padding: 14px 4px;
+}
+
+html.cine.portrait .crt-sheet .os-glyph {
+  width: 46px;
+  height: 46px;
+}
+
+html.cine.portrait .crt-sheet .os-icon small {
+  font-size: 12px;
+}
+
+html.cine.portrait .crt-sheet .crt-btn {
+  min-height: 44px;
+  padding: 4px 14px;
+  font-size: 13px;
+}
+
+html.cine.portrait .crt-sheet .os-title {
+  height: 34px;
+  background-position: 0 10px;
+}
+
+html.cine.portrait .crt-sheet .os-close {
+  left: 10px;
+  top: 8px;
+  width: 22px;
+  height: 17px;
+}
+
+html.cine.portrait .crt-sheet .os-casefiles {
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 0.9fr) minmax(0, 1.1fr);
+}
+
+html.cine.portrait .crt-sheet .os-dir {
+  border-right: 0;
+  border-bottom: 1px solid var(--ph-dim);
+  padding: 0 0 6px;
+}
+
+html.cine.portrait .crt-sheet .os-dir button {
+  min-height: 40px;
+  font-size: 14px;
+}
+
+html.cine.portrait .crt-sheet .os-preview,
+html.cine.portrait .crt-sheet .os-readme-text {
+  font-size: 14px;
+}
+
+html.cine.portrait .crt-sheet .os-preview-links a {
+  min-height: 44px;
+}
+
+html.cine.portrait .crt-sheet .terminal {
+  font-size: 13px;
+}
+
+html.cine.portrait .crt-sheet .terminal-form input {
+  min-height: 44px;
+  font-size: 16px; /* no zoom-on-focus on iOS */
+}
+
+html.cine.portrait .crt-sheet .terminal-chips .chip {
+  min-height: 40px;
+  font-size: 13px;
+}
+
+html.cine.portrait .crt-sheet .arcade-list {
+  grid-template-columns: 1fr;
+}
+
+html.cine.portrait .crt-sheet .arcade-pick {
+  padding: 12px;
+  font-size: 13px;
+}
+
+html.cine.portrait .crt-sheet .arcade-canvas {
+  flex: 0 1 auto;
+  width: 100%;
+  height: auto;
+}
+
+html.cine.portrait .crt-sheet .arcade-status {
+  font-size: 12px;
+  min-height: 2.8em;
+}
+
+/* ─── game controls: thumb keys under the glass ───────────────────────────── */
+html.cine.portrait .arcade-pad,
+html.cine.portrait .cab-glass .arcade-pad {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 10px;
+  margin-top: auto;
+  padding: 12px 4px 2px;
+}
+
+html.cine.portrait .pad {
+  min-width: 0;
+  min-height: 64px;
+  border: 1px solid var(--ph, #e7b56a);
+  border-radius: 0;
+  background: rgba(240, 184, 98, 0.08);
+  box-shadow: 3px 3px 0 var(--ph-dim, #9b7b47);
+  font-size: 24px;
+}
+
+html.cine.portrait .pad:active {
+  background: var(--ph, #e7b56a);
+  color: #15130f;
+  translate: 3px 3px;
+  box-shadow: none;
+}
+
+/* four directions sit as a cross, like the keys they stand in for */
+html.cine.portrait .pad-up-left-down-right {
+  grid-auto-flow: row;
+  grid-template: "a up b" 58px "left down right" 58px / 1fr 1fr 1fr;
+  max-width: 300px;
+  width: 100%;
+  margin-inline: auto;
+}
+
+html.cine.portrait .pad-up-left-down-right .pad {
+  min-height: 0;
+}
+
+html.cine.portrait .pad-up {
+  grid-area: up;
+}
+
+html.cine.portrait .pad-up-left-down-right .pad-left {
+  grid-area: left;
+}
+
+html.cine.portrait .pad-up-left-down-right .pad-down {
+  grid-area: down;
+}
+
+html.cine.portrait .pad-up-left-down-right .pad-right {
+  grid-area: right;
+}
+
+/* ─── 04 · the archives ───────────────────────────────────────────────────── */
+html.cine.portrait .archives-head {
+  left: 20px;
+}
+
+html.cine.portrait .archive-index,
+html.cine.portrait .drawer-tray {
+  display: none;
+}
+
+html.cine.portrait .track-window {
+  top: calc(var(--nav-h) + 6.2rem);
+  bottom: calc(var(--foot) + 4rem);
+}
+
+html.cine.portrait .dossier-track {
+  gap: 4vw;
+  padding: 0 6vw;
+}
+
+html.cine.portrait .dossier-slot {
+  width: 88vw;
+}
+
+html.cine.portrait .dossier-card {
+  padding: 2.1rem 1.1rem 1.1rem;
+}
+
+html.cine.portrait .dossier-card h3 {
+  font-size: 1.9rem;
+}
+
+html.cine.portrait .card-summary {
+  font-size: 1.08rem;
+}
+
+html.cine.portrait .track-controls {
+  left: 14px;
+  right: 14px;
+  bottom: calc(var(--foot) + 0.5rem);
+  gap: 0.5rem;
+}
+
+html.cine.portrait .track-controls .btn {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+html.cine.portrait .track-progress {
+  display: none;
+}
+
+html.cine.portrait .track-status {
+  flex: 1;
+  text-align: center;
+  font-size: 0.74rem;
+}
+
+/* ─── 05 · evolution ──────────────────────────────────────────────────────── */
+html.cine.portrait .wall-window {
+  top: calc(var(--nav-h) + 6.6rem);
+  bottom: var(--foot);
+}
+
+html.cine.portrait .wall {
+  gap: 9vw;
+  padding-left: 9vw;
+  padding-right: 9vw;
+}
+
+html.cine.portrait .pin-col {
+  width: 76vw;
+}
+
+html.cine.portrait .pin-col.pin-photo {
+  width: 44vw;
+  margin-right: 22vw;
+}
+
+html.cine.portrait .evolution-head .lead {
+  font-size: 1.05rem;
+}
+
+/* ─── 06 · beyond the code ────────────────────────────────────────────────── */
+html.cine.portrait .cinema-copy {
+  left: 20px;
+  right: 20px;
+  width: auto;
+  top: auto;
+  bottom: calc(var(--foot) + 0.8rem);
+}
+
+html.cine.portrait .cinema-copy::before {
+  inset: -2.5rem -20px -2rem -20px;
+  background: linear-gradient(0deg, rgba(14, 12, 9, 0.8), rgba(14, 12, 9, 0.55) 65%, rgba(14, 12, 9, 0));
+}
+
+html.cine.portrait .cabinet-close {
+  top: calc(var(--nav-h) + 3.3rem);
+  width: calc(100vw - 20px);
+}
+
+html.cine.portrait .cab-bezel {
+  padding: 1.6rem 0.8rem 0.8rem;
+}
+
+html.cine.portrait .cab-glass {
+  aspect-ratio: auto;
+  height: calc(100svh - var(--nav-h) - 9rem);
+}
+
+/* ─── 07 · epilogue ───────────────────────────────────────────────────────── */
+html.cine.portrait .epilogue-copy {
+  width: auto;
+}
+
+html.cine.portrait .contact-actions .btn {
+  font-size: 0.9rem;
+}
+
+html.cine.portrait .credits {
+  left: 20px;
+  right: 20px;
+  width: auto;
+  bottom: calc(var(--foot) + 5.5rem);
+}
+
+html.cine.portrait .credits dl {
+  grid-template-columns: 1fr;
+  gap: 0.4rem;
+}
+
+html.cine.portrait .credits dd {
+  font-size: 0.98rem;
+}
+
+/* discoveries unfold as a slip at the foot of the frame, wherever their object is */
+html.cine.portrait .secret-note {
+  position: fixed;
+  left: 20px;
+  right: 20px;
+  top: auto;
+  bottom: calc(var(--foot) + 0.8rem);
+  width: auto;
+  max-width: none;
+}
+
+/* the caption has said its piece by the time the camera reaches the cabinet: it steps down */
+html.cine.portrait .cinema-copy {
+  opacity: calc(var(--show) * (1 - var(--arcade, 0)));
+  transform: translateY(calc(var(--arcade, 0) * 130%));
+}
+
+/* the credits take the frame from the contact card at the very end */
+html.cine.portrait .epilogue-copy {
+  opacity: calc(var(--show) * (1 - var(--roll, 0) * 1.6));
+}
+
+html.cine.portrait .credits {
+  bottom: auto;
+  top: calc(var(--nav-h) + 3rem);
+}

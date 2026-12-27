@@ -16,8 +16,8 @@
     <link rel="manifest" href="/site.webmanifest" />
 
     <!-- story page only: hero plate + character (the prerenderer strips these elsewhere) -->
-    <link rel="preload" as="image" href="/the-unfinished/art/desert.webp" media="(min-width: 761px)" fetchpriority="high" data-story />
-    <link rel="preload" as="image" href="/the-unfinished/art/desert-mobile.webp" media="(max-width: 760px)" fetchpriority="high" data-story />
+    <link rel="preload" as="image" href="/the-unfinished/art/desert.webp" media="(min-width: 761px), (orientation: portrait)" fetchpriority="high" data-story />
+    <link rel="preload" as="image" href="/the-unfinished/art/desert-mobile.webp" media="(max-width: 760px) and (orientation: landscape)" fetchpriority="high" data-story />
     <link rel="preload" as="image" href="/the-unfinished/art/wanderer.webp" imagesrcset="/the-unfinished/art/wanderer-480.webp 480w, /the-unfinished/art/wanderer.webp 720w" imagesizes="(max-width: 760px) 64vw, 47vh" data-story />
 
     <!-- Open Graph / social cards -->
@@ -60,7 +60,10 @@
         try { m = localStorage.getItem("unfinished:v1:motion"); seen = sessionStorage.getItem("unfinished:v1:intro"); } catch (e) {}
         var reduce = m ? m === "reduce" : matchMedia("(prefers-reduced-motion: reduce)").matches;
         if (reduce) c.add("reduced");
-        else if (matchMedia("(min-width: 761px) and (min-height: 601px) and (min-aspect-ratio: 1/1)").matches) c.add("cine");
+        else if (matchMedia("(min-width: 761px) and (min-height: 601px) and (min-aspect-ratio: 1/1), (orientation: portrait) and (min-width: 320px) and (min-height: 560px)").matches) {
+          c.add("cine");
+          if (matchMedia("(orientation: portrait)").matches) c.add("portrait");
+        }
         if (!reduce && !seen && !location.hash) {
           c.add("intro-pending");
           // never leave the cover up if the app fails to boot

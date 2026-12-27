@@ -95,10 +95,9 @@ html.js .journal-entry:not(.is-current) {
 .jtab {
   min-height: 40px;
   padding: 0.3rem 0.8rem 0.25rem;
-  border: 1px solid rgba(110, 82, 50, 0.5);
-  border-bottom-width: 3px;
-  border-bottom-color: var(--rust);
-  border-radius: 4px 4px 0 0;
+  border: 0;
+  border-bottom: 3px solid var(--rust);
+  border-radius: 3px 3px 0 0;
   background: #e2cfa8;
   color: var(--on-paper);
   font: 500 0.86rem/1 var(--font-body);
@@ -110,77 +109,170 @@ html.js .journal-entry:not(.is-current) {
   border-bottom-color: #b5564a;
 }
 
-.journal-desk {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.desk-gap {
-  flex: 1;
-}
-
-.page-count {
-  font: 500 0.8rem var(--font-mono);
-  color: var(--on-paper-soft);
-  padding: 0 0.3rem;
-}
-
-.journal-leaf,
-.tool-handle {
+.journal-leaf {
   display: none;
 }
 
-.sketch {
+/* page turning: quiet handwritten corners at the foot of the page, not a toolbar */
+.page-turns {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+}
+
+.page-turn {
+  min-height: 44px;
+  padding: 0.2rem 0.1rem;
+  border: 0;
+  background: none;
+  color: #6d2f27;
+  font: italic 500 1.05rem/1 var(--font-display);
+  cursor: pointer;
+}
+
+.page-turn:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.page-count {
+  font: 500 0.74rem var(--font-mono);
+  letter-spacing: 0.08em;
+  color: var(--on-paper-soft);
+}
+
+/* ── Talk to me: the right-hand page answers ── */
+.talk {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  min-height: 320px;
+  gap: 0.6rem;
+  min-height: 22rem;
 }
 
-.sketch-confirm {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.25rem 0.5rem;
-  background: rgba(137, 61, 51, 0.16);
-  border-left: 3px solid var(--rust);
-  color: var(--on-paper);
-  font-size: 0.9rem;
+.talk-title {
+  margin: 0;
+  font-size: clamp(1.6rem, 2.4vw, 2.2rem);
 }
 
-.sketch-canvas {
+.talk-log {
   flex: 1;
-  min-height: 200px;
-  width: 100%;
-  margin: 0 0 0.6rem;
-  border: 1px solid rgba(110, 82, 50, 0.45);
-  background: repeating-linear-gradient(0deg, transparent 0 27px, rgba(138, 107, 67, 0.2) 27px 28px);
-  touch-action: none; /* only the drawing surface claims touch gestures */
-  cursor: crosshair;
+  min-height: 6rem;
+  max-height: 18rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(110, 82, 50, 0.5) transparent;
 }
 
-.sketch-canvas.tool-eraser {
-  cursor: cell;
+.talk-prompt {
+  font: italic 400 1.2rem/1.35 var(--font-display);
+  color: var(--on-paper-soft);
 }
 
-.sketch-note {
-  display: grid;
-  gap: 0.25rem;
-  font-size: 0.86rem;
+.talk-turn {
+  margin-bottom: 0.8rem;
 }
 
-.sketch-note textarea {
-  width: 100%;
-  padding: 0.5rem 0.6rem;
-  border: 1px solid rgba(110, 82, 50, 0.45);
-  border-radius: 2px;
-  background: rgba(255, 252, 240, 0.55);
+.talk-q {
+  margin: 0 0 0.2rem;
+  font: 500 0.76rem/1.4 var(--font-mono);
+  letter-spacing: 0.06em;
+  color: #6d2f27;
+}
+
+.talk-q::before {
+  content: "— ";
+}
+
+.talk-a p {
+  margin: 0 0 0.3rem;
+  font: 400 1.12rem/1.35 var(--font-display);
+  animation: ink 520ms var(--ease-out) both;
+}
+
+.talk-a a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #6d2f27;
+}
+
+@keyframes ink {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+.talk-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.9rem;
+}
+
+.talk-chip {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-paper);
+  font: italic 500 1.05rem/1.2 var(--font-display);
+  text-decoration: underline;
+  text-decoration-color: rgba(137, 61, 51, 0.6);
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+}
+
+.talk-chip:hover {
+  color: #6d2f27;
+}
+
+.talk-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.talk-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.3rem 0.1rem;
+  border: 0;
+  border-bottom: 1.5px solid rgba(60, 44, 26, 0.55);
+  border-radius: 0;
+  background: none;
   color: var(--on-paper);
   font: 1rem/1.4 var(--font-body);
-  resize: vertical;
+}
+
+.talk-form input::placeholder {
+  color: rgba(60, 44, 26, 0.6);
+  font-style: italic;
+}
+
+.talk-send {
+  min-height: 44px;
+  padding: 0 0.4rem;
+  border: 0;
+  background: none;
+  color: #6d2f27;
+  font: 600 0.8rem var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.talk-send:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 @media (min-width: 761px) {
@@ -188,8 +280,7 @@ html.js .journal-entry:not(.is-current) {
     grid-template-columns: 1fr 1fr;
     gap: 0 0;
   }
-  html:not(.cine) .journal-tabs,
-  html:not(.cine) .journal-desk {
+  html:not(.cine) .journal-tabs {
     grid-column: 1 / -1;
   }
   html:not(.cine) .journal-left {
@@ -231,32 +322,89 @@ html.cine .journal-entry p {
   margin-bottom: 8px;
 }
 
+html.cine .page-turns {
+  position: absolute;
+  left: 26px;
+  right: 22px;
+  bottom: 8px;
+  margin: 0;
+}
+
+html.cine .page-turn {
+  min-height: 26px;
+  font-size: 13px;
+}
+
+html.cine .page-count {
+  font-size: 9px;
+}
+
 html.cine .journal-right {
-  padding: 18px 26px 14px 30px;
+  padding: 18px 24px 12px 30px;
 }
 
-html.cine .sketch {
+html.cine .talk {
+  gap: 5px;
   min-height: 0;
 }
 
-html.cine .sketch-canvas {
-  min-height: 0;
-  border: 0;
-  background: repeating-linear-gradient(0deg, transparent 0 23px, rgba(138, 107, 67, 0.16) 23px 24px);
-  margin-bottom: 6px;
+html.cine .talk-title {
+  font-size: 24px;
 }
 
-html.cine .sketch-note {
+html.cine .talk-log {
+  min-height: 0;
+  max-height: none;
+}
+
+html.cine .talk-prompt {
+  font-size: 15px;
+}
+
+html.cine .talk-turn {
+  margin-bottom: 7px;
+}
+
+html.cine .talk-q {
+  font-size: 9px;
+}
+
+html.cine .talk-a p {
+  font-size: 13.5px;
+  line-height: 1.3;
+  margin-bottom: 3px;
+}
+
+html.cine .talk-a a {
+  min-height: 22px;
   font-size: 11px;
-  gap: 2px;
 }
 
-html.cine .sketch-note textarea {
-  min-height: 0;
-  padding: 3px 6px;
-  font-size: 12px;
-  background: rgba(255, 252, 240, 0.25);
-  resize: none;
+html.cine .talk-chips {
+  gap: 0 11px;
+}
+
+html.cine .talk-chip {
+  min-height: 21px;
+  font-size: 12.5px;
+}
+
+html.cine .talk-form input {
+  min-height: 24px;
+  padding: 2px 1px;
+  font-size: 11.5px;
+  border-bottom-width: 1px;
+}
+
+html.cine .talk-send {
+  min-height: 24px;
+  font-size: 9px;
+}
+
+/* inside the transformed page the focus ring is drawn at page scale */
+html.cine .journal-page :focus-visible {
+  outline-width: 1.5px;
+  outline-offset: 1px;
 }
 
 html.cine .journal-tabs {
@@ -272,44 +420,6 @@ html.cine .jtab {
   font-size: 12px;
   background: #d9c296;
   box-shadow: 0 -2px 4px rgba(0, 0, 0, 0.25);
-}
-
-html.cine .journal-desk {
-  gap: 5px;
-  flex-wrap: nowrap;
-}
-
-html.cine .journal-desk .tool {
-  min-height: 38px;
-  min-width: 0;
-  padding: 4px 10px;
-  font-size: 13px;
-  background: #e4d3ae;
-  border-color: rgba(60, 44, 26, 0.55);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
-}
-
-html.cine .journal-desk .tool[aria-pressed="true"] {
-  background: var(--on-paper);
-}
-
-html.cine .journal-desk .page-count {
-  color: #e8ddc5;
-  text-shadow: 0 1px 3px #000;
-  white-space: nowrap;
-  font-size: 12px;
-}
-
-html.cine .journal-desk .sketch-confirm {
-  position: absolute;
-  bottom: 100%;
-  right: 0;
-  margin-bottom: 6px;
-  background: #ead9b4;
-}
-
-html.cine .tool-handle {
-  display: block;
 }
 
 html.cine .journal-leaf {
@@ -461,52 +571,131 @@ html.cine .journal-open .hotspot-label {
   opacity: 0.4;
 }
 
-/* ─── the workshop computer: desktop, terminal and arcade inside the glass ───── */
+/* ─── the workshop computer: WORKSHOP/OS inside the glass ────────────────────
+   One amber phosphor colour on black, as the tube would give: tone comes from dither patterns,
+   not from grey. Text carries a little phosphor bloom; scanlines and a slow refresh band sit on
+   top. Laid out at the glass's native size (566 × 434) and magnified by the camera. */
 .os {
+  --ph: #f0b862; /* phosphor */
+  --ph-dim: #b98a45;
+  --ph-low: rgba(240, 184, 98, 0.16);
+  --tube: #0d0e09;
   position: absolute;
   inset: 0;
-  padding: 34px 30px 26px;
+  padding: 26px 28px 22px;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(ellipse at 50% 45%, #1a1d14, #0f110b 80%);
-  color: #e7c48e;
-  font: 400 13px/1.5 var(--font-mono);
+  background: radial-gradient(ellipse at 50% 45%, #17170f, var(--tube) 82%);
+  color: var(--ph);
+  font: 400 13px/1.45 var(--font-mono);
+  text-shadow: 0 0 6px rgba(240, 184, 98, 0.45);
+  animation: tube-on 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* a tube warming up: the picture opens from a bright horizontal line */
+@keyframes tube-on {
+  0% {
+    clip-path: inset(49.6% 12% 49.6% 12%);
+    filter: brightness(3);
+  }
+  45% {
+    clip-path: inset(49.6% 0 49.6% 0);
+    filter: brightness(2.2);
+  }
+  100% {
+    clip-path: inset(0);
+    filter: brightness(1);
+  }
+}
+
+.os.is-down {
+  animation: tube-off 320ms cubic-bezier(0.6, 0, 0.9, 0.4) both;
+}
+
+.os.is-down > * {
+  visibility: hidden;
+}
+
+@keyframes tube-off {
+  0% {
+    clip-path: inset(0);
+    background: #f6dba6;
+  }
+  60% {
+    clip-path: inset(49.6% 0 49.6% 0);
+    background: #fff1cf;
+  }
+  100% {
+    clip-path: inset(49.8% 49.6% 49.8% 49.6%);
+    background: #fff1cf;
+  }
 }
 
 html:not(.cine) .os {
   position: relative;
-  min-height: 420px;
+  min-height: 460px;
   border: 14px solid #8a7b5e;
   border-radius: 18px;
   box-shadow: inset 0 0 40px rgba(231, 181, 106, 0.12);
+  animation: none;
 }
 
 .os::after {
+  /* scanlines, the glass's dark corners, and a slow refresh band rolling down the tube */
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 5;
   pointer-events: none;
-  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px);
+  background:
+    linear-gradient(180deg, transparent 0, rgba(255, 226, 170, 0.035) 50%, transparent 100%) 0 0 / 100% 90px no-repeat,
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.2) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 50% 50%, transparent 62%, rgba(0, 0, 0, 0.5) 100%);
+  animation: refresh 7s linear infinite;
+}
+
+@keyframes refresh {
+  from {
+    background-position: 0 -90px, 0 0, 0 0;
+  }
+  to {
+    background-position: 0 560px, 0 0, 0 0;
+  }
 }
 
 .os .meta {
-  color: #b59263;
+  color: var(--ph-dim);
 }
 
+.os a {
+  color: var(--ph);
+}
+
+.os :focus-visible {
+  outline: 2px solid var(--ph);
+  outline-offset: 2px;
+}
+
+/* power-on self test */
 .os-boot {
   all: unset;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  flex: 1;
+  padding: 14px 16px;
   cursor: pointer;
-  font-size: 15px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
 }
 
 .caret {
   display: inline-block;
   width: 9px;
   height: 16px;
-  background: #e7b56a;
+  margin-top: 4px;
+  background: var(--ph, #e7b56a);
   animation: caret 1s steps(2) infinite;
 }
 
@@ -516,80 +705,150 @@ html:not(.cine) .os {
   }
 }
 
-.os-bar,
-.arcade-head,
-.arcade-bar {
+/* menu bar: inverse video, like every bar on a one-colour display */
+.os-bar {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin: 0 0 12px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid rgba(231, 181, 106, 0.25);
-  font-size: 13px;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 2px 8px;
+  background: var(--ph);
+  color: var(--tube);
+  font-size: 12.5px;
+  font-weight: 500;
   letter-spacing: 0.08em;
+  text-shadow: none;
 }
 
+.os-mark {
+  width: 11px;
+  height: 11px;
+  background:
+    linear-gradient(var(--tube), var(--tube)) 0 0 / 5px 5px no-repeat,
+    linear-gradient(var(--tube), var(--tube)) 6px 6px / 5px 5px no-repeat;
+}
+
+.os-user {
+  opacity: 0.7;
+}
+
+.os-fill {
+  flex: 1;
+}
+
+.os-clock {
+  font-variant-numeric: tabular-nums;
+}
+
+/* desktop: a 50% dither, the only "grey" this display has */
 .os-desktop {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  height: 100%;
+  margin-top: 6px;
+  padding: 14px 14px 8px;
+  border: 1px solid var(--ph-dim);
+  background:
+    conic-gradient(rgba(240, 184, 98, 0.13) 25%, transparent 0 50%, rgba(240, 184, 98, 0.13) 0 75%, transparent 0) 0 0 / 4px 4px;
 }
 
 .os-icons {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
   margin: auto 0;
 }
 
 .os-icon {
   display: grid;
-  gap: 4px;
   justify-items: center;
-  padding: 18px 10px;
-  border: 1px solid rgba(231, 181, 106, 0.35);
-  background: rgba(231, 181, 106, 0.04);
-  color: #f0d29e;
-  font: 500 16px var(--font-mono);
+  gap: 5px;
+  padding: 12px 4px 9px;
+  border: 0;
+  background: none;
+  color: var(--ph);
+  font: 500 13px/1.2 var(--font-mono);
+  text-shadow: inherit;
   cursor: pointer;
-}
-
-.os-icon small {
-  font-size: 12px;
-  color: #b59263;
 }
 
 .os-glyph {
-  font-size: 30px;
-  line-height: 1;
-  color: #e7b56a;
+  padding: 4px;
+  box-sizing: content-box;
+  background: var(--tube);
+  border: 1px solid var(--ph);
 }
 
-.os-icon:hover,
+.os-icon-label {
+  padding: 1px 5px;
+  background: var(--tube);
+}
+
+.os-icon small {
+  font-size: 10.5px;
+  color: var(--ph-dim);
+  background: var(--tube);
+  padding: 0 4px;
+  text-align: center;
+}
+
+/* selection is inverse video, never a drawn rectangle around the icon */
+.os-icon:hover .os-icon-label,
+.os-icon:focus-visible .os-icon-label {
+  background: var(--ph);
+  color: var(--tube);
+  text-shadow: none;
+}
+
+.os-icon:hover .os-glyph,
+.os-icon:focus-visible .os-glyph {
+  background: var(--ph);
+  color: var(--tube);
+}
+
 .os-icon:focus-visible {
-  background: rgba(231, 181, 106, 0.16);
-  outline: 2px solid #f0b56a;
-  outline-offset: 2px;
+  outline: none;
 }
 
 .os-foot {
-  margin: 10px 0 0;
+  margin: 0;
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.os-free {
+  padding: 0 5px;
+  background: var(--tube);
+  color: var(--ph-dim);
 }
 
 .crt-btn {
-  min-height: 32px;
-  padding: 3px 10px;
-  border: 1px solid rgba(231, 181, 106, 0.55);
-  background: rgba(231, 181, 106, 0.08);
-  color: #f0d29e;
+  min-height: 30px;
+  padding: 2px 11px;
+  border: 1px solid var(--ph, #e7b56a);
+  border-radius: 0;
+  background: var(--tube, #11140e);
+  color: var(--ph, #f0d29e);
   font: 500 12px var(--font-mono);
+  text-shadow: inherit;
+  box-shadow: 2px 2px 0 var(--ph-dim, #9b7b47);
   cursor: pointer;
 }
 
-.crt-btn:hover:not(:disabled) {
-  background: rgba(231, 181, 106, 0.2);
+.crt-btn:hover:not(:disabled),
+.crt-btn:focus-visible {
+  background: var(--ph, #e7b56a);
+  color: var(--tube, #15130f);
+  text-shadow: none;
+}
+
+.crt-btn:active:not(:disabled) {
+  translate: 2px 2px;
+  box-shadow: none;
 }
 
 .crt-btn:disabled {
@@ -598,12 +857,14 @@ html:not(.cine) .os {
 }
 
 .crt-solid {
-  background: #e7b56a;
-  color: #15130f;
+  background: var(--ph, #e7b56a);
+  color: var(--tube, #15130f);
+  text-shadow: none;
 }
 
 .crt-quiet {
   border-color: transparent;
+  box-shadow: none;
   text-decoration: underline;
 }
 
@@ -611,7 +872,85 @@ html:not(.cine) .crt-btn {
   min-height: 44px;
 }
 
-/* terminal as a program on the desktop */
+/* windows: striped title bar, close box, one program at a time */
+.os-window {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+  border: 1px solid var(--ph);
+  background: var(--tube);
+  box-shadow: 3px 3px 0 var(--ph-low);
+  animation: win-open 180ms steps(4) both;
+}
+
+@keyframes win-open {
+  from {
+    transform: scale(0.55);
+    opacity: 0.4;
+  }
+}
+
+.os-title {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  flex: none;
+  border-bottom: 1px solid var(--ph);
+  background: repeating-linear-gradient(0deg, var(--ph) 0 1px, transparent 1px 3px) 0 4px / 100% 12px no-repeat;
+}
+
+.os-title-text {
+  padding: 0 9px;
+  background: var(--tube);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+
+.os-close {
+  position: absolute;
+  left: 7px;
+  top: 3px;
+  width: 15px;
+  height: 13px;
+  padding: 0;
+  border: 1px solid var(--ph);
+  background: var(--tube);
+  cursor: pointer;
+}
+
+.os-close::after {
+  /* a generous touch/click area around the little box */
+  content: "";
+  position: absolute;
+  inset: -12px -14px;
+}
+
+.os-close span {
+  position: absolute;
+  inset: 3px 2px;
+  background: var(--ph);
+  opacity: 0;
+}
+
+.os-close:hover span,
+.os-close:focus-visible span {
+  opacity: 1;
+}
+
+.os-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px 8px;
+}
+
+/* terminal as a program in a window */
 .os .terminal {
   flex: 1;
   height: auto;
@@ -620,7 +959,7 @@ html:not(.cine) .crt-btn {
   padding: 0;
   background: none;
   box-shadow: none;
-  color: #e7c48e;
+  color: var(--ph);
   font-size: 13px;
 }
 
@@ -631,33 +970,180 @@ html:not(.cine) .crt-btn {
 .os .terminal-log {
   min-height: 0;
   max-height: none;
+  margin-top: 0;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ph-dim) transparent;
 }
 
 .os .tl-cmd {
-  color: #f3dcae;
+  color: #ffe0a6;
+}
+
+.os .tl-err {
+  color: #f0a488;
 }
 
 .os .tl-sys,
 .os .terminal .meta {
-  color: #b59263;
+  color: var(--ph-dim);
+}
+
+.os .terminal-log a,
+.os .terminal-prompt {
+  color: #ffe0a6;
 }
 
 .os .terminal-form input {
-  min-height: 30px;
-  background: rgba(231, 181, 106, 0.06);
-  border-color: rgba(231, 181, 106, 0.45);
-  color: #f3dcae;
+  min-height: 28px;
+  padding: 2px 4px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--ph-dim);
+  color: #ffe0a6;
+  caret-color: var(--ph);
+  text-shadow: inherit;
+}
+
+.os .terminal-form input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--ph);
 }
 
 .os .terminal-chips .chip {
-  min-height: 28px;
-  padding: 2px 8px;
+  min-height: 24px;
+  padding: 0 7px;
+  font-size: 11px;
+  box-shadow: none;
 }
 
 html:not(.cine) .os .terminal-form input,
 html:not(.cine) .os .terminal-chips .chip {
   min-height: 44px;
+}
+
+/* C:\CASEFILES */
+.os-casefiles {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 172px 1fr;
+  gap: 12px;
+}
+
+.os-dir {
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 0 0;
+  border-right: 1px solid var(--ph-dim);
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ph-dim) transparent;
+}
+
+.os-dir button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 24px;
+  padding: 1px 5px;
+  border: 0;
+  background: none;
+  color: var(--ph);
+  font: 400 12.5px/1.6 var(--font-mono);
+  text-shadow: inherit;
+  cursor: pointer;
+}
+
+.os-dir button:hover,
+.os-dir button:focus-visible,
+.os-dir button[aria-pressed="true"] {
+  background: var(--ph);
+  color: var(--tube);
+  text-shadow: none;
+  outline: none;
+}
+
+.os-dir-ext {
+  opacity: 0.7;
+}
+
+.os-preview {
+  min-width: 0;
+  overflow: auto;
+  font-size: 12.5px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ph-dim) transparent;
+}
+
+.os-preview p {
+  margin: 0 0 6px;
+}
+
+.os-preview-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: #ffe0a6;
+}
+
+.os-preview-stack {
+  color: var(--ph-dim);
+}
+
+.os-preview-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.os-preview-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+}
+
+.os-readme-text {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  font-size: 12.5px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ph-dim) transparent;
+}
+
+.os-readme-text p {
+  margin: 0 0 8px;
+}
+
+html:not(.cine) .os-icons {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+html:not(.cine) .os-casefiles {
+  grid-template-columns: 1fr;
+}
+
+html:not(.cine) .os-dir {
+  max-height: 11rem;
+  border-right: 0;
+  border-bottom: 1px solid var(--ph-dim);
+  padding: 0 0 6px;
+}
+
+html:not(.cine) .os-dir button,
+html:not(.cine) .os-preview-links a {
+  min-height: 44px;
+}
+
+html:not(.cine) .os-close {
+  width: 26px;
+  height: 22px;
+  top: 4px;
+}
+
+html:not(.cine) .os-title {
+  height: 32px;
 }
 
 /* ─── arcade (shared by the CRT and the cabinet) ─────────────────────────── */
@@ -1387,4 +1873,45 @@ html:not(.cine) .scarf-secret {
   bottom: auto;
   top: calc(56svh - var(--fh) * 0.79 - 22px);
   z-index: 11;
+}
+
+.arcade-head,
+.arcade-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(231, 181, 106, 0.3);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+.crt-hit {
+  --dot-y: 64%;
+}
+
+/* a game takes the whole tube: the menu bar steps aside while the arcade window is open */
+.os.is-arcade .os-bar {
+  display: none;
+}
+
+.os.is-arcade .os-window {
+  margin-top: 0;
+}
+
+.os .arcade-status {
+  min-height: 1.4em;
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+
+.os .arcade-bar {
+  margin-bottom: 4px;
+  padding-bottom: 2px;
+  font-size: 12px;
+}
+
+.os .arcade-row {
+  padding-top: 5px;
 }

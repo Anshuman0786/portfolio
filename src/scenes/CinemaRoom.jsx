@@ -21,10 +21,20 @@ const TRACKS = {
   arcade: [0.5, 0.62],
 };
 const SHOTS = [
-  { t: 0, x: 640, y: 470, zoom: 1.02 },
+  { t: 0, x: 640, y: 470, zoom: 1.05 },
   { t: 0.3, x: 560, y: 430, zoom: 1.04 },
   { t: 0.6, x: 1180, y: 430, zoom: 1.04 },
   { t: 1, x: 1236, y: 330, zoom: 1.08 },
+];
+// upright: the projector, along its beam to the cabinet, then up to the screen
+const SHOTS_PORTRAIT = [
+  { t: 0, x: 640, y: 470, zoom: 1.05 },
+  { t: 0.12, x: 380, y: 470, zoom: 1.05 },
+  { t: 0.34, x: 380, y: 470, zoom: 1.05 },
+  { t: 0.52, x: 1470, y: 500, zoom: 1.05 },
+  { t: 0.72, x: 1470, y: 500, zoom: 1.05 },
+  { t: 0.9, x: 1236, y: 330, zoom: 1.08 },
+  { t: 1, x: 1236, y: 330, zoom: 1.1 },
 ];
 // painted canisters (art px)
 const CANS = [
@@ -49,7 +59,7 @@ export default function CinemaRoom() {
   const [reel, setReel] = useState(interests[0].id);
   const [playing, setPlaying] = useState(false);
   const focus = useStore(focusStore);
-  useScene(ref, "cinema", TRACKS, { shots: SHOTS, land: 0.3 });
+  useScene(ref, "cinema", TRACKS, { shots: SHOTS, shotsPortrait: SHOTS_PORTRAIT, land: 0.3 });
   const selected = interests.find((r) => r.id === reel) ?? interests[0];
 
   const choose = (id) => {
@@ -80,6 +90,7 @@ export default function CinemaRoom() {
       <div className="stage">
         <World
           plate="cinema"
+          layers={[{ name: "chair", depth: 0.08 }]}
           art={
             <>
               <span className="light lens-glow" style={at(400, 440, 110, 110)} aria-hidden="true" />

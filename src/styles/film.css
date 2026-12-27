@@ -81,11 +81,6 @@ html:not(.cine) .surface {
   border-radius: 50%;
 }
 
-/* occluders (stone pier, page leaf, jambs, folder sheet, film strip) exist only in the film */
-.occ {
-  display: none;
-}
-
 .scene-copy,
 .archives-head,
 .evolution-head,
@@ -116,9 +111,15 @@ html:not(.cine) .surface {
 /* ─── cinematic layout ─────────────────────────────────────────────────────
    Native scroll drives everything: sections are tall, stages are sticky, and each chapter after
    the first overlaps the previous one by its transition length --xf. During the overlap the
-   incoming stage is cut to a physical portal by the reel (clip-path); it is never faded. */
+   incoming stage is shown through something the two shots share: a painted opening (clip-path),
+   a light that both contain (a soft iris) or matched material both cameras are moving through. */
 html.cine .scene {
   --xf: 85svh;
+  /* chapter copy is viewport-space: it steps out as the camera leaves (--exit runs 0→1 across the
+     next seam) and only comes in once the camera has arrived (--in runs 0→1 across this one) */
+  --arrive: clamp(0, (var(--in, 1) - 0.84) * 6.25, 1);
+  --leave: clamp(0, 1 - var(--exit, 0) * 4.5, 1);
+  --show: calc(var(--arrive) * var(--leave));
   height: var(--len, 330svh);
   padding: 0;
   background: transparent; /* only stages paint, or a section would cover the stage it overlaps */
@@ -165,13 +166,24 @@ html.cine .surface {
   position: absolute;
 }
 
-html.cine .occ {
+/* depth layers: masked copies of the plate for things near the lens; the reel moves them a few
+   pixels further than the painting (translate/scale), CSS may add its own idle motion */
+.depth-layer {
+  display: none;
+}
+
+html.cine .world-art .depth-layer {
   display: block;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* a chapter built from DOM instead of a plate (the evidence wall) moves as one layer */
+html.cine .dom-cam {
   position: absolute;
   inset: 0;
-  z-index: 40;
-  pointer-events: none;
-  visibility: hidden;
+  transform-origin: 0 0;
+  will-change: transform;
 }
 
 /* sections overlap by --xf: the transparent section box of the next chapter must never catch
@@ -199,6 +211,7 @@ html.cine .epilogue-copy {
   position: absolute;
   z-index: 10;
   padding: 0;
+  opacity: var(--show);
   left: var(--gutter);
   top: calc(var(--nav-h) + clamp(1rem, 5svh, 3.5rem));
   width: min(var(--measure), 40vw);
@@ -224,13 +237,11 @@ html.cine .hero-copy {
   text-shadow: 0 1px 14px rgba(10, 8, 6, 0.65);
 }
 
-/* the projection and doorway shade layers belong to the incoming stage, above its world */
-.shade,
+/* the projector's light belongs to the incoming lake, above its world, only inside the screen */
 .projection {
   display: none;
 }
 
-html.cine .shade,
 html.cine .projection {
   display: block;
   position: absolute;

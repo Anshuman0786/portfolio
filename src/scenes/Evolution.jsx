@@ -1,12 +1,14 @@
 import { useRef, useState } from "react";
 import { milestones, film } from "../content.js";
-import { useScene } from "../motion/timeline.js";
+import { useScene, viewport } from "../motion/timeline.js";
 import { site } from "../content.js";
+import { ART } from "../components/experience/World.jsx";
 
 // Chapter 05: the investigation wall. Real milestones are pinned documents on a dark olive board,
 // joined by the same rust thread that left the archive folder; under each, the evidence that
 // backs it. The camera tracks along the wall with scroll. Click a document to bring it closer.
-// The last pin holds a short film strip: it unwinds into the next chapter.
+// The last thing pinned is a photograph of the projection booth: the camera moves in on it until
+// the print is the frame, and the next chapter is the room in the picture.
 const TRACKS = {
   head: [0, 0.15],
 };
@@ -24,6 +26,10 @@ export default function Evolution() {
       const el = wall.current;
       if (!el) return;
       el.style.transform = "";
+      // the print has the frame's own proportions, so the booth inside it is already the next shot
+      const { vw, vh } = viewport();
+      const print = el.querySelector(".booth-print");
+      if (print) print.style.aspectRatio = `${vw} / ${vh}`;
       max.current = Math.max(0, el.scrollWidth - el.parentElement.clientWidth);
     },
     onUpdate(t) {
@@ -41,6 +47,7 @@ export default function Evolution() {
   return (
     <section id="evolution" ref={ref} className="scene scene-evolution" aria-labelledby="evolution-title" style={{ "--count": milestones.length }}>
       <div className="stage">
+        <div className="dom-cam">
         <div className="wall-texture" aria-hidden="true" />
         <span className="wall-lamp" aria-hidden="true" />
         <header className="evolution-head">
@@ -98,14 +105,21 @@ export default function Evolution() {
                     )}
                   </div>
                 )}
-                {i === milestones.length - 1 && <span className="strip-stub" aria-hidden="true" />}
               </li>
             ))}
+            <li className="pin-col pin-photo">
+              <a className="booth-photo" href="#cinema">
+                <span className="pin" aria-hidden="true" />
+                <span className="booth-print">
+                  <img src={`${ART}/cinema.webp`} width="1672" height="941" loading="lazy" decoding="async" alt="" />
+                </span>
+                <span className="booth-caption">
+                  Off the clock <span className="sr-only">: on to chapter 06, Beyond the Code</span>
+                </span>
+              </a>
+            </li>
           </ol>
         </div>
-        <div className="occ occ-pin" data-occ="sheet" aria-hidden="true" />
-        <div className="occ occ-strip" data-occ="strip" aria-hidden="true">
-          <span className="strip-body" />
         </div>
       </div>
     </section>

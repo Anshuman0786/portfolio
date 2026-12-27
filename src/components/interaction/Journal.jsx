@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { journal } from "../../content.js";
-import { isCine, isReduced } from "../../motion/preferences.js";
+import { journal, talk, person } from "../../content.js";
+import { isCine, isPortrait, isReduced } from "../../motion/preferences.js";
 import { sfx } from "../../audio/audioEngine.js";
-import { getScene, scrollToScene } from "../../motion/timeline.js";
-import { quadMatrix3d, screenToQuadLocal, lerp, smooth } from "../../motion/camera.js";
+import { scrollToScene } from "../../motion/timeline.js";
+import { quadMatrix3d, lerp, smooth } from "../../motion/camera.js";
+import { openFocus, focusStore } from "../../motion/focus.js";
+import { matchTopic, questionMail } from "../../lib/talk.js";
+import { useStore } from "../../lib/store.js";
 import { at } from "../experience/World.jsx";
-import JournalCanvas from "./JournalCanvas.jsx";
 
 // The journal is the painted notebook itself (V2 §5 ch. 02). Its two DOM pages are mapped onto
-// the painted page quads with a projective transform, so the printed biography and the visitor's
-// sketch sit *on* the paper; page turns pivot on the painted spine. The painted pencil and eraser
-// are the tool handles; undo / redo / clear and page navigation are paper tabs on the desk.
-// In the flow layout (mobile, reduced motion, no JS) the same pages are ordinary blocks.
+// the painted page quads with a projective transform, so the writing sits *on* the paper; page
+// turns pivot on the painted spine. The left page is the journal itself. The right page is
+// "Talk to me": the visitor asks, the notebook answers in Anshuman's words (content.js `talk`),
+// and anything it cannot answer becomes an email to him. Nothing typed here leaves the browser.
+// In the flow layout (reduced motion, no JS) the same pages are ordinary blocks.
 export const PAGE_W = 420;
 export const PAGE_H = 300;
 export const LEFT = [
@@ -43,20 +46,31 @@ function leafQuad(u) {
   return [lerpPt(SPINE_T, LEFT[0], e, lift), SPINE_T, SPINE_B, lerpPt(SPINE_B, LEFT[3], e, lift * 0.6)];
 }
 
+// the open notebook's right-hand page with a little desk around it (art px): what the camera
+// frames when the visitor starts talking
+const TALK_RECT = { x: 800, y: 486, width: 560, height: 344 };
+let msgId = 0;
+
 export default function Journal() {
   const [page, setPage] = useState(0);
-  const [tool, setTool] = useState("pencil");
-  const [ink, setInk] = useState({ canUndo: false, canRedo: false, empty: true });
-  const [confirming, setConfirming] = useState(false);
   const [turning, setTurning] = useState(false);
-  const canvas = useRef(null);
+  const [thread, setThread] = useState([]); // [{ id, q, topic | null }]
+  const [value, setValue] = useState("");
   const leaf = useRef(null);
   const raf = useRef(0);
   const firstTab = useRef(null);
   const target = useRef(0); // the page being turned to (equals `page` at rest)
+  const root = useRef(null);
+  const rightPage = useRef(null);
+  const log = useRef(null);
+  const focus = useStore(focusStore);
+  const talking = focus.id === "notebook" && focus.state !== "story";
 
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
-  useEffect(() => setConfirming(false), [page]);
+  useEffect(() => {
+    const el = log.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [thread]);
 
   const goTo = (next) => {
     target.current = next;
@@ -98,26 +112,32 @@ export default function Journal() {
   };
   const turn = (dir) => goTo((target.current + dir + journal.length) % journal.length);
 
-  // pointer → page-local coordinates through the scene camera and the page homography
-  const mapPoint = (e, el) => {
-    if (!isCine()) return null;
-    const cam = getScene("origins")?.cam;
-    if (!cam || !el) return null;
-    const [lx, ly] = screenToQuadLocal(cam, RIGHT, PAGE_W, PAGE_H, e.clientX, e.clientY);
-    return [(lx - el.offsetLeft) / el.offsetWidth, (ly - el.offsetTop) / el.offsetHeight];
+  // talking brings the page up to the lens (a camera move layered on the scroll position)
+  const lean = (opener) => {
+    // upright, the portrait camera already frames this page edge to edge
+    if (!isCine() || isPortrait() || talking) return;
+    openFocus({
+      id: "notebook",
+      scene: "origins",
+      stage: root.current?.closest(".stage"),
+      surface: rightPage.current,
+      rect: TALK_RECT,
+      maxZoom: 2.5,
+      top: 30,
+      opener,
+      backLabel: "Back to the desk",
+    });
   };
 
-  const clear = () => {
-    if (canvas.current?.clear(false) === false) setConfirming(true);
-  };
-
-  const pick = (name) => {
-    setTool(name);
-    sfx("click");
+  const ask = (q, topic) => {
+    const text = q.trim().slice(0, 200);
+    if (!text) return;
+    sfx("pencil");
+    setThread((t) => [...t, { id: ++msgId, q: text, topic: topic ?? matchTopic(talk.topics, text) }].slice(-12));
   };
 
   return (
-    <div className="journal">
+    <div className="journal" ref={root}>
       {/* the painted notebook: in the film, arriving (or this button) brings it into reading view */}
       <button
         type="button"
@@ -157,80 +177,99 @@ export default function Journal() {
             ))}
           </section>
         ))}
+        <p className="page-turns js-only">
+          <button type="button" className="page-turn" onClick={() => turn(-1)}>
+            <span aria-hidden="true">‹</span> Previous page
+          </button>
+          <span className="page-count" aria-live="polite">
+            Page {page + 1} of {journal.length}
+          </span>
+          <button type="button" className="page-turn" onClick={() => turn(1)}>
+            Next page <span aria-hidden="true">›</span>
+          </button>
+        </p>
       </div>
 
-      <div className="surface journal-page journal-right on-paper js-only" style={{ transform: R }}>
-        <JournalCanvas ref={canvas} page={page} pageTitle={journal[page].title} tool={tool} mapPoint={mapPoint} onState={setInk} />
-      </div>
+      <section
+        ref={rightPage}
+        className={`surface journal-page journal-right on-paper js-only talk${talking ? " is-talking" : ""}`}
+        style={{ transform: R }}
+        aria-labelledby="talk-title"
+      >
+        <h3 id="talk-title" className="talk-title">
+          {talk.heading}
+        </h3>
+        <div ref={log} className="talk-log" role="log" aria-live="polite" aria-label="Conversation" tabIndex={thread.length ? 0 : -1}>
+          {thread.length === 0 && <p className="talk-prompt">{talk.prompt}</p>}
+          {thread.map((m) => (
+            <div key={m.id} className="talk-turn">
+              <p className="talk-q">{m.q}</p>
+              {m.topic ? (
+                <div className="talk-a">
+                  {m.topic.a.map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
+                  {m.topic.link && (
+                    <a
+                      href={m.topic.link.href}
+                      {...(/^https?:/.test(m.topic.link.href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                    >
+                      {m.topic.link.label}
+                    </a>
+                  )}
+                </div>
+              ) : (
+                <div className="talk-a">
+                  <p>{talk.fallback}</p>
+                  <a href={questionMail(person.email, m.q)}>Send this question by email</a>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+        <ul className="talk-chips" aria-label="Questions to ask">
+          {talk.topics.map((t) => (
+            <li key={t.id}>
+              <button
+                type="button"
+                className="talk-chip"
+                onClick={(e) => {
+                  lean(e.currentTarget);
+                  ask(t.q, t);
+                }}
+              >
+                {t.q}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <form
+          className="talk-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            ask(value);
+            setValue("");
+          }}
+        >
+          <label htmlFor="talk-input" className="sr-only">
+            Ask in your own words
+          </label>
+          <input
+            id="talk-input"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onFocus={(e) => lean(e.currentTarget)}
+            maxLength={200}
+            autoComplete="off"
+            placeholder="Or ask in your own words…"
+          />
+          <button type="submit" className="talk-send" disabled={!value.trim()}>
+            Ask
+          </button>
+        </form>
+      </section>
 
       <div ref={leaf} className="surface journal-leaf js-only" aria-hidden="true" />
-
-      {/* the painted pencil and eraser on the desk are the tool handles */}
-      <button
-        type="button"
-        className="at hotspot tool-handle handle-pencil js-only"
-        style={at(238, 566, 150, 214)}
-        aria-pressed={tool === "pencil"}
-        onClick={() => pick("pencil")}
-      >
-        <span className="hotspot-label">Pick up the pencil</span>
-      </button>
-      <button
-        type="button"
-        className="at hotspot tool-handle handle-eraser js-only"
-        style={at(1338, 650, 124, 100)}
-        aria-pressed={tool === "eraser"}
-        onClick={() => pick("eraser")}
-      >
-        <span className="hotspot-label">Pick up the eraser</span>
-      </button>
-
-      <div className="surface journal-desk js-only" style={at(470, 826, 760, 50)} role="toolbar" aria-label="Journal controls">
-        <button type="button" className="tool" onClick={() => turn(-1)}>
-          <span aria-hidden="true">‹</span> Previous page
-        </button>
-        <span className="page-count" aria-live="polite">
-          Page {page + 1} of {journal.length}
-        </span>
-        <button type="button" className="tool" onClick={() => turn(1)}>
-          Next page <span aria-hidden="true">›</span>
-        </button>
-        <span className="desk-gap" aria-hidden="true" />
-        <button type="button" className="tool tool-flow" aria-pressed={tool === "pencil"} onClick={() => pick("pencil")}>
-          Pencil
-        </button>
-        <button type="button" className="tool tool-flow" aria-pressed={tool === "eraser"} onClick={() => pick("eraser")}>
-          Eraser
-        </button>
-        <button type="button" className="tool" onClick={() => canvas.current?.undo()} disabled={!ink.canUndo}>
-          Undo
-        </button>
-        <button type="button" className="tool" onClick={() => canvas.current?.redo()} disabled={!ink.canRedo}>
-          Redo
-        </button>
-        <button type="button" className="tool" onClick={clear} disabled={ink.empty}>
-          Clear
-        </button>
-        {confirming && (
-          <span className="sketch-confirm" role="group" aria-label="Confirm clearing this page">
-            <span>Clear this page?</span>
-            <button
-              type="button"
-              className="tool tool-danger"
-              onClick={() => {
-                canvas.current?.clear(true);
-                setConfirming(false);
-              }}
-              autoFocus
-            >
-              Clear page
-            </button>
-            <button type="button" className="tool" onClick={() => setConfirming(false)}>
-              Keep it
-            </button>
-          </span>
-        )}
-      </div>
     </div>
   );
 }
