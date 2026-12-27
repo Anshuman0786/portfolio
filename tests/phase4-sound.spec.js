@@ -1,7 +1,7 @@
 // Phase 4: opt-in audio. Nothing loads before a gesture; leader cues on the beats; chapter ambience;
 // mute/volume/shortcut; background tab; missing and blocked audio degrade to silence.
 import { test, expect } from "@playwright/test";
-import { skipIntro, watchErrors } from "./helpers.js";
+import { skipIntro, watchErrors, openTerminal } from "./helpers.js";
 
 const probe = (page) => page.evaluate(() => window.__unfinishedAudio?.());
 const audioRequests = (page) => {
@@ -15,7 +15,7 @@ test("fresh visit: no audio context, no audio fetched, sound shown off", async (
   const reqs = audioRequests(page);
   await page.goto("/");
   await page.mouse.wheel(0, 3000);
-  await page.goto("/#workshop");
+  await openTerminal(page);
   await page.locator("#terminal-input").fill("help");
   await page.locator("#terminal-input").press("Enter");
   expect((await probe(page)).state).toBe("none");
@@ -120,7 +120,7 @@ test("missing audio files: sound stays a silent no-op, nothing breaks", async ({
   const p = await probe(page);
   expect(p.music).toBe(false);
   expect(p.leaderCues).toBe(0);
-  await page.goto("/#workshop");
+  await openTerminal(page);
   await page.locator("#terminal-input").fill("help");
   await page.locator("#terminal-input").press("Enter");
   await expect(page.getByRole("log")).toContainText("Available commands");

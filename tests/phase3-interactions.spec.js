@@ -1,6 +1,6 @@
 // Phase 3: journal sketching, terminal, dossiers, arcade, contact letter, discoveries.
 import { test, expect } from "@playwright/test";
-import { EMAIL, skipIntro, watchErrors } from "./helpers.js";
+import { EMAIL, skipIntro, watchErrors, sceneAt, openComputer, openTerminal } from "./helpers.js";
 
 /** Scroll the native page (wheel) until the element's data-at window is live. */
 async function scrollUntilLive(page, selector, { max = 120, step = 120 } = {}) {
@@ -55,15 +55,17 @@ test.describe("journal", () => {
     page.on("request", (r) => r.method() !== "GET" && posts.push(r.url()));
     await page.goto("/#origins");
     await scrollUntilLive(page, ".sketch-canvas");
-    const tools = page.getByRole("toolbar", { name: "Sketch tools" });
+    // the painted pencil/eraser on the desk are the tool handles; page controls sit on the desk
+    const tools = page.getByRole("toolbar", { name: "Journal controls" });
+    const eraser = page.getByRole("button", { name: "Eraser", exact: true });
 
     expect(await inkPixels(page)).toBe(0);
     await stroke(page, [0.15, 0.3], [0.85, 0.7]);
     const inked = await inkPixels(page);
     expect(inked).toBeGreaterThan(200);
 
-    await tools.getByRole("button", { name: "Eraser" }).click();
-    await expect(tools.getByRole("button", { name: "Eraser" })).toHaveAttribute("aria-pressed", "true");
+    await eraser.click();
+    await expect(eraser).toHaveAttribute("aria-pressed", "true");
     await stroke(page, [0.5, 0.1], [0.5, 0.9]);
     const erased = await inkPixels(page);
     expect(erased).toBeLessThan(inked);
@@ -124,8 +126,7 @@ test.describe("terminal", () => {
   test("allowlisted commands answer; anything else is inert text", async ({ page }) => {
     const errors = watchErrors(page);
     const requests = [];
-    await page.goto("/#workshop");
-    await scrollUntilLive(page, "#terminal-input");
+    await openTerminal(page);
     page.on("request", (r) => requests.push(r.url()));
     const input = page.locator("#terminal-input");
     const log = page.getByRole("log", { name: "Terminal output" });
@@ -171,15 +172,35 @@ test.describe("terminal", () => {
     expect(errors).toEqual([]);
   });
 
-  test("power off disables input; on again restores", async ({ page }) => {
-    await page.goto("/#workshop");
-    await scrollUntilLive(page, "#terminal-input");
-    const power = page.locator(".terminal-power");
-    await power.click();
-    await expect(power).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator("#terminal-input")).toBeDisabled();
-    await power.click();
-    await expect(page.locator("#terminal-input")).toBeEnabled();
+  test("the computer: camera moves into the glass, boots, Escape steps back out", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openComputer(page);
+    // story chrome steps aside; a labelled way back sits in the viewport HUD
+    await expect(page.locator(".focus-hud").getByRole("button", { name: /Back to room/ })).toBeVisible();
+    await expect(page.locator("#workshop-title")).toBeHidden();
+    await expect(page.locator(".os-icon").first()).toBeFocused();
+    // desktop → terminal → desktop (Escape) → arcade → desktop (Escape) → room (Escape)
+    await page.locator(".os-icon", { hasText: "Terminal" }).click();
+    await expect(page.locator("#terminal-input")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".os-icons")).toBeVisible();
+    await page.locator(".os-icon", { hasText: "Arcade" }).click();
+    await expect(page.getByRole("group", { name: "Arcade: choose a game" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".os-icons")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".focus-hud")).toHaveCount(0);
+    await expect(page.locator(".os")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Use the computer" })).toBeFocused();
+    await expect(page.locator("#workshop-title")).toBeVisible();
+    // power button: on, then off from the desktop
+    await page.locator(".crt-power").click();
+    await page.locator(".os-icons").waitFor();
+    await expect(page.locator(".crt-power")).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Power off", exact: true }).first().click();
+    await expect(page.locator(".os")).toHaveCount(0);
+    await expect(page.locator(".crt-power")).toHaveAttribute("aria-pressed", "false");
+    expect(errors).toEqual([]);
   });
 });
 
@@ -215,26 +236,27 @@ test.describe("archives", () => {
 });
 
 test.describe("arcade", () => {
-  test("start, steer, pause/resume, hidden tab pauses, close returns focus", async ({ page }) => {
+  test("cabinet: start, steer, pause/resume, hidden tab pauses, restart, Escape steps back", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/#cinema");
-    await scrollUntilLive(page, ".arcade-spot");
-    const opener = page.getByRole("button", { name: "Play the arcade" });
+    await sceneAt(page, "cinema", 0.6);
+    const opener = page.locator(".cabinet-hit");
     await opener.click();
-    const dialog = page.getByRole("dialog", { name: /Snake/ });
-    const status = dialog.getByRole("status");
+    const cab = page.getByRole("region", { name: "Arcade cabinet" });
+    await cab.locator(".arcade-pick", { hasText: "Snake" }).click();
+    const status = cab.getByRole("status");
     await expect(status).toContainText("Press Start");
-    await dialog.getByRole("button", { name: "Start" }).click();
+    await cab.getByRole("button", { name: "Start" }).click();
     await expect(status).toContainText("Playing");
-    await expect(dialog.locator("canvas")).toBeFocused();
+    await expect(cab.getByRole("group", { name: /Snake, arcade game/ })).toBeFocused();
     const y = await page.evaluate(() => scrollY);
     await page.keyboard.press("ArrowUp");
     await page.keyboard.press("ArrowLeft");
     expect(await page.evaluate(() => scrollY)).toBe(y);
 
-    await dialog.getByRole("button", { name: "Pause" }).click();
+    await cab.getByRole("button", { name: "Pause" }).click();
     await expect(status).toContainText("Paused");
-    await dialog.getByRole("button", { name: "Resume" }).click();
+    await cab.getByRole("button", { name: "Resume" }).click();
     await expect(status).toContainText("Playing");
 
     await page.evaluate(() => {
@@ -244,11 +266,46 @@ test.describe("arcade", () => {
     await expect(status).toContainText("Paused");
     await page.evaluate(() => delete document.hidden);
 
-    await dialog.getByRole("button", { name: "Restart" }).click();
+    await cab.getByRole("button", { name: "Restart" }).click();
     await expect(status).toContainText(/Playing\. Score 0/);
+    // Escape: game → games list → room; focus returns to the cabinet
     await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
+    await expect(cab.getByRole("group", { name: "Arcade: choose a game" })).toBeVisible();
+    await expect(cab).toContainText("paused");
+    await page.keyboard.press("Escape");
+    await expect(cab).toHaveCount(0);
     await expect(opener).toBeFocused();
+    expect(errors).toEqual([]);
+  });
+
+  test("CRT host: every game starts and reports a score; best scores persist under the arcade key", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openComputer(page);
+    // a stored best score (from an earlier visit) shows on the menu and can be reset
+    await page.evaluate(() => localStorage.setItem("unfinished.arcade.v1.reel-breaker", "1234"));
+    await page.locator(".os-icon", { hasText: "Arcade" }).click();
+    await expect(page.locator(".arcade-pick", { hasText: "Reel Breaker" })).toContainText("1234");
+    for (const title of ["Snake", "Twin Signal", "Reel Breaker", "Night Patrol"]) {
+      await page.locator(".arcade-pick", { hasText: title }).click();
+      const status = page.locator(".os .arcade-status");
+      await expect(status).toContainText("Press Start");
+      await page.locator(".os").getByRole("button", { name: "Start" }).click();
+      await expect(status).toContainText("Playing");
+      await page.waitForTimeout(400);
+      // canvas actually renders (not a blank fill)
+      const lit = await page.locator(".os .arcade-canvas").evaluate((c) => {
+        const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+        let n = 0;
+        for (let i = 0; i < d.length; i += 16) if (d[i] + d[i + 1] + d[i + 2] > 200) n++;
+        return n;
+      });
+      expect(lit, `${title} draws`).toBeGreaterThan(50);
+      await page.getByRole("button", { name: "Back to arcade" }).click();
+      await expect(page.locator(".arcade-pick", { hasText: title })).toContainText("paused");
+    }
+    await page.getByRole("button", { name: "Reset best scores" }).click();
+    await expect(page.locator(".arcade-pick", { hasText: "Reel Breaker" })).not.toContainText("1234");
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("unfinished.arcade.v1.")).length)).toBe(0);
     expect(errors).toEqual([]);
   });
 });
@@ -296,11 +353,13 @@ test.describe("discoveries", () => {
     await expect(page.locator("#scarf-card")).toContainText("Lisan al-Gaib?");
     await page.keyboard.press("Escape");
     // 2 · film (terminal)
-    await page.goto("/#workshop");
-    await scrollUntilLive(page, "#terminal-input");
+    await openTerminal(page);
     await page.locator("#terminal-input").fill("film");
     await page.locator("#terminal-input").press("Enter");
     await expect(page.getByRole("log")).toContainText("clue logged");
+    await page.keyboard.press("Escape"); // terminal → desktop
+    await page.keyboard.press("Escape"); // desktop → room
+    await expect(page.locator(".focus-hud")).toHaveCount(0);
     // 3 · soap (workshop desk)
     await scrollUntilLive(page, ".soap-secret");
     await page.getByRole("button", { name: "Pick up the red bar of soap" }).click();

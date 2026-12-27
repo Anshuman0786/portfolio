@@ -41,3 +41,52 @@ export async function scrollThrough(page, step = 0.5) {
     }
   }, step);
 }
+
+/** Resolve once the page has stopped scrolling (anchor jumps and land nudges settle first). */
+export const scrollCalm = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        let last = -1;
+        let calm = 0;
+        const tick = () => {
+          calm = scrollY === last ? calm + 1 : 0;
+          last = scrollY;
+          if (calm >= 4) resolve();
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+
+/** Scroll (instantly) to scene `id` at timeline time `t` (mirrors motion/timeline sceneY). */
+export async function sceneAt(page, id, t) {
+  await scrollCalm(page);
+  await page.evaluate(
+    ([id, t]) => {
+      const el = document.getElementById(id);
+      const xin = (e) => (e ? Math.max(0, (-parseFloat(getComputedStyle(e).marginTop) || 0) - innerHeight) : 0);
+      const next = el.nextElementSibling?.classList.contains("scene") ? el.nextElementSibling : null;
+      const top = el.getBoundingClientRect().top + scrollY;
+      const dur = el.offsetHeight - innerHeight - xin(el) - xin(next);
+      scrollTo({ top: top + xin(el) + t * dur, behavior: "instant" });
+    },
+    [id, t],
+  );
+  await scrollCalm(page);
+}
+
+/** Walk up to the workshop CRT, use it (camera moves into the glass), wait for the desktop. */
+export async function openComputer(page) {
+  await page.goto("/#workshop");
+  await sceneAt(page, "workshop", 0.3);
+  await page.getByRole("button", { name: "Use the computer" }).click();
+  await page.locator(".os-icons").waitFor({ timeout: 8000 });
+}
+
+/** openComputer, then start the Terminal program. */
+export async function openTerminal(page) {
+  await openComputer(page);
+  await page.locator(".os-icon", { hasText: "Terminal" }).click();
+  await page.locator("#terminal-input").waitFor();
+}

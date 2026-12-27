@@ -90,26 +90,19 @@ test.describe("entrance and film leader", () => {
 test.describe("scene timeline", () => {
   test.beforeEach(async ({ page }) => skipIntro(page));
 
-  test("scroll drives the hero camera and the sun→lamp match cut, both directions", async ({ page }) => {
+  test("scroll drives the hero camera, and scrubbing back restores the exact opening shot", async ({ page }) => {
     await page.goto("/");
-    const vars = () =>
-      page.locator("#wanderer").evaluate((el) => ({
-        establish: Number(el.style.getPropertyValue("--establish")),
-        push: Number(el.style.getPropertyValue("--push")),
-        out: Number(el.style.getPropertyValue("--out")),
-      }));
-    await page.mouse.wheel(0, 400);
-    await expect.poll(async () => (await vars()).establish).toBeGreaterThan(0.2);
-    await page.evaluate(() => scrollTo(0, innerHeight * 2.35));
-    await expect.poll(async () => (await vars()).out).toBeGreaterThan(0.6);
-    // Origins opens in the same warm light
-    await expect.poll(() => page.locator("#origins").evaluate((el) => Number(el.style.getPropertyValue("--in")))).toBeLessThan(0.5);
-    // all the way down, then all the way back
+    const matrix = () => page.locator("#wanderer .world").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform));
+    const start = await matrix();
+    await page.mouse.wheel(0, 900);
+    // the camera pushes toward the observatory (scale up), driven by scroll alone
+    await expect.poll(async () => (await matrix()).a).toBeGreaterThan(start.a * 1.02);
+    // all the way down, then all the way back: the same shot, never a crossfaded stage
     await page.keyboard.press("End");
     await page.waitForTimeout(200);
     await page.keyboard.press("Home");
-    await expect.poll(async () => (await vars()).push).toBe(0);
-    await expect.poll(async () => (await vars()).out).toBe(0);
+    await expect.poll(async () => Math.abs((await matrix()).a - start.a)).toBeLessThan(0.001);
+    expect(Math.abs((await matrix()).e - start.e)).toBeLessThan(1);
     expect(await page.locator("#wanderer > .stage").evaluate((s) => getComputedStyle(s).opacity)).toBe("1");
   });
 

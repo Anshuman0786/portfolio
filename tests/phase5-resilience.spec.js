@@ -11,7 +11,8 @@ test("app bundle fails to load: immediate fallback to the full no-JS layout", as
   await expect(page.locator("html")).not.toHaveClass(/intro-pending|cine|(^|\s)js(\s|$)/, { timeout: 1500 });
   await expect(page.locator("h1")).toBeVisible();
   for (const name of CHAPTER_HEADINGS) await expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
-  for (const p of await page.locator(".journal-page").all()) await expect(p).toBeVisible();
+  await expect(page.locator(".journal-entry")).toHaveCount(3);
+  for (const p of await page.locator(".journal-entry").all()) await expect(p).toBeVisible();
   await expect(page.locator(".js-only:visible")).toHaveCount(0);
   await expect(page.locator(".topbar").getByRole("link", { name: "Recruiter view" })).toBeVisible();
 });
@@ -35,7 +36,8 @@ test("missing paintings: the opening still starts and every chapter is readable"
     await page.goto(`/#${id}`);
     await expect(page.locator(`#${id} h2`)).toBeInViewport();
   }
-  await expect(page.locator("#terminal-input")).toHaveCount(1);
+  // the computer is still there to use, even without its painting
+  await expect(page.locator(".crt-power")).toHaveCount(1);
   expect(pageErrors).toEqual([]);
 });
 
