@@ -97,6 +97,9 @@ function measure() {
     s.photo = null;
     s.occ = {};
     for (const o of s.stage?.querySelectorAll("[data-occ]") ?? []) s.occ[o.dataset.occ] = o;
+    // moving parts of the painting itself (door leaves cut from the art): driven by the seams
+    s.props = {};
+    for (const o of s.stage?.querySelectorAll("[data-prop]") ?? []) s.props[o.dataset.prop] = o;
     s.stageLive = null;
     s.windows = [...s.el.querySelectorAll("[data-at]")].map((node) => {
       const [from, to] = node.dataset.at.split(",").map(Number);
@@ -410,6 +413,10 @@ function clearVars() {
       l.node.style.scale = "";
     }
     for (const o of Object.values(s.occ || {})) o.removeAttribute("style");
+    for (const o of Object.values(s.props || {})) {
+      o.style.transform = "";
+      o.style.visibility = "";
+    }
     s.stageLive = null;
     s.lastMatrix = "";
     s.lastClip = null;
@@ -536,7 +543,7 @@ export function useScene(ref, id, tracks = {}, handlers = {}) {
     const el = ref.current;
     if (!el) return undefined;
     start();
-    const s = { id, el, tracks, t: -1, q: 0, last: null, windows: [], occ: {}, depth: [], ...handlers };
+    const s = { id, el, tracks, t: -1, q: 0, last: null, windows: [], occ: {}, props: {}, depth: [], ...handlers };
     scenes.set(id, s);
     remeasure();
     if (hashId() === id) land(id); // deep link

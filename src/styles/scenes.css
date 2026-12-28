@@ -1574,9 +1574,10 @@ html.debug .world .surface {
   pointer-events: none;
 }
 
-/* short cinematic viewports (laptops at 125% zoom, 1366×640 …): a compact case file, so the
-   whole folder including its actions fits between the heading and the controls */
-@media (max-height: 760px) {
+/* ordinary laptop heights (768, 800, 864 …): a compact case file and a taller window, so the
+   whole folder (title, role, summary, result, stack and its actions) fits between the heading
+   and the controls with nothing cut off or left to an inner scrollbar */
+@media (max-height: 900px) {
   html.cine .track-window {
     top: calc(var(--nav-h) + 7.5rem);
     bottom: 4.75rem;
@@ -1761,4 +1762,39 @@ html.cine .world-art .depth-layer .plate-img {
 .layer-tree {
   --x: 1190px; --y: 0px; --w: 482px; --h: 560px;
   --mask: radial-gradient(ellipse 100% 100% at 100% 32%, #000 55%, transparent 100%);
+}
+
+/* ─── the archive's far door (04 → 05) ───────────────────────────────────────
+   Two real leaves cut from the painting, hung on their outer edges, and the dark of the doorway
+   behind them. All three lie in the painting's coordinates and are shown only while the seam
+   swings the leaves; closed, the painting's own door is what is seen. */
+.door-leaf,
+.door-void {
+  display: none;
+}
+
+html.cine .door-leaf,
+html.cine .door-void {
+  display: block;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+html.cine .door-void {
+  background: #120e09;
+}
+
+html.cine .door-leaf {
+  z-index: 1;
+  background-repeat: no-repeat;
+  backface-visibility: visible;
+  box-shadow: inset 0 0 0 0.4px rgba(20, 14, 8, 0.6);
+}
+
+html.cine .door-leaf-left {
+  transform-origin: 0 50%;
+}
+
+html.cine .door-leaf-right {
+  transform-origin: 100% 50%;
 }

@@ -220,7 +220,7 @@ test.describe("reading layout (reduced motion) keeps every feature", () => {
 
     await page.goto("/#archives");
     await page.getByRole("button", { name: "Inspect the unlabelled box in the aisle" }).click();
-    await expect(page.locator("#box-card-alt")).toContainText("Case closed.");
+    await expect(page.locator("#box-card-alt")).toContainText("The next one is still in the works.");
     expect(errors).toEqual([]);
     await ctx.close();
   });

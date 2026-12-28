@@ -337,8 +337,9 @@ test.describe("discoveries", () => {
     // the box sits in the aisle you walk down before the files arrive: scroll back into the approach
     await page.goto("/#archives");
     await scrollUntilLive(page, ".box-secret", { step: -100 });
-    await page.getByRole("button", { name: "Open the anonymous box" }).click();
-    await expect(page.locator("#box-card")).toContainText("Case closed.");
+    await page.getByRole("button", { name: "Open the unlabelled box" }).click();
+    await expect(page.locator("#box-card")).toContainText("The next one is still in the works.");
+    await page.keyboard.press("Escape");
 
     expect(JSON.parse(await page.evaluate(() => localStorage.getItem("unfinished:v1:discoveries"))).sort()).toEqual(["box", "film", "scarf", "soap"]);
     await page.goto("/#epilogue");

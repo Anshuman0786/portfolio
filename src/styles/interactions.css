@@ -1849,25 +1849,92 @@ html:not(.cine) .cab-glass {
   bottom: 104%;
 }
 
-.box-lid {
-  position: absolute;
-  left: 4%;
-  right: 4%;
-  top: 0;
-  height: 22%;
+.box-card > span {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+/* ── the unlabelled box: the painted box itself opens ──
+   Three pieces in the painting's coordinates, shown only while it is open (closed, the painting
+   is what is seen): the dark inside, a slip of paper standing in it, and the painting's own lid
+   swinging up on its rear edge. */
+.box-inside,
+.box-slot,
+.box-flap {
+  display: none;
+}
+
+html.cine .box-inside,
+html.cine .box-slot,
+html.cine .box-flap {
+  display: block;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+html.cine .box-secret.is-open .box-inside,
+html.cine .box-secret.is-open .box-slot,
+html.cine .box-secret.is-open .box-flap {
+  visibility: visible;
+}
+
+html.cine .box-inside {
+  background: linear-gradient(#0f0b06 45%, #2a1d0f 100%);
+}
+
+html.cine .box-flap {
+  z-index: 2;
+  background-repeat: no-repeat;
   transform-origin: 50% 0;
-  transition: transform var(--paper-open) var(--ease-paper);
+  transform: perspective(420px) rotateX(0deg);
+  transition:
+    transform 560ms var(--ease-paper),
+    filter 560ms var(--ease-paper);
 }
 
-.box-secret.is-open .box-lid {
-  background: linear-gradient(#b99a6b, #8a6c45);
-  transform: perspective(300px) rotateX(70deg);
-  box-shadow: 0 -4px 8px rgba(0, 0, 0, 0.4);
+/* up and back on its rear edge, darker as it turns away from the corridor lamps */
+html.cine .box-secret.is-open .box-flap {
+  transform: perspective(420px) rotateX(74deg);
+  filter: brightness(0.62);
 }
 
-html:not(.cine) .soap-secret,
-html:not(.cine) .box-secret {
+/* the note's slot ends at the top edge of the box's front wall, so the wall hides its foot */
+html.cine .box-slot {
+  z-index: 3; /* in front of the raised lid, which stands behind it at the back of the box */
+  overflow: hidden;
+}
+
+html.cine .box-note {
   position: absolute;
+  inset: 12% 6% 0;
+  margin: 0;
+  padding: 5px 6px 0;
+  background: linear-gradient(#f0e3c2, #e0cea3);
+  box-shadow:
+    0 0 0 0.4px rgba(60, 40, 20, 0.5),
+    0 -1px 3px rgba(0, 0, 0, 0.35);
+  color: #30271e;
+  font: italic 500 7.4px/1.28 var(--font-display);
+  transform: translateY(102%) rotate(-1.5deg);
+  transition: transform 520ms var(--ease-paper) 0ms;
+}
+
+html.cine .box-secret.is-open .box-note {
+  transform: translateY(0) rotate(-1.5deg);
+  transition-delay: 380ms; /* it is lifted once the lid is out of the way */
+}
+
+html.reduced .box-flap,
+html.reduced .box-note {
+  transition: none;
+}
+
+html:not(.cine) .soap-secret {
+  position: absolute;
+}
+
+html:not(.cine) .box-secret {
+  display: none;
 }
 
 html:not(.cine) .scarf-secret .secret-note {

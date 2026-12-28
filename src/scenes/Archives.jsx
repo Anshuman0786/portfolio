@@ -6,6 +6,40 @@ import BoxSecret, { BoxInspect } from "../components/interaction/BoxSecret.jsx";
 import { useScene, scrollToScene } from "../motion/timeline.js";
 import { isCine, motionStore } from "../motion/preferences.js";
 import { hashId } from "../lib/hash.js";
+import { DOOR } from "../motion/transitions.js";
+import { ART } from "../components/experience/World.jsx";
+import { ART_W, ART_H } from "../motion/camera.js";
+import { sfx } from "../audio/audioEngine.js";
+
+// The far double door, as two real leaves: each is the painted door's own half (the painting,
+// positioned so the leaf shows exactly its part of it), cut to its half of the arch and hung on
+// its outer edge. Closed, they lie exactly on the painted door and are not shown; the seam into
+// Evolution swings them inward (motion/transitions.js).
+const DOOR_H = DOOR.floor - DOOR.top;
+const LEAF = DOOR.seam - DOOR.left;
+const archPts = (flip) => {
+  // the leaf's outline in % of its box: up its hinge side to the springing, over the arch to the
+  // top of the seam, down the seam
+  const rise = ((DOOR.spring - DOOR.top) / DOOR_H) * 100;
+  const pts = [[0, 100], [0, rise]];
+  for (let i = 1; i <= 8; i++) {
+    const a = Math.PI + (Math.PI / 2) * (i / 8);
+    pts.push([100 + 100 * Math.cos(a), rise + rise * Math.sin(a)]);
+  }
+  pts.push([100, 100]);
+  return `polygon(${pts.map(([x, y]) => `${(flip ? 100 - x : x).toFixed(2)}% ${y.toFixed(2)}%`).join(", ")})`;
+};
+const leafStyle = (x, flip) => ({
+  ...at(x, DOOR.top, LEAF, DOOR_H),
+  clipPath: archPts(flip),
+  backgroundImage: `url(${ART}/archive.webp)`,
+  backgroundSize: `${(ART_W / LEAF) * 100}% ${(ART_H / DOOR_H) * 100}%`,
+  backgroundPosition: `${(x / (ART_W - LEAF)) * 100}% ${(DOOR.top / (ART_H - DOOR_H)) * 100}%`,
+});
+const voidStyle = {
+  ...at(DOOR.left, DOOR.top, DOOR.right - DOOR.left, DOOR_H),
+  clipPath: `ellipse(50% ${((DOOR.spring - DOOR.top) / DOOR_H) * 100}% at 50% ${((DOOR.spring - DOOR.top) / DOOR_H) * 100}%)`,
+};
 
 // Chapter 04: the most important chapter. Real projects only; each file is
 // overview → what was built → result → stack → evidence links.
@@ -20,9 +54,11 @@ const TRACK_FROM = 0.22;
 const TRACK_TO = 0.8;
 const TRACKS = {
   approach: [0, 0.14],
-  drawer: [0.1, 0.22],
-  index: [0.12, 0.22],
-  rail: [0.16, 0.24],
+  // all three are fully in before the first file's own position (TRACK_FROM), so file 01 is
+  // never read while the drawer is still rising under it
+  drawer: [0.1, 0.2],
+  index: [0.12, 0.2],
+  rail: [0.14, 0.21],
 };
 // the corridor beat keeps the left drawer column (the index) fully in frame; then the camera
 // settles down the corridor as the drawer of folders slides in
@@ -80,6 +116,7 @@ export default function Archives() {
     shots: SHOTS,
     shotsPortrait: SHOTS_PORTRAIT,
     land: 0.24, // index and rail fully in; file 1 still at rest (travel holds until ≈0.244)
+    onCue: (name) => name === "door" && sfx("drawer"), // the door's one low creak (sound on only)
     onMeasure() {
       const el = track.current;
       if (el) max.current = Math.max(0, el.scrollWidth - el.parentElement.clientWidth);
@@ -217,6 +254,11 @@ export default function Archives() {
               <span className="light floor-pool" style={at(600, 760, 480, 150)} aria-hidden="true" />
               {/* the far doors: the next room's lamp shows through them as the camera comes near */}
               <span className="light door-glow" style={at(759, 482, 160, 180)} aria-hidden="true" />
+              {/* the doorway: its own dark, and the two leaves that swing (shown only while moving) */}
+              <span className="at door-void door-void-arch" data-prop="doorVoid" style={voidStyle} aria-hidden="true" />
+              <span className="at door-void door-void-sill" data-prop="doorVoid2" style={at(DOOR.left, DOOR.spring, DOOR.right - DOOR.left, DOOR.floor - DOOR.spring)} aria-hidden="true" />
+              <span className="at door-leaf door-leaf-left" data-prop="doorL" style={leafStyle(DOOR.left, false)} aria-hidden="true" />
+              <span className="at door-leaf door-leaf-right" data-prop="doorR" style={leafStyle(DOOR.seam, true)} aria-hidden="true" />
               {featured.map((p, i) => (
                 <a
                   key={p.slug}
@@ -238,15 +280,15 @@ export default function Archives() {
             </>
           }
         />
-        <div className="drawer-tray" aria-hidden="true">
+        <div className="drawer-tray" aria-hidden="true" data-focus-dim>
           <span className="tray-handle" />
         </div>
-        <header className="archives-head">
+        <header className="archives-head" data-focus-dim>
           <p className="meta">Chapter 04</p>
           <h2 id="archives-title">{film.archives.heading}</h2>
           <p className="lead">{film.archives.lead}</p>
         </header>
-        <nav className="archive-index" aria-label="Project index" data-at="0.1,1.1">
+        <nav className="archive-index" aria-label="Project index" data-at="0.1,1.1" data-focus-dim>
           <p className="meta index-count">
             {featured.length} featured files{onFile.length ? ` · ${onFile.length} more on file` : ""}
           </p>
@@ -270,7 +312,7 @@ export default function Archives() {
           </ol>
           <BoxInspect />
         </nav>
-        <div className="track-window" data-at="0.16,1.1" onTouchStart={swipe.start} onTouchEnd={swipe.end}>
+        <div className="track-window" data-at="0.16,1.1" onTouchStart={swipe.start} onTouchEnd={swipe.end} data-focus-dim>
           <ol className="dossier-track" ref={track}>
             {featured.map((p, i) => (
               <li key={p.slug} id={`file-${p.slug}`} className={`dossier-slot${i === current ? " is-current" : ""}`} data-slot={i}>
@@ -340,7 +382,7 @@ export default function Archives() {
             )}
           </ol>
         </div>
-        <div className="track-controls js-only" data-at="0.16,1.1">
+        <div className="track-controls js-only" data-at="0.16,1.1" data-focus-dim>
           <button
             type="button"
             className="btn"
