@@ -252,7 +252,8 @@ test.describe("the exact report", () => {
     const errors = watchErrors(page);
     await skipIntro(page);
     await page.goto("/#archives");
-    expect(await page.evaluate(() => window.__unfinishedReel())).toMatchObject({ started: true, scenes: 7 });
+    // the film's chunk is loaded lazily: wait for it to mount rather than racing it
+    await expect.poll(() => page.evaluate(() => window.__unfinishedReel?.())).toMatchObject({ started: true, scenes: 7 });
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.locator(".pocket-shell")).toBeVisible();
     expect(await page.evaluate(() => window.__unfinishedReel())).toMatchObject({ started: false, scenes: 0, active: null });

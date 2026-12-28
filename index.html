@@ -46,13 +46,13 @@
       (function () {
         var d = document.documentElement, c = d.classList;
         // if the app can't run, fall back to the complete no-JS layout instead of a blank pinned film
-        function noApp() { c.remove("js", "cine", "intro-pending"); }
+        function noApp() { c.remove("js", "enhanced", "cine", "intro-pending"); }
         if (!("noModule" in HTMLScriptElement.prototype)) return;
         addEventListener("error", function (e) {
           var t = e.target;
           if (t && t.tagName === "SCRIPT" && t.type === "module" && !window.__unfinishedBooted) noApp();
         }, true);
-        c.add("js");
+        c.add("js", "enhanced"); // "enhanced": the Pocket Cut may show one notebook entry / reel note at a time
         if (/[?&]view=recruiter(&|$)/.test(location.search) && !/^\/recruiter/.test(location.pathname)) {
           location.replace("/recruiter/" + location.hash);
           return;

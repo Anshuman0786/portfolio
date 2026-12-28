@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { person, film } from "../../content.js";
+import { person, film, site } from "../../content.js";
 import { useStore } from "../../lib/store.js";
 import { audioStore, enableSound } from "../../audio/audioEngine.js";
 import { PocketArt } from "./PocketArt.jsx";
 import { useLeader } from "./useLeader.js";
 
-// 01 · The Wanderer. One small viewport: the title high in the dark sky, the figure and the
-// observatory left clear below it, and the two ways on (the work, or the story) within reach of
-// a thumb. The text is here from the first byte; the painting and the optional opening never
-// hold it back.
+// 01 · The Wanderer. Who Anshuman is, what he does, and the three things a visitor most often
+// wants (the projects, the résumé, a way to get in touch) are on the first screen, before any
+// interaction. The title sits high in the dark sky; the figure and the observatory stay clear
+// below it. The text is here from the first byte and is never clipped: the painting is cropped to
+// fit the words, not the other way round. The opening with sound is optional and never a gate.
 export default function PocketHero() {
   const sound = useStore(audioStore);
   const { digit, run } = useLeader();
@@ -45,10 +46,9 @@ export default function PocketHero() {
           <span className="pocket-h1-name">{person.name}</span>
         </h1>
         <p className="pocket-hero-role">
-          {person.role}
-          <br />
-          {film.subtitle}
+          {person.role} <span aria-hidden="true">·</span> {person.location}
         </p>
+        <p className="pocket-hero-pitch">{person.pitch}</p>
       </div>
       <div className="pocket-hero-bottom">
         {digit !== null && (
@@ -56,13 +56,22 @@ export default function PocketHero() {
             <span key={digit}>{digit}</span>
           </p>
         )}
-        <a href="#archives" className="pocket-cta">
-          Explore my work <span aria-hidden="true">↓</span>
-        </a>
-        <a href="#origins" className="pocket-quiet">
-          Continue the story <span aria-hidden="true">↓</span>
-        </a>
+        <p className="pocket-hero-avail">{person.availability}</p>
+        <div className="pocket-hero-actions">
+          <a href="#archives" className="pocket-cta">
+            View projects <span aria-hidden="true">↓</span>
+          </a>
+          <a href={site.resume} className="pocket-cta pocket-cta-quiet">
+            Résumé
+          </a>
+          <a href="#epilogue" className="pocket-cta pocket-cta-quiet">
+            Contact
+          </a>
+        </div>
         <p className="pocket-hero-more">
+          <a href="#origins">
+            Read the story <span aria-hidden="true">↓</span>
+          </a>
           <a href="/recruiter/">Recruiter view</a>
           <button type="button" className="js-only" onClick={opening} disabled={digit !== null}>
             {sound.on ? "Replay the opening" : "Play the opening with sound"}

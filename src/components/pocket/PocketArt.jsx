@@ -73,3 +73,31 @@ export function PocketLink({ href, children, className, download }) {
     </a>
   );
 }
+
+// ─── close shots cut from a painting ────────────────────────────────────────
+// A frame that looks at part of a painting, enlarged: the painting is placed so that art point
+// (cx, cy) sits at (fx, fy) of the frame, `zoom` times its fitted width. `at(x, y, w, h)` gives
+// the CSS box (in % of the frame) of any art-pixel rectangle under that same view, so moving
+// parts cut from the painting (a door leaf, a box lid) land exactly on their painted selves.
+export function closeShot({ W, H, zoom, cx, cy, fx = 50, fy = 50, ratio }) {
+  // ratio = frame height / frame width
+  const sx = (zoom * 100) / W; // % of frame width per art px
+  const sy = sx / ratio; // % of frame height per art px
+  const at = (x, y, w, h) => ({ left: `${fx + (x - cx) * sx}%`, top: `${fy + (y - cy) * sy}%`, width: `${w * sx}%`, height: `${h * sy}%` });
+  // a piece of the painting itself for a box at art rect (x, y, w, h): the box, and the style of
+  // the (lazily loaded) painting inside it, placed so the box shows exactly that rect
+  const piece = (x, y, w, h) => ({
+    box: at(x, y, w, h),
+    img: { left: `${(-x / w) * 100}%`, top: `${(-y / h) * 100}%`, width: `${(W / w) * 100}%`, height: `${(H / h) * 100}%` },
+  });
+  return { at, piece, whole: at(0, 0, W, H) };
+}
+
+// A cut-out of a painting (see closeShot().piece): never fetched before it is near the screen.
+export function Piece({ name, W, H, cut, className, clipPath }) {
+  return (
+    <span className={`pocket-piece ${className}`} style={{ ...cut.box, clipPath }} aria-hidden="true">
+      <img src={`${POCKET_ART}/${name}.webp`} width={W} height={H} loading="lazy" decoding="async" alt="" style={cut.img} />
+    </span>
+  );
+}

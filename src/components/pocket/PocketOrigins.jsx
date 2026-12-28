@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { about, film, journal, person, pocket, talk } from "../../content.js";
 import { matchTopic, questionMail } from "../../lib/talk.js";
 import { sfx } from "../../audio/audioEngine.js";
@@ -7,13 +7,20 @@ import { PocketShot, PocketLink } from "./PocketArt.jsx";
 // 02 · Origins. The open notebook on the desk, then a real page of it: readable paper under the
 // painting (prose is never squeezed onto the painted pages). Three journal pages on plain
 // buttons, and "Talk to me": six written questions or one typed in the visitor's own words,
-// answered from content.js. The answers are prepared; nothing typed leaves the page.
+// answered from content.js as a running conversation. The answers are prepared, and say so;
+// nothing typed leaves the page; what the notebook cannot answer becomes an email to Anshuman.
 let askId = 0;
 
 export default function PocketOrigins() {
   const [page, setPage] = useState(journal[0].id);
-  const [asked, setAsked] = useState(null); // { id, q, topic | null, typed }
+  const [thread, setThread] = useState([]); // [{ id, q, topic | null, typed }]
   const [value, setValue] = useState("");
+  const log = useRef(null);
+  useEffect(() => {
+    const el = log.current?.lastElementChild;
+    if (el && thread.length > 1) el.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [thread]);
+  const asked = thread[thread.length - 1] ?? null;
 
   const [turned, setTurned] = useState(false); // the page-turn plays only once a page has been turned
   const turn = (id) => {
@@ -25,7 +32,7 @@ export default function PocketOrigins() {
   const ask = (q, topic, typed = false) => {
     const text = q.trim().slice(0, 200);
     if (!text) return;
-    setAsked({ id: ++askId, q: text, topic: topic ?? matchTopic(talk.topics, text), typed });
+    setThread((t) => [...t, { id: ++askId, q: text, topic: topic ?? matchTopic(talk.topics, text), typed }].slice(-8));
   };
 
   return (
@@ -105,27 +112,31 @@ export default function PocketOrigins() {
               </button>
             </div>
           </form>
-          <div className="pocket-answer" role="status" aria-live="polite">
-            {!asked && <p className="pocket-answer-empty">Pick a question to begin.</p>}
-            {asked && (
-              <div key={asked.id} className="pocket-answer-turn">
-                <p className="pocket-answer-q">{asked.q}</p>
-                {asked.topic ? (
+          {/* the conversation so far: each question and the notebook's written answer, in order */}
+          <div ref={log} className="pocket-answer" role="log" aria-live="polite" aria-label="Conversation">
+            {!thread.length && <p className="pocket-answer-empty">Pick a question to begin.</p>}
+            {thread.map((m) => (
+              <div key={m.id} className="pocket-answer-turn">
+                <p className="pocket-answer-q">{m.q}</p>
+                {m.topic ? (
                   <>
-                    {asked.topic.a.map((line) => (
+                    {m.topic.a.map((line) => (
                       <p key={line}>{line}</p>
                     ))}
-                    {asked.topic.link && <PocketLink href={asked.topic.link.href}>{asked.topic.link.label}</PocketLink>}
+                    {m.topic.link && <PocketLink href={m.topic.link.href}>{m.topic.link.label}</PocketLink>}
                   </>
                 ) : (
                   <>
                     <p>{talk.fallback}</p>
-                    <a href={questionMail(person.email, asked.q)}>Send this question by email</a>
+                    <a href={questionMail(person.email, m.q)}>Send this question by email</a>
                   </>
                 )}
               </div>
-            )}
+            ))}
           </div>
+          <p className="pocket-fine">
+            Something else? <a href={`mailto:${person.email}`}>Write to me directly</a>.
+          </p>
         </section>
       </div>
     </section>

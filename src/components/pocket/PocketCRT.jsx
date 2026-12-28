@@ -124,6 +124,28 @@ export default function PocketCRT() {
     requestAnimationFrame(() => powerBtn.current?.focus({ preventScroll: true }));
   }, [a.leave]);
 
+  // another chapter can send the visitor here to play (the projection room's arcade link): the
+  // machine powers on at the arcade, comes into view, and offers the way back
+  const [back, setBack] = useState(null); // { from, label }
+  useEffect(() => {
+    const onArcade = (e) => {
+      setBack(e.detail ?? null);
+      clearTimeout(bootTimer.current);
+      setPower("on");
+      setView("arcade");
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const el = root.current;
+          if (!el) return;
+          const top = document.querySelector(".pocket-top")?.getBoundingClientRect().bottom ?? 56;
+          window.scrollTo({ top: Math.round(scrollY + el.getBoundingClientRect().top - top - 6), behavior: "instant" });
+        }),
+      );
+    };
+    addEventListener("pocket:arcade", onArcade);
+    return () => removeEventListener("pocket:arcade", onArcade);
+  }, []);
+
   // the screen takes the focus when it changes (the control that was tapped has usually gone)
   useEffect(() => {
     if (power !== "on") return;
@@ -436,6 +458,13 @@ export default function PocketCRT() {
             {on && view === "game" && current && <p className="pocket-deck-help">{TOUCH_HELP[current.id] ?? current.help}</p>}
             {on && view === "home" && <p className="pocket-deck-help">Four programs, as on the big screen: a terminal, four small original games, the case files and a read-me.</p>}
             {on && view === "arcade" && <p className="pocket-deck-help">Pick a game on the screen. Best scores stay in this browser. Sounds play only if sound is on.</p>}
+            {back && (
+              <p className="pocket-deck-file-links">
+                <a href={`#${back.from}`} onClick={() => setBack(null)}>
+                  ← {back.label}
+                </a>
+              </p>
+            )}
             {on && view === "terminal" && <p className="pocket-deck-help">Tap a command. The answers come from this site's own data.</p>}
             <p className="sr-only" role="status">
               {announce}

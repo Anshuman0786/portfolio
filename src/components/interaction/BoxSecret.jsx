@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { boxNote } from "../../content.js";
 import { createStore, useStore } from "../../lib/store.js";
 import { discover } from "../../lib/discoveries.js";
 import { sfx } from "../../audio/audioEngine.js";
@@ -16,7 +17,7 @@ import { scrollToScene } from "../../motion/timeline.js";
 // lifted. Clicking the box (or the plain link beside the project index) brings the camera to it,
 // the lid swings up, the note rises to be read; leaving reverses it.
 // In the reading layout (no camera) the same note opens as plain text beside the index.
-export const BOX_NOTE = "Not every idea made it into the film. The next one is still in the works.";
+const BOX_NOTE = boxNote;
 const LID = [1218, 650, 160, 40]; // the lid's bounding box in the painting
 // the lid's silhouette in % of that box: its thin top face, its front band and its left side band
 const LID_SHAPE = "polygon(0% 12%, 51% 2%, 99.4% 17%, 99.4% 95%, 27.5% 97.5%, 0% 72%)";

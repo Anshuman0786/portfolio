@@ -437,6 +437,9 @@ export const interests = [
   },
 ];
 
+// The slip of paper inside the unlabelled box in the archives (an optional object, both cuts).
+export const boxNote = "Not every idea made it into the film. The next one is still in the works.";
+
 // Optional discoveries. Never hide essential content behind these.
 export const discoveries = [
   { id: "scarf", label: "The wanderer's scarf" },

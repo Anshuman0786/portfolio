@@ -14,7 +14,7 @@ test.describe("one cut at a time", () => {
     const score = [];
     page.on("request", (r) => r.url().endsWith("unfinished-score.mp3") && score.push(r.url()));
     await page.goto("/#file-sentinel-ai");
-    await expect(page.locator("#file-sentinel-ai")).toHaveAttribute("open", "");
+    await expect(page.locator("#file-sentinel-ai h3")).toBeInViewport();
     await page.getByRole("button", { name: "Sound off" }).tap();
     await expect.poll(async () => (await probe(page)).music, { timeout: 10000 }).toBe(true);
 
@@ -41,8 +41,7 @@ test.describe("one cut at a time", () => {
     await expect(page.locator(".film, .stage, .film-overlay, .topbar")).toHaveCount(0);
     for (const id of CHAPTERS) expect(await ids(page, id), id).toBe(1);
     await expect(page.locator(".pocket-count")).toContainText("04 / 07");
-    await expect(page.locator("#file-sentinel-ai")).toHaveAttribute("open", "");
-    await expect(page.locator("#file-sentinel-ai summary")).toBeInViewport();
+    await expect(page.locator("#file-sentinel-ai h3")).toBeInViewport();
     await expect(page.getByRole("button", { name: "Sound on" })).toHaveAttribute("aria-pressed", "true");
     a = await probe(page);
     expect(a).toMatchObject({ on: true, state: "running" });
@@ -156,8 +155,8 @@ test.describe("when things fail", () => {
           await expect(page.locator(".js-only:visible")).toHaveCount(0);
         }
         // the dossiers are native <details>: they open without the app
-        await page.locator("#file-preza summary").scrollIntoViewIfNeeded();
-        await page.locator("#file-preza summary").tap();
+        await page.locator("#file-preza .pocket-file-more > summary").scrollIntoViewIfNeeded();
+        await page.locator("#file-preza .pocket-file-more > summary").tap();
         await expect(page.locator("#file-preza .pocket-file-body")).toBeVisible();
         // chapter links are plain anchors
         await page.goto("/#epilogue");
@@ -181,7 +180,7 @@ test.describe("when things fail", () => {
       // before any painting has arrived
       expect(await page.locator(".pocket-hero-art").evaluate((i) => i.complete && i.naturalWidth > 0)).toBe(false);
       await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
-      await expect(page.locator(".pocket-hero").getByRole("link", { name: /Explore my work/ })).toBeInViewport();
+      await expect(page.locator(".pocket-hero").getByRole("link", { name: /View projects/ })).toBeInViewport();
       await expect(page.locator(".pocket-hero-role")).toBeVisible();
       // unloaded scenes are a quiet hue at the right size: never white, never collapsed, no shimmer
       const frames = await page.evaluate(() =>
@@ -234,7 +233,7 @@ test.describe("when things fail", () => {
       await page.locator(".pocket-talk").getByRole("button", { name: "Who are you?" }).tap();
       await expect(page.locator(".pocket-answer")).toContainText("third-year");
       await under(page, "#file-preza");
-      await page.locator("#file-preza summary").tap();
+      await page.locator("#file-preza .pocket-file-more > summary").tap();
       await expect(page.locator("#file-preza .pocket-file-body")).toBeVisible();
       await powerOn(page);
       await openGame(page, "Snake");
@@ -342,7 +341,7 @@ test.describe("weight and speed (measured)", () => {
     await page.getByRole("button", { name: "How I learn" }).tap();
     await page.locator(".pocket-talk").getByRole("button", { name: "What do you work with?" }).tap();
     await under(page, "#file-preza");
-    await page.locator("#file-preza summary").tap();
+    await page.locator("#file-preza .pocket-file-more > summary").tap();
     await under(page, ".pocket-crt");
     await page.locator(".pocket-crt-power").tap();
     await expect(page.locator(".pocket-crt")).toHaveAttribute("data-power", "on", { timeout: 4000 });

@@ -12,6 +12,7 @@ import PocketCinema from "./PocketCinema.jsx";
 import PocketEpilogue, { PocketCredits } from "./PocketEpilogue.jsx";
 import { PocketArt } from "./PocketArt.jsx";
 import { usePocketScroll } from "./usePocketScroll.js";
+import PocketFallback from "./PocketFallback.jsx";
 
 // THE UNFINISHED · POCKET CUT
 // The phone edition: a vertical illustrated story in ordinary document flow. It is a separate
@@ -20,24 +21,19 @@ import { usePocketScroll } from "./usePocketScroll.js";
 // engines and audio engine. Nothing here pins the page, snaps the scroll or intercepts touch.
 // Everything is scoped to .pocket-shell (styles/pocket.css).
 
-// If a scene throws, keep its anchor and a way to the same content instead of blanking the page.
+// If a scene throws, the chapter is not lost: its anchor stays, and everything it says is shown as
+// plain text from content.js (PocketFallback), with a way to try the scene again.
 class SceneBoundary extends Component {
-  state = { failed: false };
+  state = { failed: false, attempt: 0 };
   static getDerivedStateFromError() {
     return { failed: true };
   }
   componentDidCatch(err) {
-    console.error("[the-unfinished] pocket scene failed, showing fallback", err);
+    console.error("[the-unfinished] pocket scene failed, showing its plain version", err);
   }
   render() {
-    if (!this.state.failed) return this.props.children;
-    return (
-      <section id={this.props.id} className="pocket-scene pocket-fallback">
-        <p>
-          This chapter couldn't load. Everything it shows is also in the <a href="/recruiter/">recruiter view</a>.
-        </p>
-      </section>
-    );
+    if (!this.state.failed) return <div key={this.state.attempt} className="pocket-scene-slot">{this.props.children}</div>;
+    return <PocketFallback id={this.props.id} onRetry={() => this.setState((s) => ({ failed: false, attempt: s.attempt + 1 }))} />;
   }
 }
 

@@ -30,7 +30,7 @@ const story = view === "story";
 // when the HTML served is for another view (e.g. a host serving index.html for an unknown path).
 const served = document.documentElement.dataset.view;
 // A slow bundle may arrive after the boot script's failsafe dropped to the no-JS layout: restore it.
-document.documentElement.classList.add("js");
+document.documentElement.classList.add("js", "enhanced");
 // Before the first render, so mount effects (e.g. the leader's "should I open?") see real values.
 if (story) {
   startShell();
@@ -62,5 +62,5 @@ else
     // the cut's chunk could not be fetched: leave the prerendered page as plain readable HTML.
     // Every flag that hides or pins content for an interactive page comes off, for both cuts, so
     // all the prerendered text (every journal page, every note) is laid out and reachable.
-    document.documentElement.classList.remove("js", "cine", "portrait", "intro-pending");
+    document.documentElement.classList.remove("js", "enhanced", "cine", "portrait", "intro-pending");
   });

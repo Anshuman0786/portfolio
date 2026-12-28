@@ -25,8 +25,17 @@ for (const [width, height] of POCKET_SIZES) {
       const h1 = page.getByRole("heading", { level: 1 });
       await expect(h1).toContainText("Unfinished");
       await expect(h1).toContainText(person.name);
+      // who he is, what he does and the three things most visitors want, before any interaction
       await expect(page.locator(".pocket-hero-role")).toContainText(person.role);
-      await expect(page.locator(".pocket-hero").getByRole("link", { name: /Explore my work/ })).toBeInViewport();
+      await expect(page.locator(".pocket-hero-pitch")).toHaveText(person.pitch);
+      await expect(page.locator(".pocket-hero")).toContainText(person.availability);
+      const hero = page.locator(".pocket-hero");
+      await expect(hero.getByRole("link", { name: /View projects/ })).toBeInViewport();
+      await expect(hero.getByRole("link", { name: "Résumé" })).toHaveAttribute("href", "/Anshuman-Nigam-Resume.pdf");
+      await expect(hero.getByRole("link", { name: "Résumé" })).toBeInViewport();
+      await expect(hero.getByRole("link", { name: "Contact", exact: true })).toHaveAttribute("href", "#epilogue");
+      // none of the hero's words are clipped by its box, at any size
+      expect(await hero.evaluate((h) => h.scrollHeight - h.clientHeight)).toBeLessThanOrEqual(1);
       await expect(page.locator(".pocket-hero").getByRole("link", { name: "Recruiter view" })).toHaveAttribute("href", "/recruiter/");
       await expect(page.locator(".pocket-top")).toBeInViewport();
       // one of each chapter anchor, in order, and no id used twice anywhere
@@ -58,9 +67,10 @@ for (const [width, height] of POCKET_SIZES) {
           alt: i.getAttribute("alt"),
         })),
       );
-      expect(art.map((a) => a.name)).toEqual(["wanderer.webp", "observatory-door.webp", "origins.webp", "workshop.webp", "archives.webp", "evolution.webp", "cinema.webp", "epilogue.webp"]);
+      // the eight portrait paintings, in story order (close shots reuse the same files)
+      expect([...new Set(art.map((a) => a.name))]).toEqual(["wanderer.webp", "observatory-door.webp", "origins.webp", "workshop.webp", "archives.webp", "evolution.webp", "cinema.webp", "epilogue.webp"]);
       for (const a of art) expect(a.attr, a.name).toBe(a.natural); // declared size is the real size: no layout shift
-      for (const a of art) if (a.name !== "observatory-door.webp") expect(a.alt.length, a.name).toBeGreaterThan(20);
+      for (const name of new Set(art.map((a) => a.name))) if (name !== "observatory-door.webp") expect(art.find((a) => a.name === name).alt.length, name).toBeGreaterThan(20);
       // the last link clears the bottom edge with room to spare
       await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
       const last = await page.locator(".pocket-credits-links a").last().boundingBox();
@@ -141,7 +151,7 @@ test.describe("navigation", () => {
     // a tap outside closes
     await button.tap();
     await expect(menu).toBeVisible();
-    await page.touchscreen.tap(195, 760);
+    await page.touchscreen.tap(300, 330); // the open sky of the painting
     await expect(menu).toBeHidden();
 
     // choosing a chapter closes the menu and goes there
@@ -180,13 +190,13 @@ test.describe("navigation", () => {
 
   test("hero: the work is one tap away; the story continues below", async ({ page }) => {
     await page.goto("/");
-    await page.locator(".pocket-hero").getByRole("link", { name: /Explore my work/ }).tap();
+    await page.locator(".pocket-hero").getByRole("link", { name: /View projects/ }).tap();
     await expect(page).toHaveURL(/#archives$/);
     await settled(page);
     await expect(page.locator("#archives-title")).toBeInViewport();
     await page.locator(".pocket-brand").tap();
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
-    await page.locator(".pocket-hero").getByRole("link", { name: /Continue the story/ }).tap();
+    await page.locator(".pocket-hero").getByRole("link", { name: /Read the story/ }).tap();
     await settled(page);
     await expect(page.locator("#origins-title")).toBeInViewport();
   });
@@ -211,20 +221,24 @@ test.describe("navigation", () => {
     await expect(page).toHaveURL(/\/recruiter\/$/);
   });
 
-  test("shared project links open that file where it lies", async ({ page }) => {
+  test("shared project links land on that file, opening it if it is one of the listed ones", async ({ page }) => {
+    // a featured file is already laid out in the page: the link lands on it
     await page.goto("/#file-sentinel-ai");
-    const file = page.locator("#file-sentinel-ai");
-    await expect(file).toHaveAttribute("open", "");
-    await expect(file.locator("summary")).toBeInViewport();
+    await expect(page.locator("#file-sentinel-ai h3")).toBeInViewport();
     await expect(page.locator(".pocket-count")).toContainText("04 / 07");
     await expect(page).toHaveURL(/#file-sentinel-ai$/); // the link is kept, not rewritten to #archives
     // the wide film's index anchor exists here too
     await page.goto("/#file-on-file");
     await expect(page.getByRole("heading", { name: "Also on file" })).toBeInViewport();
-    // a hash change (back/forward, an in-page link) reveals its file too
-    await page.evaluate(() => (location.hash = "#file-url-shortener"));
-    await expect(page.locator("#file-url-shortener")).toHaveAttribute("open", "");
-    await expect(page.locator("#file-url-shortener summary")).toBeInViewport();
+    // a listed file opens when it is the target, on load and on a hash change (back/forward, a link)
+    const listed = projects.find((p) => !p.featured);
+    await page.goto(`/#file-${listed.slug}`);
+    await expect(page.locator(`#file-${listed.slug}`)).toHaveAttribute("open", "");
+    await expect(page.locator(`#file-${listed.slug} summary`)).toBeInViewport();
+    const other = projects.filter((p) => !p.featured)[1];
+    await page.evaluate((id) => (location.hash = `#${id}`), `file-${other.slug}`);
+    await expect(page.locator(`#file-${other.slug}`)).toHaveAttribute("open", "");
+    await expect(page.locator(`#file-${other.slug} summary`)).toBeInViewport();
   });
 
   test("keyboard: skip link, visible focus, tab order reaches the story", async ({ page }) => {
@@ -336,11 +350,17 @@ test.describe("02 Origins", () => {
       await talkSection.getByRole("button", { name: t.q, exact: true }).tap();
       await expect(talkSection.getByRole("button", { name: t.q, exact: true })).toHaveAttribute("aria-pressed", "true");
       await expect(talkSection.locator('.pocket-questions [aria-pressed="true"]')).toHaveCount(1);
-      await expect(answer.locator(".pocket-answer-q")).toHaveText(t.q);
-      for (const line of t.a) await expect(answer).toContainText(line);
-      if (t.link) await expect(answer.getByRole("link")).toHaveAttribute("href", t.link.href);
-      else await expect(answer.getByRole("link")).toHaveCount(0);
+      const turn = answer.locator(".pocket-answer-turn").last();
+      await expect(turn.locator(".pocket-answer-q")).toHaveText(t.q);
+      for (const line of t.a) await expect(turn).toContainText(line);
+      if (t.link) await expect(turn.getByRole("link")).toHaveAttribute("href", t.link.href);
+      else await expect(turn.getByRole("link")).toHaveCount(0);
     }
+    // a conversation, in order: every question asked is still there with its answer
+    await expect(answer.locator(".pocket-answer-q")).toHaveText(talk.topics.map((t) => t.q));
+    await expect(answer).toHaveAttribute("role", "log");
+    // and a real person is one tap away for anything else
+    await expect(talkSection.getByRole("link", { name: "Write to me directly" })).toHaveAttribute("href", `mailto:${EMAIL}`);
     expect(requests).toEqual([]); // prepared answers: nothing is fetched or sent
   });
 
@@ -352,7 +372,7 @@ test.describe("02 Origins", () => {
     await expect(ask).toBeDisabled();
     await input.fill("which tech stack do you use?");
     await ask.tap();
-    await expect(answer.locator(".pocket-answer-q")).toHaveText("which tech stack do you use?");
+    await expect(answer.locator(".pocket-answer-q").last()).toHaveText("which tech stack do you use?");
     await expect(answer).toContainText(`${skills[0].group}: ${skills[0].items.join(", ")}.`);
     await expect(input).toHaveValue("");
     await expect(page.locator('.pocket-questions [aria-pressed="true"]')).toHaveCount(0); // typed, not one of the chips
@@ -362,7 +382,7 @@ test.describe("02 Origins", () => {
     await input.fill("what is your favourite colour & why?");
     await input.press("Enter");
     await expect(answer).toContainText(talk.fallback);
-    const mail = answer.getByRole("link", { name: "Send this question by email" });
+    const mail = answer.locator(".pocket-answer-turn").last().getByRole("link", { name: "Send this question by email" });
     const href = await mail.getAttribute("href");
     expect(href.startsWith(`mailto:${EMAIL}?subject=`)).toBe(true);
     expect(decodeURIComponent(href.split("&body=")[1])).toBe("what is your favourite colour & why?");
@@ -373,43 +393,97 @@ test.describe("02 Origins", () => {
 test.describe("04 Archives", () => {
   test.use(phone(390, 844));
 
-  test("nine real dossiers, featured first, opening in the page", async ({ page }) => {
+  test("every featured project is readable as it lies; the rest are a list that opens in the page", async ({ page }) => {
     await page.goto("/#archives");
-    const files = page.locator(".pocket-file");
-    await expect(files).toHaveCount(9);
-    expect(await files.evaluateAll((els) => els.map((e) => e.id))).toEqual(projects.map((p) => `file-${p.slug}`));
-    const featured = projects.filter((p) => p.featured).length;
-    expect(await page.evaluate(() => [...document.querySelectorAll(".pocket-files > *")].findIndex((e) => e.id === "file-on-file"))).toBe(featured + 1);
-    for (const p of projects) {
+    const featured = projects.filter((p) => p.featured);
+    const rest = projects.filter((p) => !p.featured);
+    await expect(page.locator(".pocket-file")).toHaveCount(projects.length); // the count is content.js's, not a constant
+    expect(await page.locator(".pocket-file").evaluateAll((els) => els.map((e) => e.id))).toEqual(projects.map((p) => `file-${p.slug}`));
+    await expect(page.locator(".pocket-files .pocket-cue")).toContainText(`${featured.length} featured files, ${rest.length} more on file`);
+    for (const p of featured) {
+      const file = page.locator(`#file-${p.slug}`);
+      expect(await file.evaluate((el) => el.tagName)).toBe("ARTICLE"); // not an accordion: nothing to open first
+      // title, what it is, role, summary, result, stack and links are all visible straight away
+      await expect(file.getByRole("heading", { level: 3 })).toHaveText(p.title);
+      await expect(file.locator("> .pocket-file-meta")).toHaveText(p.status ? `${p.kind} · ${p.status}` : p.kind);
+      await expect(file.locator("> .pocket-file-role")).toContainText(p.role);
+      await expect(file.getByText(p.summary, { exact: true })).toBeVisible();
+      if (p.outcome) await expect(file.locator("> .pocket-file-result")).toContainText(p.outcome);
+      for (const t of p.tech) await expect(file.locator("> .pocket-stack")).toContainText(t);
+      // links only where content.js records one, and real ones
+      const hrefs = await file.locator("> .pocket-file-links a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+      expect(hrefs).toEqual([p.live, p.github].filter(Boolean));
+      for (const h of hrefs) expect(VERIFIED_EXTERNAL.has(h), h).toBe(true);
+      // the longer detail is optional, in place
+      const more = file.locator(".pocket-file-more");
+      await expect(more).not.toHaveAttribute("open", "");
+      await more.locator("summary").scrollIntoViewIfNeeded();
+      await more.locator("summary").tap();
+      await expect(more).toHaveAttribute("open", "");
+      for (const pt of p.points) await expect(more).toContainText(pt);
+      if (p.problem) await expect(more).toContainText(p.problem);
+      else await expect(more.getByRole("heading", { name: "Problem" })).toHaveCount(0);
+    }
+    for (const p of rest) {
       const file = page.locator(`#file-${p.slug}`);
       const summary = file.locator("summary");
       await expect(summary.locator(".pocket-file-title")).toHaveText(p.title);
-      await expect(summary.locator(".pocket-file-meta")).toHaveText(p.status ? `${p.kind} · ${p.status}` : p.kind);
-      await expect(file).not.toHaveAttribute("open", "");
+      await expect(summary).toContainText(p.summary); // readable before it is opened
       await summary.scrollIntoViewIfNeeded();
       await summary.tap();
       await expect(file).toHaveAttribute("open", "");
       const body = file.locator(".pocket-file-body");
-      await expect(body).toContainText(p.summary);
       await expect(body).toContainText(p.role);
       for (const pt of p.points) await expect(body).toContainText(pt);
-      if (p.problem) await expect(body).toContainText(p.problem);
-      else await expect(body.getByRole("heading", { name: "Problem" })).toHaveCount(0);
-      if (p.outcome) await expect(body).toContainText(p.outcome);
       for (const t of p.tech) await expect(body.locator(".pocket-stack")).toContainText(t);
-      // links only where content.js records one
-      const hrefs = await body.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-      expect(hrefs).toEqual([p.live, p.github].filter(Boolean));
-      for (const h of hrefs) expect(VERIFIED_EXTERNAL.has(h), h).toBe(true);
     }
     await expect(page.locator("dialog[open]")).toHaveCount(0); // never a modal
-    await expect(page).toHaveURL(new RegExp(`#file-${projects.at(-1).slug}$`)); // the open file is shareable
+    await expect(page).toHaveURL(new RegExp(`#file-${rest.at(-1).slug}$`)); // the open file is shareable
     // SentinelAI is still described as in progress
-    await expect(page.locator("#file-sentinel-ai .pocket-file-meta")).toContainText("In progress");
-    // closing works too
-    await page.locator("#file-preza summary").scrollIntoViewIfNeeded();
-    await page.locator("#file-preza summary").tap();
-    await expect(page.locator("#file-preza")).not.toHaveAttribute("open", "");
+    await expect(page.locator("#file-sentinel-ai > .pocket-file-meta")).toContainText("In progress");
+    await expect(page.locator(".pocket-files").getByRole("link", { name: /All projects on one page/ })).toHaveAttribute("href", "/recruiter/#r-projects");
+  });
+
+  test("the unlabelled box is the painted box and opens; the far door opens as the page reaches it", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/#archives");
+    // the box: optional, physical, with its note also as real text
+    const box = page.locator(".pocket-box");
+    await under(page, ".pocket-box", 40);
+    await expect(box.locator(".pocket-box-caption")).toContainText("no label");
+    const flap = () => box.locator(".pocket-box-flap").evaluate((f) => ({ bg: f.querySelector("img").getAttribute("src"), m: new DOMMatrix(getComputedStyle(f).transform).m22 }));
+    expect((await flap()).bg).toContain("/the-unfinished/pocket/archives.webp"); // the painting's own lid
+    await box.getByRole("button", { name: "Open the unlabelled box" }).tap();
+    await expect(box).toHaveClass(/is-open/);
+    await expect(box.locator(".pocket-box-caption")).toContainText("Not every idea made it into the film. The next one is still in the works.");
+    await expect.poll(async () => (await flap()).m).toBeLessThan(0.5); // swung up on its rear edge
+    await box.getByRole("button", { name: "Close the box" }).tap();
+    await expect(box).not.toHaveClass(/is-open/);
+    // the door: two leaves cut from the painting, the next chapter's room behind them
+    const door = page.locator(".pocket-door");
+    await expect(door.locator(".pocket-door-room img")).toHaveAttribute("src", "/the-unfinished/pocket/evolution.webp");
+    const angle = () =>
+      door.locator(".pocket-door-left").evaluate((l) => {
+        const m = new DOMMatrix(getComputedStyle(l).transform);
+        return Math.round((Math.acos(Math.min(1, Math.abs(m.m11))) * 180) / Math.PI);
+      });
+    const place = async (frac) => {
+      await page.evaluate((frac) => {
+        const r = document.querySelector(".pocket-door").getBoundingClientRect();
+        scrollTo({ top: scrollY + r.top - innerHeight * frac, behavior: "instant" });
+      }, frac);
+      await page.waitForTimeout(1300);
+    };
+    await place(0.95); // just coming into view from below
+    expect(await angle()).toBeLessThan(10);
+    await place(0.1); // on screen
+    expect(await angle()).toBeGreaterThan(60);
+    await place(0.95); // scrolling back closes it again
+    expect(await angle()).toBeLessThan(10);
+    // nobody has to tap it: the next chapter simply follows in the page
+    expect(await door.evaluate((d) => d.getAttribute("aria-hidden"))).toBe("true");
+    expect(await page.evaluate(() => document.querySelector(".pocket-door").closest(".pocket-scene").nextElementSibling?.querySelector("#evolution, .pocket-scene")?.id ?? document.querySelector("#evolution")?.id)).toBe("evolution");
+    expect(errors).toEqual([]);
   });
 
   test("outbound links open a new tab safely and say so", async ({ page }) => {
@@ -587,7 +661,7 @@ test.describe("sound", () => {
     const reqs = audioRequests(page);
     await page.goto("/");
     await scrollThrough(page, 1);
-    await page.locator("#file-preza summary").tap();
+    await page.locator("#file-preza .pocket-file-more > summary").tap();
     expect((await probe(page)).state).toBe("none");
     expect(reqs).toEqual([]);
     await expect(page.getByRole("button", { name: "Sound off" })).toHaveAttribute("aria-pressed", "false");
@@ -605,7 +679,7 @@ test.describe("sound", () => {
     await under(page, "#archives", 300);
     await expect.poll(async () => (await probe(page)).scene).toBe("archives");
     // sounds made by the page's own controls never start a second score
-    await page.locator("#file-preza summary").tap();
+    await page.locator("#file-preza .pocket-file-more > summary").tap();
     await under(page, "#cinema", 500);
     await page.getByRole("group", { name: "Reels" }).getByRole("button", { name: "Story games" }).tap();
     expect((await probe(page)).voices).toBeLessThanOrEqual(2);

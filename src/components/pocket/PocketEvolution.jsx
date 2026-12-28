@@ -58,6 +58,11 @@ export default function PocketEvolution() {
           </li>
         ))}
       </ol>
+      <p className="pocket-inner pocket-onward pocket-onward-quiet">
+        <a href="#cinema">
+          Off the clock: the projection room <span aria-hidden="true">↓</span>
+        </a>
+      </p>
     </section>
   );
 }
