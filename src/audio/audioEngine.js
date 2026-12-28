@@ -1,20 +1,20 @@
 // Opt-in audio (Web Audio). Nothing is fetched or created until the visitor asks for sound with a
 // click or key press; if the browser refuses, the film carries on silently.
 //
-// Assets (public/the-unfinished/audio):
+// Assets (public/media/audio):
 //   film-leader.mp3   3.3 s countdown: three "tik-tok" cues, first transient at 0.287 / 1.253 /
 //                     2.238 s (decoded, −40 dB threshold). Their spacing (0.966 s, 0.985 s) drifts up
 //                     to 47 ms from the visual seconds, so each cue is sliced and placed on its beat.
-//   unfinished-score.mp3  32.8 s score; fades in from silence, tail is not faded
+//   score.mp3         32.8 s score; fades in from silence, tail is not faded
 // Every SFX is a pitched slice of the leader's real click: no synthesized or third-party sounds.
 // Where nothing fits (pencil, eraser, rumble) the engine stays silent on purpose.
 //
 // Graph: sources → [music: loop → lowpass → ambience → duck] / [sfx] → master (volume) → limiter.
+import { media } from "../lib/media.js";
 import { createStore, storage, KEYS } from "../lib/store.js";
 import { createArcadeAudio } from "./arcadeAudio.js";
 
-const BASE = "/the-unfinished/audio";
-const SRC = { leader: `${BASE}/film-leader.mp3`, score: `${BASE}/unfinished-score.mp3` };
+const SRC = { leader: media.audio("film-leader"), score: media.audio("score") };
 
 const CLICKS = [0.287, 1.253, 2.238]; // first transient of each cue in film-leader.mp3
 const BEATS = [0.3, 1.3, 2.3]; // where FilmLeader's digits turn (seconds from the countdown start)

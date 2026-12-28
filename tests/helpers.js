@@ -262,5 +262,21 @@ export const matrix = (page, selector) =>
     return { a: +m.a.toFixed(4), d: +m.d.toFixed(4), e: +m.e.toFixed(2), f: +m.f.toFixed(2) };
   });
 export const pmVars = (page, selector) =>
-  page.locator(selector).evaluate((el) => Object.fromEntries(["--pm", "--pm-in", "--pm-pass", "--pm-z", "--pm-u", "--pm-d"].map((n) => [n, Number(el.style.getPropertyValue(n) || NaN)])));
+  page.locator(selector).evaluate((el) => Object.fromEntries(["--pm", "--pm-in", "--pm-out", "--pm-pass", "--swing"].map((n) => [n, Number(el.style.getPropertyValue(n) || NaN)])));
 
+/**
+ * Put a Pocket Cut bridge stage at progress q of its hold: 0 as its stage reaches the header, 1 as
+ * the frame's travel past it is used up; above 1, that many travels beyond the release.
+ */
+export const stageAt = async (page, selector, q) => {
+  await page.evaluate(
+    ([sel, q]) => {
+      const el = document.querySelector(sel);
+      const stage = el.querySelector(".pocket-shot-stage, .pocket-desk-stage");
+      const top = document.querySelector(".pocket-top").getBoundingClientRect().bottom;
+      scrollTo({ top: scrollY + el.getBoundingClientRect().top - top + q * (el.offsetHeight - stage.offsetHeight), behavior: "instant" });
+    },
+    [selector, q],
+  );
+  await page.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))));
+};

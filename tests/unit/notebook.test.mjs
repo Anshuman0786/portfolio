@@ -141,39 +141,22 @@ describe("page typesetting", () => {
   });
 });
 
-describe("the archive door (04 → 05)", async () => {
-  const { DOOR, DOOR_OPEN, doorAngle, doorGap, doorOpening, doorArchY } = await import("../../src/motion/transitions.js");
-  test("closed before and after its part of the seam; opens monotonically to about 82°", () => {
+describe("the archive door on the wide film (04 → 05)", async () => {
+  // (the leaves' geometry itself is in tests/unit/bridges.test.mjs: both cuts share it)
+  const { DOOR_SWING, doorAngle, TRANSITIONS } = await import("../../src/motion/transitions.js");
+  test("shut before its part of the seam; opens monotonically to 89° and stays open", () => {
     assert.equal(doorAngle(0), 0);
-    assert.equal(doorAngle(DOOR_OPEN[0]), 0);
+    assert.equal(doorAngle(DOOR_SWING[0]), 0);
     let prev = 0;
-    for (let q = DOOR_OPEN[0]; q <= DOOR_OPEN[1] + 1e-9; q += 0.01) {
+    for (let q = DOOR_SWING[0]; q <= DOOR_SWING[1] + 1e-9; q += 0.01) {
       const a = doorAngle(q);
       assert.ok(a >= prev - 1e-12);
       prev = a;
     }
-    near((doorAngle(DOOR_OPEN[1]) * 180) / Math.PI, 82, 0.01);
-    near((doorAngle(1) * 180) / Math.PI, 82, 0.01, "stays open while the camera walks through");
+    near(doorAngle(DOOR_SWING[1]), 89, 1e-9);
+    near(doorAngle(1), 89, 1e-9, "stays open while the camera walks through");
   });
-  test("the gap between the leaves starts at nothing at the seam and never exceeds the opening", () => {
-    const [a0, a1] = doorGap(0);
-    near(a0, DOOR.seam, 1e-9);
-    near(a1, DOOR.seam, 1e-9);
-    assert.equal(doorOpening(0), null);
-    for (let deg = 5; deg <= 82; deg += 7) {
-      const [x0, x1] = doorGap((deg * Math.PI) / 180);
-      assert.ok(x0 > DOOR.left && x1 < DOOR.right && x1 > x0);
-      near((x0 + x1) / 2, DOOR.seam, 1e-9, "symmetrical about the seam");
-    }
-  });
-  test("the room beyond is cut exactly to the arch: every point is under the arch and above the floor", () => {
-    const pts = doorOpening((70 * Math.PI) / 180);
-    assert.ok(pts.length >= 12);
-    for (const [x, y] of pts) {
-      assert.ok(x >= DOOR.left && x <= DOOR.right);
-      assert.ok(y >= doorArchY(x) - 1e-9 && y <= DOOR.floor + 1e-9);
-    }
-    near(doorArchY(DOOR.seam), DOOR.top, 1e-9);
-    near(doorArchY(DOOR.left), DOOR.spring, 1e-9);
+  test("there is a seam out of every chapter but the last", () => {
+    assert.deepEqual(Object.keys(TRANSITIONS), ["wanderer", "origins", "workshop", "archives", "evolution", "cinema"]);
   });
 });

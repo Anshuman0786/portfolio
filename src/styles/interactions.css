@@ -3,44 +3,6 @@
   color: var(--on-paper);
 }
 
-.tool {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0.4rem 0.75rem;
-  border: 1px solid rgba(39, 36, 29, 0.45);
-  border-radius: 2px;
-  background: rgba(255, 252, 240, 0.4);
-  color: var(--on-paper);
-  font: 500 0.86rem/1 var(--font-body);
-  cursor: pointer;
-  transition: background var(--quick) var(--ease-out);
-}
-
-.tool:hover:not(:disabled) {
-  background: rgba(255, 252, 240, 0.85);
-}
-
-.tool[aria-pressed="true"] {
-  background: var(--on-paper);
-  color: var(--paper);
-  border-color: var(--on-paper);
-}
-
-.tool:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.tool-danger {
-  background: var(--rust);
-  border-color: var(--rust);
-  color: var(--ivory);
-}
-
-.tool-danger:hover:not(:disabled) {
-  background: #6d2f27;
-}
-
 .hp {
   position: absolute;
   left: -9999px;
@@ -577,30 +539,6 @@ html.cine .journal-open .hotspot-label {
 
 .terminal .meta {
   color: #9db58a;
-}
-
-.terminal-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.terminal .tool {
-  background: #1d261b;
-  color: #d8efcb;
-  border-color: #6f8a62;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-}
-
-.terminal .tool:hover:not(:disabled) {
-  background: #2a3827;
-}
-
-.terminal .tool[aria-pressed="true"] {
-  background: #1d261b;
-  color: #d8efcb;
 }
 
 .terminal-log {
@@ -1471,29 +1409,6 @@ html:not(.cine) .cab-screen {
 html:not(.cine) .cab-glass {
   aspect-ratio: auto;
   min-height: 460px;
-}
-
-.cab-deck {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  justify-content: center;
-  margin-top: 0.7rem;
-  height: 1.6rem;
-}
-
-.cab-deck i {
-  width: 12px;
-  height: 24px;
-  border-radius: 6px 6px 2px 2px;
-  background: linear-gradient(#a33a2e, #6d241c);
-}
-
-.cab-deck b {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #f0c780, #b9853f);
 }
 
 /* ─── dossier cards ───────────────────────────────────────────────────────── */

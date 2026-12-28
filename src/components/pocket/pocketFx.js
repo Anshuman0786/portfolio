@@ -12,7 +12,11 @@
 // <canvas data-fx="dust" data-fx-opts='{"n":30}'>; a warp reads the painting from the <img>
 // inside the nearest [data-fx-host].
 const TAU = Math.PI * 2;
-const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
+// Backing-store density by kind. Motes are soft discs and lose nothing at one canvas pixel per
+// CSS pixel; streaks and the redrawn painting keep a little more. A stage is a whole screen, so
+// this is most of what the atmosphere costs.
+const DENSITY = { dust: 1, rain: 1.5, warp: 1.5 };
+const dpr = (kind) => Math.min(window.devicePixelRatio || 1, DENSITY[kind] ?? 1);
 
 const sprites = new Map();
 function mote(rgb) {
@@ -71,7 +75,7 @@ export function createFx(canvas) {
     stale = false;
     w = canvas.clientWidth;
     h = canvas.clientHeight;
-    k = dpr();
+    k = dpr(kind);
     const cw = Math.max(1, Math.round(w * k));
     const ch = Math.max(1, Math.round(h * k));
     if (canvas.width !== cw || canvas.height !== ch) {
@@ -89,6 +93,10 @@ export function createFx(canvas) {
   };
 
   function dust(now, dt, pm) {
+    // slow drift: every other frame is plenty
+    if (now - last < 30) return;
+    dt = Math.min(0.1, last ? (now - last) / 1000 : dt);
+    last = now;
     const s = mote(opts.rgb);
     const a = (opts.angle * Math.PI) / 180;
     const vx = Math.cos(a) * opts.speed;

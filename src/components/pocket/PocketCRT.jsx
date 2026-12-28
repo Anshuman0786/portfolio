@@ -5,6 +5,8 @@ import { sfx } from "../../audio/audioEngine.js";
 import { about, person, projects, site } from "../../content.js";
 import { COMMANDS } from "../interaction/Terminal.jsx";
 import { PocketArt, PocketLink, Fx } from "./PocketArt.jsx";
+import { useBack } from "../../lib/back.js";
+import { jumpToChapter } from "./usePocketScroll.js";
 
 // The workshop computer on a phone: one painted machine and one live screen. Not a modal, not a
 // second page.
@@ -157,6 +159,21 @@ export default function PocketCRT() {
     addEventListener("pocket:arcade", onArcade);
     return () => removeEventListener("pocket:arcade", onArcade);
   }, []);
+
+  // The header's Back goes one level at a time: game → arcade → the machine's desktop → the
+  // room; and once the machine is off, back to the chapter that sent the visitor here.
+  useBack("Power off", powerOff, power !== "off");
+  useBack("Back to desktop", () => setView("home"), power === "on" && view !== "home" && view !== "game");
+  useBack("Back to arcade", leaveGame, power === "on" && view === "game");
+  useBack(
+    back?.label ?? "",
+    () => {
+      const from = back.from;
+      setBack(null);
+      jumpToChapter(from);
+    },
+    !!back && power === "off",
+  );
 
   // the screen takes the focus when it changes (the control that was tapped has usually gone)
   useEffect(() => {

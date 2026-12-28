@@ -4,19 +4,33 @@ import { useStore } from "../../lib/store.js";
 import { chapterStore } from "../../lib/chapter.js";
 import { motionStore, setReducedMotion } from "../../motion/preferences.js";
 import { audioStore, toggleSound } from "../../audio/audioEngine.js";
+import { backStore, goBack } from "../../lib/back.js";
+import { jumpToChapter } from "./usePocketScroll.js";
 
-// The one piece of chrome: a sticky bar with the title, where you are (03 / 07 and a hairline of
-// progress), sound, and the chapter menu. The menu is a plain disclosure, not a modal: Escape or
-// a tap outside closes it, choosing a chapter closes it and follows the link.
+// The one piece of chrome: a sticky bar with Back, the title, where you are (03 / 07 and a
+// hairline of progress), Next, sound, and the chapter menu. The menu is a plain disclosure, not a
+// modal: Escape or a tap outside closes it, choosing a chapter closes it and follows the link.
+//
+// Back is always there and always one step: out of whatever is open (a game, a program, the
+// computer: lib/back.js), otherwise to the previous chapter. Back and Next land on the chapter
+// itself, past its way in, at once; the jump is a real history entry, so the browser's own Back
+// returns from it.
 export default function PocketNav() {
   const active = useStore(chapterStore, (s) => s.id);
   const sound = useStore(audioStore);
   const motion = useStore(motionStore);
+  const way = useStore(backStore);
   const [open, setOpen] = useState(false);
   const button = useRef(null);
   const menu = useRef(null);
   const list = film.chapters;
   const i = Math.max(0, list.findIndex((c) => c.id === active));
+  const prev = list[i - 1];
+  const next = list[i + 1];
+  const back = () => {
+    setOpen(false);
+    if (!goBack() && prev) jumpToChapter(prev.id);
+  };
 
   useEffect(() => {
     if (!open) return undefined;
@@ -39,7 +53,19 @@ export default function PocketNav() {
 
   return (
     <>
-      <header className="pocket-top">
+      <header className={`pocket-top${way.label ? " has-way-back" : ""}`}>
+        <button
+          type="button"
+          className="pocket-top-btn pocket-back js-only"
+          onClick={back}
+          disabled={!way.label && !prev}
+          aria-label={way.label ?? (prev ? `Back: ${prev.label}` : "Back (this is the first chapter)")}
+        >
+          <span aria-hidden="true">←</span>
+          <span className="pocket-back-label" aria-hidden="true">
+            {way.label ?? "Back"}
+          </span>
+        </button>
         <a className="pocket-brand" href="#wanderer" aria-label={`${film.title}: back to the beginning`}>
           {film.title}
         </a>
@@ -51,6 +77,18 @@ export default function PocketNav() {
             Chapter {i + 1} of {list.length}: {list[i].label}
           </span>
         </p>
+        <button
+          type="button"
+          className="pocket-top-btn pocket-next js-only"
+          onClick={() => {
+            setOpen(false);
+            if (next) jumpToChapter(next.id);
+          }}
+          disabled={!next}
+          aria-label={next ? `Next: ${next.label}` : "Next (this is the last chapter)"}
+        >
+          <span aria-hidden="true">→</span>
+        </button>
         <button
           type="button"
           className="pocket-top-btn pocket-sound js-only"

@@ -12,9 +12,22 @@ import { createPocketMotion } from "./pocketMotion.js";
 //     no React render and no style recalculation of the page per scroll frame)
 //   · deep links: a hash naming a project file opens that file
 //   · the next shots' paintings start loading 1.5 screens ahead, so no scene arrives blank
+//   · the visitor's place: when the screen changes shape (a phone turned on its side), the page
+//     is put back at the same point of the same chapter
 //   · the camera: how far each frame has travelled up the screen, handed to pocketMotion.js in
 //     this same per-frame job (one scroll listener, one scheduler for the whole page)
 const IDS = film.chapters.map((c) => c.id);
+
+/**
+ * Go to a chapter: at once, onto the chapter itself (past its way in: the styles give each
+ * chapter's anchor that landing), as a history entry the browser's own Back returns from.
+ */
+export function jumpToChapter(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (hashId() !== id) history.pushState(history.state, "", id === IDS[0] ? location.pathname + location.search : `#${id}`);
+  el.scrollIntoView({ behavior: "instant", block: "start" });
+}
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 export function usePocketScroll(rootRef) {
@@ -42,9 +55,11 @@ export function usePocketScroll(rootRef) {
     };
 
     let motion = null;
+    let place = null; // { el, at }: the chapter under the reading line, and how far through it
+    const readingLine = (top) => top + (innerHeight - top) * 0.42;
     const update = () => {
       const top = header?.getBoundingClientRect().bottom ?? 56;
-      const line = top + (innerHeight - top) * 0.42;
+      const line = readingLine(top);
       let idx = 0;
       let rect = null;
       for (let i = 0; i < sections.length; i++) {
@@ -55,6 +70,7 @@ export function usePocketScroll(rootRef) {
         }
       }
       const progress = rect ? clamp((line - rect.top) / Math.max(1, rect.height)) : 0;
+      if (rect && sections[idx]) place = { el: sections[idx], at: (line - rect.top) / Math.max(1, rect.height) };
       const max = document.documentElement.scrollHeight - innerHeight;
       const done = (max > 0 ? clamp(scrollY / max) : 0).toFixed(4);
       if (bar && done !== shown) bar.style.transform = `scaleX(${(shown = done)})`;
@@ -66,6 +82,34 @@ export function usePocketScroll(rootRef) {
       motion?.frame(top); // last: it writes styles, everything above only reads
     };
     const schedule = () => requestFrame(update);
+    // (the place is noted as the page scrolls, not a frame later: a rotation straight after a
+    // jump must still know where the visitor was)
+    const onScroll = () => {
+      const top = header?.getBoundingClientRect().bottom ?? 56;
+      const line = readingLine(top);
+      for (let i = sections.length - 1; i >= 0; i--) {
+        const r = sections[i].getBoundingClientRect();
+        if (i && r.top > line) continue;
+        place = { el: sections[i], at: (line - r.top) / Math.max(1, r.height) };
+        break;
+      }
+      schedule();
+    };
+    // A change of the screen's shape re-lays the whole story out (the stages are a screen tall):
+    // put the visitor back where they were. The address bar sliding away is not such a change.
+    let shape = [innerWidth, innerHeight];
+    const onResize = () => {
+      const turned = innerWidth !== shape[0] || Math.abs(innerHeight - shape[1]) > 140;
+      shape = [innerWidth, innerHeight];
+      const keep = turned ? place : null;
+      if (!keep) return schedule();
+      requestAnimationFrame(() => {
+        const r = keep.el.getBoundingClientRect();
+        const top = header?.getBoundingClientRect().bottom ?? 56;
+        window.scrollTo({ top: Math.max(0, Math.round(scrollY + r.top + keep.at * r.height - readingLine(top))), behavior: "instant" });
+        update();
+      });
+    };
     motion = createPocketMotion(root, schedule);
 
     // #file-<slug> (shared project links, back/forward): open that file where it stands
@@ -107,13 +151,24 @@ export function usePocketScroll(rootRef) {
         : null;
     if (ahead) lazy.forEach((img) => ahead.observe(img));
 
-    // chapter links glide; the first load and deep links land at once (class added on first input)
+    // every link to a chapter (the menu, the hero's buttons, "see the work") jumps: gliding there
+    // would run the bridges between as a blur
+    const onLink = (e) => {
+      const a = e.target.closest?.('a[href^="#"]');
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const id = a.getAttribute("href").slice(1);
+      if (!IDS.includes(id) || !root.contains(a)) return;
+      e.preventDefault();
+      jumpToChapter(id);
+    };
+    root.addEventListener("click", onLink);
+    // links within a chapter glide; the first load and deep links land at once (class added on first input)
     const smooth = () => document.documentElement.classList.add("pocket-smooth");
 
     const opts = { passive: true };
-    addEventListener("scroll", schedule, opts);
-    addEventListener("resize", schedule);
-    addEventListener("orientationchange", schedule);
+    addEventListener("scroll", onScroll, opts);
+    addEventListener("resize", onResize);
+    addEventListener("orientationchange", onResize);
     addEventListener("load", schedule);
     addEventListener("hashchange", onHash);
     for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"]) {
@@ -126,15 +181,16 @@ export function usePocketScroll(rootRef) {
     update();
 
     return () => {
-      removeEventListener("scroll", schedule, opts);
-      removeEventListener("resize", schedule);
-      removeEventListener("orientationchange", schedule);
+      removeEventListener("scroll", onScroll, opts);
+      removeEventListener("resize", onResize);
+      removeEventListener("orientationchange", onResize);
       removeEventListener("load", schedule);
       removeEventListener("hashchange", onHash);
       for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"]) {
         removeEventListener(ev, releaseHold, opts);
         removeEventListener(ev, smooth);
       }
+      root.removeEventListener("click", onLink);
       ro?.disconnect();
       ahead?.disconnect();
       motion.stop();

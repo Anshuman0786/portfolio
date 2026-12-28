@@ -1,3 +1,4 @@
+import { useBack } from "../../lib/back.js";
 import { useEffect, useRef } from "react";
 import { motionStore } from "../../motion/preferences.js";
 import { useArcade, hasSession, padGlyph, padName } from "../../arcade/useArcade.js";
@@ -52,6 +53,7 @@ export default function ArcadeScreen({ hostId, active = true, onBack, backLabel 
     lastGame.current = a.gameId;
     a.leave();
   };
+  useBack("Back to arcade", toMenu, active && !!a.gameId);
   const start = () => {
     a.start();
     screen.current?.focus({ preventScroll: true });

@@ -114,8 +114,6 @@ export function closeFocus({ instant = false } = {}) {
   animate(0, instant ? 0 : LEAVE_MS, finishClose);
 }
 
-export const isFocused = (id) => current?.id === id && focusStore.get().state !== "story";
-
 if (typeof window !== "undefined") {
   // Escape closes (components that own a deeper level, e.g. a running game, stop propagation first).
   addEventListener("keydown", (e) => {

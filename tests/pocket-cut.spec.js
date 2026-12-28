@@ -31,7 +31,7 @@ for (const [width, height] of POCKET_SIZES) {
       await expect(page.locator(".pocket-hero")).toContainText(person.availability);
       const hero = page.locator(".pocket-hero");
       await expect(hero.getByRole("link", { name: /View projects/ })).toBeInViewport();
-      await expect(hero.getByRole("link", { name: "Résumé" })).toHaveAttribute("href", "/Anshuman-Nigam-Resume.pdf");
+      await expect(hero.getByRole("link", { name: "Résumé" })).toHaveAttribute("href", "/media/documents/anshuman-nigam-resume.pdf");
       await expect(hero.getByRole("link", { name: "Résumé" })).toBeInViewport();
       await expect(hero.getByRole("link", { name: "Contact", exact: true })).toHaveAttribute("href", "#epilogue");
       // none of the hero's words are clipped by its box, at any size
@@ -67,11 +67,15 @@ for (const [width, height] of POCKET_SIZES) {
           alt: i.getAttribute("alt"),
         })),
       );
-      // the eight portrait paintings (close shots, nearer planes and the ways in reuse the same files)
-      expect([...new Set(art.map((a) => a.name))].sort()).toEqual(["archives.webp", "cinema.webp", "epilogue.webp", "evolution.webp", "observatory-door.webp", "origins.webp", "wanderer.webp", "workshop.webp"]);
+      // the seven portrait paintings (close shots and nearer planes reuse the same files)
+      expect([...new Set(art.map((a) => a.name))].sort()).toEqual(["archives.webp", "cinema.webp", "epilogue.webp", "evolution.webp", "origins.webp", "wanderer.webp", "workshop.webp"]);
       for (const a of art) expect(a.attr, a.name).toBe(a.natural); // declared size is the real size: no layout shift
       // each chapter's painting is described once; its other uses are scenery (empty alt)
-      for (const name of new Set(art.map((a) => a.name))) if (name !== "observatory-door.webp") expect(art.filter((a) => a.name === name && a.alt.length > 20), name).toHaveLength(1);
+      for (const name of new Set(art.map((a) => a.name))) expect(art.filter((a) => a.name === name && a.alt.length > 20), name).toHaveLength(1);
+      // the five paintings that join chapters: all loaded by now, at their real size, undescribed
+      const plates = await page.evaluate(() => [...document.querySelectorAll(".pm-plate img")].map((i) => ({ name: i.getAttribute("src").split("/").pop(), ok: i.complete && i.naturalWidth === Number(i.getAttribute("width")), alt: i.alt })));
+      expect([...new Set(plates.map((p) => p.name))].sort()).toEqual(["01-observatory-doorway.webp", "02-shared-desk.webp", "03-archive-threshold.webp", "04-archive-doors.webp", "06-cinema-screen.webp", "evolution.webp"]);
+      for (const p of plates) expect(p, p.name).toMatchObject({ ok: true, alt: "" });
       // the last link clears the bottom edge with room to spare
       await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
       const last = await page.locator(".pocket-credits-links a").last().boundingBox();
@@ -115,9 +119,13 @@ for (const [width, height] of POCKET_SIZES) {
     test("every chapter anchor lands its chapter under the header and names it", async ({ page }) => {
       for (const [i, id] of CHAPTERS.entries()) {
         await page.goto(`/#${id}`);
-        const top = await topOf(page, `#${id}`);
+        await page.waitForSelector("html.pm-on", { state: "attached" });
         const bar = await headerBottom(page);
-        expect(Math.abs(top - (i === 0 ? bar : bar + 6)), id).toBeLessThanOrEqual(8);
+        // a chapter link lands on the chapter itself: its stage right under the header with the
+        // way in already over (the workshop: its heading, just past the desk)
+        const landing = id === "wanderer" ? "#wanderer" : id === "workshop" ? ".pocket-workshop .pocket-heading" : `#${id} .pocket-shot-stage`;
+        expect(Math.abs((await topOf(page, landing)) - bar), id).toBeLessThanOrEqual(2);
+        if (id !== "wanderer" && id !== "workshop") await expect(page.locator(`#${id} .pocket-shot`)).toHaveClass(/pm-passed/);
         await expect(page.locator(".pocket-count")).toContainText(`${film.chapters[i].no} / 07`);
         await expect(page.locator(".pocket-count .sr-only")).toHaveText(`Chapter ${i + 1} of 7: ${film.chapters[i].label}`);
         await expect(page.locator(`#${id}`).getByRole("heading", { level: i === 0 ? 1 : 2 })).toBeVisible();
@@ -161,7 +169,8 @@ test.describe("navigation", () => {
     await expect(menu).toBeHidden();
     await expect(page).toHaveURL(/#evolution$/);
     await settled(page);
-    expect(Math.abs((await topOf(page, "#evolution")) - (await headerBottom(page)) - 6)).toBeLessThanOrEqual(8);
+    expect(Math.abs((await topOf(page, "#evolution .pocket-shot-stage")) - (await headerBottom(page)))).toBeLessThanOrEqual(2);
+    await expect(page.locator("#evolution .pocket-shot")).toHaveClass(/pm-passed/);
     await expect(page.locator(".pocket-count")).toContainText("05 / 07");
     await button.tap();
     await expect(menu.locator('a[aria-current="location"]')).toHaveText(/Evolution/);
@@ -212,7 +221,7 @@ test.describe("navigation", () => {
     await expect(page.locator("[id^=project-]")).toHaveCount(9);
     await expect(page.locator(".pocket-shell")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-    await page.getByRole("link", { name: "Watch the film version", exact: true }).click();
+    await page.getByRole("link", { name: "Back to the film", exact: true }).click();
     await expect(page.locator(".pocket-shell")).toBeVisible();
     expect(errors).toEqual([]);
   });
@@ -276,7 +285,7 @@ test.describe("structure and accessibility", () => {
     }
     // the ways in (the doorway, the far door, the photograph, the screen, the cabinet, the desk) are
     // scenery, not chapters: hidden from assistive tech, their pictures undescribed
-    const scenery = await page.evaluate(() => [...document.querySelectorAll(".pm-from, .pocket-pan, .pm-near")].map((e) => ({ hidden: e.closest('[aria-hidden="true"]') !== null, alts: [...e.querySelectorAll("img")].map((i) => i.alt) })));
+    const scenery = await page.evaluate(() => [...document.querySelectorAll(".pm-from, .pocket-desk, .pm-near")].map((e) => ({ hidden: e.closest('[aria-hidden="true"]') !== null, alts: [...e.querySelectorAll("img")].map((i) => i.alt) })));
     expect(scenery).toHaveLength(7);
     for (const s of scenery) {
       expect(s.hidden).toBe(true);
@@ -458,7 +467,7 @@ test.describe("04 Archives", () => {
     await under(page, ".pocket-box", 40);
     await expect(box.locator(".pocket-box-caption")).toContainText("no label");
     const flap = () => box.locator(".pocket-box-flap").evaluate((f) => ({ bg: f.querySelector("img").getAttribute("src"), m: new DOMMatrix(getComputedStyle(f).transform).m22 }));
-    expect((await flap()).bg).toContain("/the-unfinished/pocket/archives.webp"); // the painting's own lid
+    expect((await flap()).bg).toContain("/media/mobile/archives.webp"); // the painting's own lid
     await box.getByRole("button", { name: "Open the unlabelled box" }).tap();
     await expect(box).toHaveClass(/is-open/);
     await expect(box.locator(".pocket-box-caption")).toContainText("Not every idea made it into the film. The next one is still in the works.");
@@ -467,7 +476,7 @@ test.describe("04 Archives", () => {
     await expect(box).not.toHaveClass(/is-open/);
     // the far door is the way into the next chapter (tests/pocket-motion.spec.js walks through it)
     expect(await page.evaluate(() => document.querySelector(".pocket-box").closest(".pocket-scene").parentElement.nextElementSibling?.querySelector(".pocket-scene")?.id)).toBe("evolution");
-    await expect(page.locator(".pocket-shot-evolution .pm-leaf img").first()).toHaveAttribute("src", "/the-unfinished/pocket/archives.webp");
+    await expect(page.locator(".pocket-shot-evolution .pm-leaf").first()).toHaveAttribute("src", "/media/transitions/04-archive-doors.webp");
     expect(errors).toEqual([]);
   });
 
@@ -514,7 +523,7 @@ test.describe("05 Evolution", () => {
     await expect(notes.first()).toContainText(milestones[0].evidence.text);
     // the Preza evidence is the real screenshot from the repo
     const shot = notes.nth(2).locator(".pocket-evidence img");
-    await expect(shot).toHaveAttribute("src", "/the-unfinished/evidence/preza.webp");
+    await expect(shot).toHaveAttribute("src", "/media/projects/preza-storefront.webp");
     await expect.poll(() => shot.evaluate((i) => i.complete && i.naturalWidth)).toBe(640);
     // in-page evidence links stay in the page
     await notes.nth(3).getByRole("link", { name: "Open the archives" }).tap();
@@ -545,11 +554,11 @@ test.describe("06 Beyond the Code", () => {
     for (const gap of [0, 260, -180]) {
       await under(page, ".pocket-shot-cinema", gap);
       await settled(page);
-      const [frame, art, proj] = await Promise.all([".pocket-shot-cinema .pocket-shot-frame", ".pocket-shot-cinema .pm-cam > .pocket-art", ".pocket-projection"].map((sel) => page.locator(sel).boundingBox()));
+      const [frame, art, proj] = await Promise.all([".pocket-shot-cinema .pocket-shot-frame", ".pocket-shot-cinema .pm-world > .pocket-art", ".pocket-projection"].map((sel) => page.locator(sel).boundingBox()));
       expect((proj.x - art.x) / art.width).toBeCloseTo(0.23, 2);
       expect((proj.y - art.y) / art.height).toBeCloseTo(0.246, 2);
       expect(proj.width / art.width).toBeCloseTo(0.55, 2);
-      expect(frame.width / frame.height).toBeCloseTo(941 / 1672, 2);
+      expect(art.width / art.height).toBeCloseTo(941 / 1672, 2); // the painting keeps its own shape, whatever the stage's
       // and inside the frame: the screen's picture never leaves its physical boundaries
       expect(proj.x).toBeGreaterThanOrEqual(frame.x);
       expect(proj.x + proj.width).toBeLessThanOrEqual(frame.x + frame.width + 0.5);
@@ -616,8 +625,8 @@ test.describe("07 Epilogue", () => {
     const reach = page.locator(".pocket-reach");
     await expect(reach.getByRole("link", { name: new RegExp(EMAIL) })).toHaveAttribute("href", `mailto:${EMAIL}`);
     const resume = reach.getByRole("link", { name: /résumé/i });
-    await expect(resume).toHaveAttribute("href", "/Anshuman-Nigam-Resume.pdf");
-    expect((await request.get("/Anshuman-Nigam-Resume.pdf")).status()).toBe(200);
+    await expect(resume).toHaveAttribute("href", "/media/documents/anshuman-nigam-resume.pdf");
+    expect((await request.get("/media/documents/anshuman-nigam-resume.pdf")).status()).toBe(200);
     for (const s of socials) await expect(reach.getByRole("link", { name: new RegExp(`^${s.label}`) })).toHaveAttribute("href", s.href);
     // the field in view is not hidden behind anything fixed when focused (keyboard-friendly: in flow)
     await page.getByLabel("Message").tap();
@@ -677,7 +686,7 @@ test.describe("sound", () => {
     await under(page, "#cinema", 500);
     await page.getByRole("group", { name: "Reels" }).getByRole("button", { name: "Story games" }).tap();
     expect((await probe(page)).voices).toBeLessThanOrEqual(2);
-    expect(reqs.filter((r) => r.endsWith("unfinished-score.mp3"))).toHaveLength(1);
+    expect(reqs.filter((r) => r.endsWith("/audio/score.mp3"))).toHaveLength(1);
     await page.getByRole("button", { name: "Sound on" }).tap();
     await expect(page.getByRole("button", { name: "Sound off" })).toHaveAttribute("aria-pressed", "false");
     await expect.poll(async () => (await probe(page)).music).toBe(false);
@@ -810,17 +819,30 @@ test.describe("reduced motion", () => {
 test.describe("scroll-led motion", () => {
   test.use(phone(390, 844));
 
-  test("native scroll is never intercepted: no wheel/touch preventDefault, no snapping, no pinned stage", async ({ page }) => {
+  test("native scroll is never intercepted: no wheel/touch preventDefault, no snapping, no lock; only the bridge stages hold", async ({ page }) => {
     await page.goto("/");
     const css = await page.evaluate(() => ({
       snap: getComputedStyle(document.documentElement).scrollSnapType,
       bodySnap: getComputedStyle(document.body).scrollSnapType,
-      sticky: [...document.querySelectorAll(".pocket-main *")].filter((e) => ["sticky", "fixed"].includes(getComputedStyle(e).position)).length,
+      // the only things that hold still are the six bridge stages: each one screen tall at most,
+      // each inside a frame it travels less than a screen through. Nothing is fixed.
+      held: [...document.querySelectorAll(".pocket-main *")].filter((e) => ["sticky", "fixed"].includes(getComputedStyle(e).position)).map((e) => ({
+        cls: e.className,
+        position: getComputedStyle(e).position,
+        screens: e.offsetHeight / innerHeight,
+        travel: (e.parentElement.offsetHeight - e.offsetHeight) / innerHeight,
+      })),
       touch: getComputedStyle(document.querySelector(".pocket-main")).touchAction,
     }));
     expect(css.snap).toBe("none");
     expect(css.bodySnap).toBe("none");
-    expect(css.sticky).toBe(0); // only the header (outside main) is sticky
+    expect(css.held.map((h) => h.cls)).toEqual(["pocket-shot-stage", "pocket-desk-stage", "pocket-shot-stage", "pocket-shot-stage", "pocket-shot-stage", "pocket-shot-stage"]);
+    for (const h of css.held) {
+      expect(h.position).toBe("sticky");
+      expect(h.screens, h.cls).toBeLessThanOrEqual(1);
+      expect(h.travel, h.cls).toBeGreaterThan(0.5);
+      expect(h.travel, h.cls).toBeLessThanOrEqual(0.8);
+    }
     expect(css.touch).toBe("auto");
     // a real finger swipe on the story scrolls the document
     const t = await touches(page);

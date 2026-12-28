@@ -1,8 +1,7 @@
 import { useRef, useState } from "react";
 import { milestones, film } from "../content.js";
 import { useScene, viewport } from "../motion/timeline.js";
-import { site } from "../content.js";
-import { ART } from "../components/experience/World.jsx";
+import { media } from "../lib/media.js";
 
 // Chapter 05: the investigation wall. Real milestones are pinned documents on a dark olive board,
 // joined by the same rust thread that left the archive folder; under each, the evidence that
@@ -89,7 +88,7 @@ export default function Evolution() {
                     <p className="meta">{m.evidence.label}</p>
                     {m.evidence.kind === "photo" ? (
                       <figure className="evidence-photo">
-                        <img src={`${site.media}/evidence/preza.webp`} width="640" height="400" loading="lazy" alt="Screenshot of the live preza.co.in storefront" />
+                        <img src={media.project("preza-storefront")} width="640" height="400" loading="lazy" alt="Screenshot of the live preza.co.in storefront" />
                       </figure>
                     ) : null}
                     <p className="evidence-text">{m.evidence.text}</p>
@@ -111,7 +110,7 @@ export default function Evolution() {
               <a className="booth-photo" href="#cinema">
                 <span className="pin" aria-hidden="true" />
                 <span className="booth-print">
-                  <img src={`${ART}/cinema.webp`} width="1672" height="941" loading="lazy" decoding="async" alt="" />
+                  <img src={media.desktop("cinema")} width="1672" height="941" loading="lazy" decoding="async" alt="" />
                 </span>
                 <span className="booth-caption">
                   Off the clock <span className="sr-only">: on to chapter 06, Beyond the Code</span>

@@ -14,7 +14,7 @@ test.describe("recruiter view", () => {
     for (const slug of ["preza", "sentinel-ai", "code-editor", "url-shortener", "snake-game", "task-board", "job-portal", "expense-tracker", "search-engine"])
       await expect(page.locator(`#project-${slug}`)).toHaveCount(1);
     await expect(page.locator(`a[href="mailto:${EMAIL}"]`).first()).toBeVisible();
-    await expect(page.locator('a[href="/Anshuman-Nigam-Resume.pdf"]').first()).toBeVisible();
+    await expect(page.locator('a[href="/media/documents/anshuman-nigam-resume.pdf"]').first()).toBeVisible();
     // no cinematic machinery
     await expect(page.locator(".stage, .film-overlay, canvas")).toHaveCount(0);
     expect(audio).toEqual([]);

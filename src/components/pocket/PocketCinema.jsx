@@ -1,7 +1,8 @@
+import { media } from "../../lib/media.js";
 import { Fragment, useState } from "react";
 import { film, interests, pocket } from "../../content.js";
 import { sfx } from "../../audio/audioEngine.js";
-import { PocketShot, POCKET_ART, Portal, Fx, SHOT } from "./PocketArt.jsx";
+import { PocketShot, Fx, SHOT } from "./PocketArt.jsx";
 import { ART, clipOf } from "./geometry.js";
 import { useLeader } from "./useLeader.js";
 
@@ -11,7 +12,7 @@ import { useLeader } from "./useLeader.js";
 // voluntary 3–2–1, with its real clicks if sound is on.
 //
 // The booth is entered through a photograph: one of the prints pinned to the evidence board is
-// this room, and the camera goes into it until the print is the frame (Portal). In the booth the
+// this room, and the camera goes into it until the print is the frame (pocketBridges.js). In the booth the
 // two reels turn (each is the painting's own reel face, turned in its own tilted plane), dust
 // hangs in the projector's beam, and the lamp and the light on the screen waver slightly.
 const at = SHOT.cinema.at;
@@ -34,7 +35,7 @@ function Reel({ id, e: [cx, cy, rx, ry], seen }) {
       <span className="pocket-reel-plane" style={{ width: `${100 / k}%`, marginLeft: `${-50 / k}%`, transform: `scaleX(${k.toFixed(4)})` }}>
         <span className="pocket-reel-face">
           <img
-            src={`${POCKET_ART}/cinema.webp`}
+            src={media.mobile("cinema")}
             width={W}
             height={H}
             loading="lazy"
@@ -68,7 +69,7 @@ export default function PocketCinema() {
         alt="A small projection booth: an old film projector throws a warm beam toward a screen framed by red curtains and empty seats"
         tagline={pocket.taglines.cinema}
         lead={film.cinema.lead}
-        from={<Portal id="cinema" tint />}
+        bridge
       >
         {REELS.map((r) => (
           <Reel key={r.id} {...r} />

@@ -16,7 +16,7 @@ test.describe("entrance and film leader", () => {
   });
 
   test("slow hero asset: status says so and the film can still start", async ({ page }) => {
-    await page.route("**/desert.webp", async (route) => {
+    await page.route("**/desktop/wanderer.webp", async (route) => {
       await new Promise((r) => setTimeout(r, 7000));
       await route.continue();
     });

@@ -28,7 +28,7 @@ test("app never boots (hangs): the failsafe drops to the no-JS layout", async ({
 test("missing paintings: the opening still starts and every chapter is readable", async ({ page }) => {
   const pageErrors = [];
   page.on("pageerror", (e) => pageErrors.push(e.message));
-  await page.route(/\/art\/(desert|archive|workshop)(-mobile)?\.webp$/, (r) => r.fulfill({ status: 404, body: "" }));
+  await page.route(/\/desktop\/(wanderer|archives|workshop)(-small)?\.webp$/, (r) => r.fulfill({ status: 404, body: "" }));
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Enter silently" })).toBeEnabled({ timeout: 5000 });
   await page.getByRole("button", { name: "Skip intro" }).click();

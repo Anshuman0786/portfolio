@@ -3,7 +3,8 @@ import { boxNote } from "../../content.js";
 import { createStore, useStore } from "../../lib/store.js";
 import { discover } from "../../lib/discoveries.js";
 import { sfx } from "../../audio/audioEngine.js";
-import { at, ART } from "../experience/World.jsx";
+import { at } from "../experience/World.jsx";
+import { media } from "../../lib/media.js";
 import { ART_W, ART_H } from "../../motion/camera.js";
 import { openFocus, closeFocus } from "../../motion/focus.js";
 import { isCine } from "../../motion/preferences.js";
@@ -11,7 +12,7 @@ import { scrollToScene } from "../../motion/timeline.js";
 
 // The unlabelled cardboard box on the near-right stack of the archive aisle: a small story
 // object, optional, and not a card laid over the painting.
-// The box is the painted box. Its lid is the painting's own lid (measured on archive.webp, the
+// The box is the painted box. Its lid is the painting's own lid (measured on desktop/archives.webp, the
 // same pixels, cut to the lid's outline) hung on its rear edge; under it is the dark inside of the
 // box; a slip of paper stands in the box and is hidden by the painted front wall until it is
 // lifted. Clicking the box (or the plain link beside the project index) brings the camera to it,
@@ -28,7 +29,7 @@ const boxStore = createStore(null); // null | "world" (on the painted box) | "al
 const lidStyle = {
   ...at(...LID),
   clipPath: LID_SHAPE,
-  backgroundImage: `url(${ART}/archive.webp)`,
+  backgroundImage: `url(${media.desktop("archives")})`,
   backgroundSize: `${(ART_W / LID[2]) * 100}% ${(ART_H / LID[3]) * 100}%`,
   backgroundPosition: `${(LID[0] / (ART_W - LID[2])) * 100}% ${(LID[1] / (ART_H - LID[3])) * 100}%`,
 };

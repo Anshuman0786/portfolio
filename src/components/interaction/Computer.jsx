@@ -1,3 +1,4 @@
+import { useBack } from "../../lib/back.js";
 import { useEffect, useRef, useState } from "react";
 import { isReduced } from "../../motion/preferences.js";
 import { person, about, projects, site } from "../../content.js";
@@ -93,6 +94,7 @@ export default function Computer({ on, onPowerOff, focusKey = 0 }) {
     setMode(id);
   };
   const close = () => setMode("desktop");
+  useBack("Back to the desktop", close, on && !!TITLES[mode]);
   const shutDown = () => {
     if (isReduced()) return onPowerOff();
     setMode("down");

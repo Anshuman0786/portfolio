@@ -218,6 +218,8 @@ function render(now, dt = 0.016) {
     s.rel = rel;
     s.t = clamp((rel - s.xin) / s.dur, -3, 4);
     s.q = s.xin ? clamp(rel / s.xin) : rel >= 0 ? 1 : 0;
+    // a seam ends on a whole pixel of scroll: the last fraction of one counts as arrived
+    if (s.xin && s.q > 1 - 1.5 / s.xin) s.q = 1;
     s.onScreen = rel > -vh && rel < s.height;
     if (!cine) continue;
     // story camera (scene time clamped: during its exit the scene holds its last shot)
@@ -372,7 +374,6 @@ let cancelMeasure = null;
 const schedule = () => {
   if (started) cancelUpdate = requestFrame(update);
 };
-export const invalidate = schedule;
 function measureAndUpdate() {
   if (!started) return;
   try {
@@ -414,8 +415,7 @@ function clearVars() {
     }
     for (const o of Object.values(s.occ || {})) o.removeAttribute("style");
     for (const o of Object.values(s.props || {})) {
-      o.style.transform = "";
-      o.style.visibility = "";
+      o.style.transform = o.style.visibility = o.style.opacity = o.style.filter = o.style.maskImage = o.style.webkitMaskImage = "";
     }
     s.stageLive = null;
     s.lastMatrix = "";
@@ -444,16 +444,18 @@ function onFocusIn(e) {
   }
 }
 
-// Chapter jumps: the native anchor lands where a scene is fully in (t≈0). Scenes may declare a
+// Chapter jumps: the native anchor lands about where a scene is fully in (t≈0). Scenes may declare a
 // `land` beat where their main content is shown and interactive; nudge there, but only when the
 // scroll position is still at the anchor's landing point (never fight the visitor's own scroll).
 function land(id) {
   const s = scenes.get(id);
-  if (!s?.land || !isCine()) return;
+  if (!s || !isCine()) return;
   requestFrame(() => {
     measure();
+    // (the browser stops a header's height short of the anchor, which is still inside the seam:
+    // a chapter with no beat of its own lands exactly where its seam ends)
     const anchor = s.top + s.xin;
-    if (Math.abs(window.scrollY - anchor) < window.innerHeight * 0.12) scrollToScene(id, s.land);
+    if (Math.abs(window.scrollY - anchor) < window.innerHeight * 0.12) scrollToScene(id, s.land ?? 0);
   });
 }
 const onHashChange = () => land(hashId());

@@ -52,7 +52,11 @@ src/
   App.jsx                     routes: story | recruiter | notfound; mounts one cut of the story
   lib/shell.js                which cut (wide film or Pocket Cut), by viewport only; lazy-loads it
   lib/chapter.js              active chapter, shared by both cuts
+  lib/media.js                every media path (public/media): the one place they are spelled
+  lib/back.js                 the Back stack: whatever is open offers one step back
   motion/timeline.js          the scene timeline (below)
+  motion/transitions.js       the wide film's six seams
+  motion/bridges.js           the bridge shots' camera maths, shared by both cuts
   motion/preferences.js       reduced-motion + "cine" layout detection
   audio/audioEngine.js        opt-in Web Audio engine
   scenes/                     the seven chapters
@@ -83,10 +87,11 @@ and upright tablets do not get either of these: they mount the Pocket Cut.
 
 ## The Pocket Cut (phones and upright tablets)
 
-A vertical illustrated story in ordinary document flow: no pinning, no scroll snapping, no touch or wheel
-interception, no overflow lock. Same chapters, anchors, `content.js`, game engines and audio engine as the
+A vertical illustrated story in ordinary document flow: no scroll snapping, no touch or wheel
+interception, no overflow lock. The only things that hold still are the six bridge stages, each for less
+than a screen of scrolling. Same chapters, anchors, `content.js`, game engines and audio engine as the
 film; its own components (`src/components/pocket/`), styles (`.pocket-shell`, `src/styles/pocket.css`) and
-eight portrait paintings (`public/the-unfinished/pocket/`).
+seven portrait paintings (`public/media/mobile/`).
 
 **Which cut.** `POCKET_QUERY` in `src/lib/shell.js`: width ≤ 767px in either orientation, upright tablets up
 to 1024px, and phones on their side (≤ 1024px wide and ≤ 500px tall). It looks at the viewport only, never
@@ -105,29 +110,37 @@ opening overlay is shown again.
 `<details>` that open in place (`#file-<slug>` opens one) → a red-thread timeline → the projection room →
 a letter that opens the visitor's own mail app → a last wide shot of the lake with the title, then credits.
 
-**The camera** (`pocketMotion.js`, `geometry.js`, `pocketFx.js`; styles under "THE CAMERA" in `pocket.css`).
-The page scrolls natively and is never pinned or snapped. The one scroll job (`usePocketScroll.js`, on the
-shared `motion/frame.js` scheduler) hands the header's position to one controller, which writes how far each
-frame (`[data-pm]`) has travelled up the screen as CSS custom properties (`--pm`, `--pm-in`, `--pm-out`,
-`--pm-read`, `--pm-pass`); the stylesheet turns those into transforms. Nothing is timed, so every move runs
-both ways and stopping anywhere leaves a finished picture. No CSS scroll timelines are used.
+**The camera** (`pocketMotion.js`, `pocketBridges.js`, `geometry.js`, `pocketFx.js`; styles under "THE
+CAMERA" in `pocket.css`). The page scrolls natively. The one scroll job (`usePocketScroll.js`, on the shared
+`motion/frame.js` scheduler) hands the header's position to one controller, which reads how far each frame
+(`[data-pm]`) has travelled and poses its pictures for exactly that position. Nothing is timed, so every
+move runs both ways and stopping anywhere leaves a finished picture. No CSS scroll timelines are used.
 
-- *Scene cameras.* Each establishing shot zooms about one point of its painting (1× to 1.1–1.22×), which
-  cannot show an edge. The hero and the corridor have a nearer plane of the same painting, masked, that
-  moves 1.4× as fast as the plane behind it.
-- *The six ways in* play inside the next chapter's own frame as it rises to the header. Four are a walk
-  through an opening painted in the scene being left (observatory doorway, the archive's far door with its
-  two hinged leaves, a photograph on the evidence board, the cinema screen): the old painting lies over the
-  new frame with the opening cut out, and the new picture is held to the opening until it is the frame
-  (`PORTALS` and `portalAt` in `geometry.js`). Origins → Workshop is one pan along the desk across two
-  paintings; Workshop → Archives is the room sliding off behind a cabinet that crosses faster than it.
+- *Stages.* While the camera can run, each chapter's establishing shot is a stage one screen high inside a
+  frame 72 % of a screen taller. The stage holds under the header (CSS `position: sticky`, local to that
+  frame) while the frame scrolls past it, and that travel is the progress of the way in. When it is used up
+  the stage is simply the chapter's picture and scrolls on. A chapter link lands where the way in is over.
+- *The six ways in* (`pocketBridges.js`). Through the observatory's doorway; along one desk (its own stage,
+  between two chapters); past the bench and under a stone arch, onto the corridor; through the far double
+  door, whose two leaves swing on their hinges; into a photograph pinned to the evidence board; into the
+  cinema's screen. The scene being left is a painting in its own pixels with the opening cut out; the next
+  chapter's picture is held behind the opening (`heldTo` in `motion/bridges.js`) and is exactly the stage by
+  the time the opening has swallowed it.
+- *Scene cameras.* Once its way in is over, each shot zooms about one point of its painting (up to 1.2×),
+  which cannot show an edge. The hero and the corridor have a nearer plane of the same painting, masked,
+  that moves 1.4× as fast as the plane behind it.
 - *Atmosphere* is three small canvas effects drawn by the shared frame loop, only while their frame is on
   screen: dust in depth layers, rain on the window panes, and a "warp" that redraws part of a painting in
   sliding bands (heat on the horizon, the scarf, light on the water). Lamps, the tube and the reels are CSS
   loops that exist only inside a live frame.
-- *Off switch.* Everything is behind `html.pm-on`, set only while the controller runs and motion is
-  allowed. With reduced motion, a failed bundle or an error, every chapter shows its own picture, whole and
-  still, and all content is in the page.
+- *Off switch.* Stages need script and allowed motion, both known before first paint; the moves are behind
+  `html.pm-on`. With reduced motion, a failed bundle or an error, every chapter is a still picture in the
+  page and all content is there.
+
+**Back and Next** (`PocketNav.jsx`, `ChapterNav.jsx`, `lib/back.js`). Both cuts have Back and Next in the
+header. Back is always one step: out of whatever is open (a game → the arcade → the machine's desktop → the
+room; a focused object on the wide film), otherwise the previous chapter. Chapter jumps are history entries
+(the browser's Back returns from them) and land on the chapter itself, never part-way through a seam.
 
 **The computer** (`PocketCRT.jsx`). One painted machine and one live screen, not a modal. The painting is
 laid out at its close-up size and a single wrapper's transform moves the camera (680 ms), so the page never
@@ -144,40 +157,24 @@ Glass and screen positions (`17.3%, 28.05%, 63.5% × 27%` on `workshop.webp`; `2
 
 ## Assets
 
-From the production kit, copied to `public/the-unfinished/`:
+Everything is under `public/media/`, and `src/lib/media.js` is the only place a path is spelled.
 
-| Kit file | Served as | Where |
+| Folder | Files | Used for |
 | --- | --- | --- |
-| `art/desert*.webp` | `art/desert.webp`, `art/desert-mobile.webp` | 01 The Wanderer |
-| `art/journal*.webp` | `art/journal*.webp` | 02 Origins |
-| `art/workshop*.webp` | `art/workshop*.webp` | 03 The Workshop |
-| `art/archive*.webp` | `art/archive*.webp` | 04 The Archives |
-| `art/cinema*.webp` | `art/cinema*.webp` | 06 Beyond the Code |
-| `art/lake*.webp` | `art/lake*.webp` | 07 Epilogue, 404 |
-| `art/wanderer.webp` | `art/wanderer.webp` + `wanderer-480.webp` (resized) | Hero figure |
-| `art/wanderer-wind.gif` | same | Scarf easter egg (still image under reduced motion) |
-| `reference/approved-character.png` | `art/portrait.webp` (600×700 crop of the three-quarter view) | Hero portrait shot |
-| `audio/film-leader.mp3` | same | Countdown cues; source of every SFX |
-| `audio/unfinished-score.mp3` | same | Score and chapter ambience |
+| `desktop/` | `wanderer` `origins` `workshop` `archives` `cinema` `epilogue` `.webp` (1672×941) and a `-small` copy of each (900×507) | The wide film's six paintings; the small copies for small landscape screens and the 404 page |
+| `mobile/` | `wanderer` `origins` `workshop` `archives` `evolution` `cinema` `epilogue` `.webp` (portrait, about 990×1590) | The Pocket Cut's seven paintings. Only the hero is fetched up front |
+| `transitions/` | `01-observatory-doorway` (992×1586), `02-shared-desk`, `03-archive-threshold`, `04-archive-doors`, `06-cinema-screen` (1536×1024) | The bridge shots, numbered by the chapter they lead out of. Both cuts use all five; each loads as its chapter approaches |
+| `characters/` | `wanderer-figure.webp` (+ `-480`), `wanderer-scarf-wind.gif`, `anshuman-portrait.webp` | The hero figure, the scarf easter egg (a still under reduced motion), the hero's portrait shot |
+| `projects/` | `preza-storefront.webp` | Evidence screenshot in Evolution |
+| `audio/` | `film-leader.mp3`, `score.mp3` | Countdown cues (the source of every SFX); score and chapter ambience |
+| `documents/` | `anshuman-nigam-resume.pdf` | The résumé. Its old address `/Anshuman-Nigam-Resume.pdf` redirects here (`vercel.json`, `netlify.toml`) |
 
-From the Pocket Cut kit, copied unchanged to `public/the-unfinished/pocket/` (about 1.8 MB in all; only the
-hero is fetched up front, the rest load as the reader approaches them):
+There is no `textures/` folder because the site has no texture files: film grain and paper are drawn in CSS.
+`public/og-image.jpg` (1200×630) and the icons stay at the root, where browsers and crawlers look for them.
+Evolution on the wide film uses CSS paper, no painting.
 
-| File | Native px | Where |
-| --- | --- | --- |
-| `wanderer.webp` | 992×1586 | 01 hero (195 KB, preloaded on phones) |
-| `observatory-door.webp` | 992×1586 | the doorway between 01 and 02 |
-| `origins.webp` | 1080×1440 | 02 Origins |
-| `workshop.webp` | 941×1672 | 03 The Workshop (the computer) |
-| `archives.webp` | 992×1586 | 04 The Archives |
-| `evolution.webp` | 992×1586 | 05 Evolution |
-| `cinema.webp` | 941×1672 | 06 Beyond the Code |
-| `epilogue.webp` | 992×1586 | 07 Epilogue |
-
-The Pocket Cut reuses the film's two audio files and the Preza evidence screenshot; nothing is duplicated.
-
-`public/og-image.jpg` (1200×630) is composed from the desert plate, the figure and the title type.
-Evolution uses CSS paper, no painting.
+The production kits these came from (and the briefs) are not in the repository. They were moved, intact, to
+`../portfolio-source-kits/` beside it.
 
 ## Timings
 
@@ -188,7 +185,7 @@ Evolution uses CSS paper, no painting.
 | Leader audio | The kit file's cues drift up to 47 ms from those seconds (transients at 0.287 / 1.253 / 2.238 s), so each cue is sliced and scheduled with its transient on the beat; gate clack = cue 3 at 0.45×. Verified offline within 0.4 ms |
 | Score | Starts after the gate (or at once when sound is turned on later); loops with a 3 s equal-power crossfade |
 | Chapter ambience | 1.2 s lowpass + gain ramps per chapter (muffled in the archives, open air outdoors) |
-| Scene lengths | Wanderer 400svh · Origins 450 · Workshop 450 · Archives 360 + 55 per file · Evolution 420 · Cinema 450 · Epilogue 330 |
+| Scene lengths | Wanderer 375svh · Origins 530 · Workshop 500 · Archives 420 + 48 per file · Evolution 470 · Cinema 480 · Epilogue 390. Seams: 125 · 130 · 120 · 140 · 80 · 120svh |
 | Chapter jumps | Land at each chapter's first fully composed beat: Origins 0.33 · Workshop 0.23 · Archives 0.24 · Cinema 0.5 · Epilogue 0.43 |
 
 Mix: music 0.2, SFX 0.35, −6 dB duck under SFX, at most 3 overlapping SFX, limiter on the master.
@@ -274,15 +271,30 @@ What changed on `feature/continuity-repair`, in the order it was done:
 | Freeze | wheel sweep through every seam at 1366×768 and 1536×864; 60 s idle on each seam at 1366×768; hidden tab, blur, resize, history, forced render failure |
 | Looked at, not only tested | every desktop chapter and seam at 1366×768 and 1536×864, chapters at 1920×1080; the Pocket Cut full length at 320×568, 360×800, 390×844, 412×915, 430×932, 768×1024, 844×390 |
 
-**Pocket Cut motion overhaul.** Unit 187 pass. Focused Playwright: 119 in `pocket-*.spec.js` (the camera
-at 360×800, 390×844 and 412×915: all scenes move and scrub back, no painting edge at any quarter-screen
-stop, the six ways in forwards, held mid-way and backwards, fast and reversed scrolling; atmosphere on and
-off screen; failed bundle; and the same in Firefox with CSS scroll-driven animations switched off). The
-desktop film's files are untouched; its full suite was not re-run for this round. Not seen on a real phone:
-the judgement of how the moves feel under a thumb, and frame rate on a low-end device, are still open.
-No artwork was added. The scarf moves by warping the painting; the hair does not move, because there is
-no separate figure cut-out for the portrait hero (the wide film's `wanderer-wind.gif` is a different pose
-and scale).
+**The Continuity Reel (bridge shots, both cuts).** Four new transition paintings and the existing doorway
+join the chapters in both cuts, played by one set of camera maths (`motion/bridges.js`, a port of the kit's
+reference). On the wide film each lies over the outgoing stage for its seam and is brought in over something
+both paintings show (the arch behind the computer, the door at the end of the aisle, the screen across the
+booth). On the Pocket Cut each plays on a stage that holds for 72 % of a
+screen. Both cuts have Back and Next.
+
+| Check (production build, headless) | Result |
+| --- | --- |
+| Unit (`node --test`) | 181 pass, including the kit's reference checks ported to `tests/unit/bridges.test.mjs` |
+| Playwright, Chromium | 233 tests. 229 of 230 pass in the parallel run; the 3 timing tests (`@measured`) pass on one worker, where `npm run test:e2e` now runs them |
+| Playwright, Firefox | the Pocket Cut's six ways in, cameras, atmosphere and Back/Next, with CSS scroll-driven animations switched off |
+| Frame time, phone, 4× CPU throttle | median 16.7 ms, p95 16.8 ms, no frame over 50 ms across the whole story |
+| Looked at, not only tested | every seam on the wide film at 1366×768 (eight to twelve stops each); every Pocket stage at 390×844 (seven stops each), spot checks at 320×568, 360×800, 412×915, 768×1024, 844×390 and in Firefox |
+
+One desktop arcade test ("Press Start" after opening a game) fails about one run in sixteen. It does the
+same on the commit before this work, so it was left alone.
+
+Shortcomings worth knowing: 02 → 03 on the wide film ends in a registered dissolve between two different
+paintings of the same computer (the bridge draws it from the side, the bench from the front), so for a
+moment both are visible; 01 → 02 on the wide film dissolves from the distant observatory to its doorway,
+because the wide desert has no door to register on; on a phone the far door is wider than the stage, so it
+is past the frame by three quarters of the hold; the hero's hair still does not move (there is no cut-out
+of the portrait figure). Nothing here has been seen on a real phone.
 
 **Not verified:** WebKit (not installed here), any real phone or tablet, real speakers
 (game sound levels were set from the graph, not by ear), a screen reader pass by a person.

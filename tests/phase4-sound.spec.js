@@ -36,7 +36,7 @@ test("Begin film with sound: leader cues scheduled on the beats, score after the
   expect(during.music).toBe(false); // the score waits for the countdown
   await expect(page.locator(".film-overlay")).toHaveJSProperty("open", false, { timeout: 5000 });
   await expect.poll(async () => (await probe(page)).music).toBe(true);
-  expect([...new Set(reqs)].sort()).toEqual(["/the-unfinished/audio/film-leader.mp3", "/the-unfinished/audio/unfinished-score.mp3"]);
+  expect([...new Set(reqs)].sort()).toEqual(["/media/audio/film-leader.mp3", "/media/audio/score.mp3"]);
   await expect(page.locator(".topbar .sound-btn")).toHaveAttribute("aria-pressed", "true");
   expect(errors).toEqual([]);
 });

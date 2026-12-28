@@ -2,8 +2,10 @@ import { useRef, useState } from "react";
 import { skills, film } from "../content.js";
 import World, { at } from "../components/experience/World.jsx";
 import Computer from "../components/interaction/Computer.jsx";
+import Particles from "../components/experience/Particles.jsx";
 import SoapSecret from "../components/interaction/SoapSecret.jsx";
 import { useScene } from "../motion/timeline.js";
+import Bridge from "../components/experience/Bridge.jsx";
 import { openFocus, closeFocus, focusStore } from "../motion/focus.js";
 import { isCine, motionStore } from "../motion/preferences.js";
 import { useStore } from "../lib/store.js";
@@ -90,6 +92,10 @@ export default function Workshop() {
           art={
             <>
               <span className="light desk-lamp" style={at(200, 180, 330, 330)} aria-hidden="true" />
+              {/* dust in the lamp's light, and only there */}
+              <span className="at lamp-motes" style={at(150, 250, 430, 400)} aria-hidden="true">
+                <Particles kind="motes" />
+              </span>
               {/* phosphor glow lives inside the glass only */}
               <span className="at crt-glow" style={at(...GLASS, CLIP)} aria-hidden="true" />
               <span className="at crt-led" style={at(1040, 591, 18, 9)} aria-hidden="true" />
@@ -148,6 +154,7 @@ export default function Workshop() {
             </dl>
           </div>
         </div>
+        <Bridge id="arch" />
       </div>
     </section>
   );

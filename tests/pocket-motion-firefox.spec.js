@@ -1,7 +1,7 @@
 // Pocket Cut camera in one browser with no CSS scroll-driven animations (see pocket-motion.spec.js
 // for the full set). Its own file: choosing the browser is a per-file setting.
 import { test, expect } from "@playwright/test";
-import { watchErrors, rise, pocketCamera as ready, matrix, pmVars as vars } from "./helpers.js";
+import { watchErrors, rise, stageAt, pocketCamera as ready, matrix, pmVars as vars } from "./helpers.js";
 
 // Firefox, with the feature switched off outright: the camera is script-led, so it behaves
 // exactly the same there.
@@ -15,48 +15,63 @@ test.use({
   launchOptions: { firefoxUserPrefs: { "layout.css.scroll-driven-animations.enabled": false } },
 });
 
-test("the camera, the ways in and the atmosphere all work without them", async ({ page }) => {
+test("the camera, the six ways in and the atmosphere all work without them", async ({ page }) => {
   const errors = watchErrors(page);
   await ready(page);
   expect(await page.evaluate(() => CSS.supports("animation-timeline: view()"))).toBe(false);
   await expect(page.locator(".pocket-shell")).toHaveCount(1);
-  // scenes move, and scrub back
-  for (const [moving, frame] of [[".pocket-hero-far", ".pocket-hero"], [".pocket-shot-origins .pm-cam", ".pocket-shot-origins"], [".pocket-shot-archives .pm-cam", ".pocket-shot-archives"], [".pocket-shot-epilogue .pm-cam", ".pocket-shot-epilogue"]]) {
-    await rise(page, frame, 1);
+  const bar = await page.evaluate(() => document.querySelector(".pocket-top").getBoundingClientRect().bottom);
+  // every way in: held under the header, the camera moving with the scroll, through, and back
+  for (const id of ["origins", "archives", "evolution", "cinema", "epilogue"]) {
+    const shot = `.pocket-shot-${id}`;
+    await stageAt(page, shot, 0);
+    const start = await matrix(page, `${shot} .pm-plate`);
+    await expect(page.locator(`${shot} .pm-from`)).toBeVisible();
+    await stageAt(page, shot, 0.5);
+    expect(Math.abs((await page.evaluate((s) => document.querySelector(`${s} .pocket-shot-stage`).getBoundingClientRect().top, shot)) - bar), id).toBeLessThanOrEqual(1);
+    const mid = await matrix(page, `${shot} .pm-plate`);
+    expect(mid.a, id).toBeGreaterThan(start.a * 1.05);
+    expect((await vars(page, shot))["--pm-pass"]).toBeCloseTo(0.5, 2);
+    await stageAt(page, shot, 1);
+    await expect(page.locator(shot)).toHaveClass(/pm-passed/);
+    await expect(page.locator(`${shot} .pm-from`)).toBeHidden();
+    await stageAt(page, shot, 0.5);
+    expect(await matrix(page, `${shot} .pm-plate`)).toEqual(mid);
+    await expect(page.locator(shot)).not.toHaveClass(/pm-passed/);
+  }
+  // the far door's leaves
+  await stageAt(page, ".pocket-shot-evolution", 0.55);
+  expect(await page.locator(".pocket-shot-evolution .pm-leaf").evaluateAll((l) => l.map((e) => Number(/rotateY\(([-\d.]+)deg\)/.exec(e.style.transform)?.[1] ?? 0)))).toEqual([89, -89]);
+  // the desk
+  await stageAt(page, ".pocket-desk", 0);
+  const d0 = (await matrix(page, ".pocket-desk .pm-plate")).e;
+  await stageAt(page, ".pocket-desk", 1);
+  expect((await matrix(page, ".pocket-desk .pm-plate")).e).toBeLessThan(d0 - 300);
+  // each shot's own camera, and the hero's
+  for (const [moving, place] of [
+    [".pocket-hero-far", (b) => rise(page, ".pocket-hero", b ? 1.5 : 1)],
+    [".pocket-shot-archives .pm-cam", (b) => stageAt(page, ".pocket-shot-archives", b ? 1.7 : 1)],
+    [".pocket-shot-epilogue .pm-cam", (b) => stageAt(page, ".pocket-shot-epilogue", b ? 1.7 : 1)],
+  ]) {
+    await place(0);
     const first = await matrix(page, moving);
-    await rise(page, frame, 1.5);
+    await place(1);
     expect((await matrix(page, moving)).a, moving).not.toBe(first.a);
-    await rise(page, frame, 1);
+    await place(0);
     expect(await matrix(page, moving), moving).toEqual(first);
   }
-  // the far door: approach, leaves on their hinges, through, and back
-  const shot = ".pocket-shot-evolution";
-  await rise(page, shot, 0.1);
-  expect((await vars(page, shot))["--pm-pass"]).toBe(0);
-  await rise(page, shot, 0.8);
-  const turn = await page.locator(".pm-leaf-left").evaluate((l) => {
-    const m = new DOMMatrix(getComputedStyle(l).transform);
-    return Math.round((Math.atan2(-m.m13, m.m11) * 180) / Math.PI);
+  // the painting covers its frame in this engine too (container units), and what is drawn on it sits on it
+  await stageAt(page, ".pocket-shot-origins", 1);
+  const fit = await page.evaluate(() => {
+    const f = document.querySelector(".pocket-shot-origins .pocket-shot-frame").getBoundingClientRect();
+    const a = document.querySelector(".pocket-shot-origins .pm-cam .pocket-art").getBoundingClientRect();
+    const r = document.querySelector(".pocket-rain").getBoundingClientRect();
+    return { gap: Math.max(a.left - f.left, a.top - f.top, f.right - a.right, f.bottom - a.bottom), ratio: a.width / a.height, rainLeft: (r.left - a.left) / a.width };
   });
-  expect(turn).toBe(84);
-  await rise(page, shot, 1);
-  await expect(page.locator(shot)).toHaveClass(/pm-passed/);
-  expect(await matrix(page, `${shot} .pm-portal`)).toEqual({ a: 1, d: 1, e: 0, f: 0 });
-  await rise(page, shot, 0.1);
-  await expect(page.locator(shot)).not.toHaveClass(/pm-passed/);
-  // the desk, the cabinet, the photograph, the screen
-  await rise(page, ".pocket-pan", 1);
-  expect((await matrix(page, ".pocket-pan-strip")).e).toBeLessThan(-250);
-  for (const id of ["origins", "archives", "cinema", "epilogue"]) {
-    await rise(page, `.pocket-shot-${id}`, 0.55);
-    const p = (await vars(page, `.pocket-shot-${id}`))["--pm-pass"];
-    expect(p, id).toBeGreaterThan(0.1);
-    expect(p, id).toBeLessThan(0.9);
-    await rise(page, `.pocket-shot-${id}`, 1);
-    await expect(page.locator(`.pocket-shot-${id}`)).toHaveClass(/pm-passed/);
-  }
+  expect(fit.gap).toBeLessThanOrEqual(0.6);
+  expect(fit.ratio).toBeCloseTo(1080 / 1440, 2);
+  expect(fit.rainLeft).toBeCloseTo(258 / 1080, 2);
   // atmosphere is being drawn
-  await rise(page, ".pocket-shot-origins", 1);
   await page.waitForTimeout(500);
   const rain = await page.locator(".pocket-rain").first().evaluate((c) => {
     const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
@@ -65,7 +80,12 @@ test("the camera, the ways in and the atmosphere all work without them", async (
     return n;
   });
   expect(rain).toBeGreaterThan(50);
-  // content is all there
+  // Back and Next
+  await page.locator(".pocket-next").click();
+  await expect(page.locator(".pocket-count")).toContainText("03 / 07");
+  await page.locator(".pocket-back").click();
+  await expect(page.locator(".pocket-count")).toContainText("02 / 07");
+  await expect(page.locator(".pocket-shot-origins")).toHaveClass(/pm-passed/);
   await expect(page.getByRole("heading", { level: 2 })).toHaveCount(6);
   expect(errors).toEqual([]);
 });

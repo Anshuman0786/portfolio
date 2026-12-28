@@ -1,8 +1,7 @@
-import { site } from "../../content.js";
+import { media } from "../../lib/media.js";
 import { ART_W, ART_H } from "../../motion/camera.js";
 import { POCKET_QUERY } from "../../lib/shell.js";
 
-export const ART = `${site.media}/art`;
 // the small plates are for small landscape screens (the reading layout); a phone held upright
 // plays the portrait film, whose camera travels across the full-size painting
 const SMALL = "(max-width: 760px) and (orientation: landscape)";
@@ -29,17 +28,16 @@ export const at = (x, y, w, h, extra) => ({
  * blocks in the flow layout.
  */
 export default function World({ plate, alt = "", priority = false, art, layers = [], children, className = "" }) {
-  const base = `${ART}/${plate}`;
   return (
     <div className={`world world-${plate} ${className}`} data-plate={plate}>
       <div className="world-art">
         <picture>
           {/* phones mount the Pocket Cut, whose hero is this portrait painting: naming it here
               means the browser's early image fetch is the file the phone will actually show */}
-          {priority && <source media={POCKET_QUERY} srcSet={`${site.media}/pocket/wanderer.webp`} width="992" height="1586" />}
-          <source media={SMALL} srcSet={`${base}-mobile.webp`} width="900" height="507" />
+          {priority && <source media={POCKET_QUERY} srcSet={media.mobile("wanderer")} width="992" height="1586" />}
+          <source media={SMALL} srcSet={media.desktop(plate, true)} width="900" height="507" />
           <img
-            src={`${base}.webp`}
+            src={media.desktop(plate)}
             width={ART_W}
             height={ART_H}
             alt={alt}
@@ -53,8 +51,8 @@ export default function World({ plate, alt = "", priority = false, art, layers =
             chair, the bow of the boat), so it can travel a little further than what is behind it */}
         {layers.map((l) => (
           <picture key={l.name} className={`depth-layer layer-${l.name}`} data-depth={l.depth} aria-hidden="true">
-            <source media={SMALL} srcSet={`${base}-mobile.webp`} width="900" height="507" />
-            <img src={`${base}.webp`} width={ART_W} height={ART_H} alt="" loading="lazy" decoding="async" className="plate-img" />
+            <source media={SMALL} srcSet={media.desktop(plate, true)} width="900" height="507" />
+            <img src={media.desktop(plate)} width={ART_W} height={ART_H} alt="" loading="lazy" decoding="async" className="plate-img" />
           </picture>
         ))}
         {art}

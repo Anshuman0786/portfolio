@@ -3,7 +3,7 @@ import { about, film, journal, person, pocket, talk } from "../../content.js";
 import { matchTopic, questionMail } from "../../lib/talk.js";
 import { sfx } from "../../audio/audioEngine.js";
 import { isReduced } from "../../motion/preferences.js";
-import { PocketShot, PocketLink, Portal, Fx, SHOT } from "./PocketArt.jsx";
+import { PocketShot, PocketLink, Fx, SHOT } from "./PocketArt.jsx";
 import { ART, clipOf } from "./geometry.js";
 
 // 02 · Origins. The open notebook on the desk, then a real page of it: readable paper under the
@@ -12,7 +12,7 @@ import { ART, clipOf } from "./geometry.js";
 // answered from content.js as a running conversation. The answers are prepared, and say so;
 // nothing typed leaves the page; what the notebook cannot answer becomes an email to Anshuman.
 //
-// The shot is entered through the observatory's doorway (Portal). In it: rain runs down the two
+// The shot is entered through the observatory's doorway (pocketBridges.js). In it: rain runs down the two
 // panes of the window and nowhere else, the lamp's light wavers a little, and the page being read
 // below is written on the painted notebook too, lying in the page's own perspective (decoration:
 // the readable text is the paper underneath). The camera sinks from the window to the notebook
@@ -66,7 +66,7 @@ export default function PocketOrigins() {
         alt="An open notebook on a wooden desk under a brass lamp, beside a window streaked with rain"
         tagline={pocket.taglines.origins}
         lead={film.origins.lead}
-        from={<Portal id="origins" inner />}
+        bridge
       >
         <Fx kind="rain" className="pocket-rain" box={at(...PANE_L)} opts={{ n: 34 }} />
         <Fx kind="rain" className="pocket-rain" box={at(...PANE_R)} style={{ clipPath: `polygon(${clipOf(PANE_R_GLASS, ART.origins, PANE_R)})` }} opts={{ n: 30 }} />

@@ -268,7 +268,7 @@ test.describe("arcade", () => {
         return n;
       });
       expect(lit, `${title} draws`).toBeGreaterThan(50);
-      await page.getByRole("button", { name: "Back to arcade" }).click();
+      await page.locator(".crt-btn", { hasText: "Back to arcade" }).click();
       await expect(page.locator(".arcade-pick", { hasText: title })).toContainText("paused");
     }
     await page.getByRole("button", { name: "Reset best scores" }).click();
@@ -306,7 +306,7 @@ test.describe("contact", () => {
     await page.goto("/#epilogue");
     const ep = page.locator("#epilogue");
     await expect(ep.getByRole("link", { name: new RegExp(EMAIL) })).toHaveAttribute("href", `mailto:${EMAIL}`);
-    await expect(ep.getByRole("link", { name: /résumé/i }).first()).toHaveAttribute("href", "/Anshuman-Nigam-Resume.pdf");
+    await expect(ep.getByRole("link", { name: /résumé/i }).first()).toHaveAttribute("href", "/media/documents/anshuman-nigam-resume.pdf");
     await expect(ep.getByRole("link", { name: /^GitHub/ }).first()).toHaveAttribute("href", "https://github.com/Anshuman0786");
   });
 });
@@ -360,7 +360,7 @@ test.describe("discoveries", () => {
     await skipIntro(page);
     await page.goto("/");
     await page.getByRole("button", { name: "Inspect the wanderer's scarf" }).click();
-    await expect(page.locator("#scarf-card img")).toHaveAttribute("src", /wanderer\.webp$/);
+    await expect(page.locator("#scarf-card img")).toHaveAttribute("src", /wanderer-figure\.webp$/);
     await ctx.close();
   });
 });

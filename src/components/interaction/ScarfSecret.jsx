@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ART } from "../experience/World.jsx";
+import { media } from "../../lib/media.js";
 import { discover } from "../../lib/discoveries.js";
 import { isReduced } from "../../motion/preferences.js";
 import { sfx } from "../../audio/audioEngine.js";
@@ -48,7 +48,7 @@ export default function ScarfSecret() {
       <div id="scarf-card" className="secret-note scarf-card" hidden={!open} role="status">
         {open && (
           <img
-            src={`${ART}/${still ? "wanderer.webp" : "wanderer-wind.gif"}`}
+            src={media.character(still ? "wanderer-figure.webp" : "wanderer-scarf-wind.gif")}
             width={still ? 120 : 176}
             height={still ? 180 : 176}
             alt="The wanderer, scarf lifting in the wind"

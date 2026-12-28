@@ -15,10 +15,6 @@ export const smooth = (t) => {
   t = clamp(t, 0, 1);
   return t * t * (3 - 2 * t);
 };
-export const smoother = (t) => {
-  t = clamp(t, 0, 1);
-  return t * t * t * (t * (t * 6 - 15) + 10);
-};
 /** Map v from [a, b] to 0..1, clamped. */
 export const range = (v, a, b) => (b === a ? (v >= b ? 1 : 0) : clamp((v - a) / (b - a), 0, 1));
 
@@ -32,9 +28,6 @@ export function camera(W, H, vw, vh, { x = W / 2, y = H / 2, zoom = 1, sx = vw /
   const k = coverK(W, H, vw, vh) * Math.max(1, zoom);
   return { k, tx: clamp(sx - k * x, vw - k * W, 0), ty: clamp(sy - k * y, vh - k * H, 0) };
 }
-
-/** Unclamped camera: world point (x, y) at screen (sx, sy) with scale k. Only for portal-clipped views. */
-export const freeCamera = (k, x, y, sx, sy) => ({ k, tx: sx - k * x, ty: sy - k * y });
 
 /**
  * Fit a whole source rect { x, y, width, height } into the viewport minus padding (and an optional
@@ -182,8 +175,6 @@ export function screenToQuadLocal(c, quad, w, h, sx, sy) {
 }
 
 // ─── easing and portal helpers for the seams ──────────────────────────────
-export const easeIn = (t) => t * t;
-export const easeOut = (t) => 1 - (1 - t) * (1 - t);
 export const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 /** Keep a camera inside the plate (no outside-image pixels), scaling up to cover if it must. */
@@ -193,22 +184,6 @@ export function clampCamera(c, vw, vh, W = ART_W, H = ART_H) {
   const cx = (vw / 2 - c.tx) / c.k;
   const cy = (vh / 2 - c.ty) / c.k;
   return { k, tx: clamp(vw / 2 - k * cx, vw - k * W, 0), ty: clamp(vh / 2 - k * cy, vh - k * H, 0) };
-}
-
-/** Make sure the plate seen through camera c covers the screen rect r (a portal's bounds). */
-export function coverRect(c, r, W = ART_W, H = ART_H) {
-  let { k, tx, ty } = c;
-  const need = Math.max(r.width / W, r.height / H);
-  if (k < need) {
-    const cx = r.x + r.width / 2;
-    const cy = r.y + r.height / 2;
-    const wx = (cx - tx) / k;
-    const wy = (cy - ty) / k;
-    k = need;
-    tx = cx - k * wx;
-    ty = cy - k * wy;
-  }
-  return { k, tx: clamp(tx, r.x + r.width - k * W, r.x), ty: clamp(ty, r.y + r.height - k * H, r.y) };
 }
 
 /** A soft elliptical iris (CSS mask) centred on a screen point: opaque core, feathered rim. */

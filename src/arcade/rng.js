@@ -18,7 +18,6 @@ export function mulberry32(seed) {
   };
 }
 
-export const randInt = (rand, n) => Math.floor(rand() * n);
 
 // Draw from a state object that stores its RNG as `state.rng` (a 32-bit int).
 export function rand(state) {

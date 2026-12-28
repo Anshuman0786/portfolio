@@ -1,8 +1,9 @@
+import { media } from "../../lib/media.js";
 import { useState } from "react";
 import { person, film, site } from "../../content.js";
 import { useStore } from "../../lib/store.js";
 import { audioStore, enableSound } from "../../audio/audioEngine.js";
-import { PocketArt, POCKET_ART, Fx } from "./PocketArt.jsx";
+import { PocketArt, Fx } from "./PocketArt.jsx";
 import { ART } from "./geometry.js";
 import { useLeader } from "./useLeader.js";
 
@@ -59,7 +60,7 @@ export default function PocketHero() {
           />
         </div>
         <div className="pocket-hero-cam pocket-hero-near" aria-hidden="true">
-          <img className="pocket-art" src={`${POCKET_ART}/wanderer.webp`} width={W} height={H} alt="" decoding="async" draggable="false" />
+          <img className="pocket-art" src={media.mobile("wanderer")} width={W} height={H} alt="" decoding="async" draggable="false" />
         </div>
         <Fx kind="dust" className="pocket-hero-dust" opts={{ n: 36, depth: 3, speed: 15, angle: 174, size: [0.7, 2.4], alpha: 0.42, sway: 9, parallax: 70, rgb: "255,224,170" }} />
       </div>

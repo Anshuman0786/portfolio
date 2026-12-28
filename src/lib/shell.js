@@ -27,7 +27,6 @@ export function startShell() {
   matchMedia(POCKET_QUERY).addEventListener?.("change", apply);
 }
 
-export const isPocket = () => shellStore.get() === "pocket";
 
 // The two shells are separate chunks: a phone never downloads the wide film's camera and reel,
 // and the wide film never downloads the phone scenes. The client entry supplies the lazy loaders

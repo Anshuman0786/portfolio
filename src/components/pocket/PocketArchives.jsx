@@ -1,10 +1,11 @@
+import { media } from "../../lib/media.js";
 import { useState } from "react";
 import { film, pocket, projects, boxNote as BOX_NOTE } from "../../content.js";
 import { sfx } from "../../audio/audioEngine.js";
 import { discover } from "../../lib/discoveries.js";
 import { hashId } from "../../lib/hash.js";
-import { PocketShot, PocketLink, POCKET_ART, closeShot, Piece, SHOT } from "./PocketArt.jsx";
-import { ART, SHOTS } from "./geometry.js";
+import { PocketShot, PocketLink, closeShot, Piece, SHOT, World } from "./PocketArt.jsx";
+import { SHOTS } from "./geometry.js";
 
 // 04 · The Archives: the most important chapter. After the corridor, every featured project is
 // laid out in the page as a readable dossier: title, what it is, role, a short summary, the
@@ -15,9 +16,9 @@ import { ART, SHOTS } from "./geometry.js";
 // Then one optional, physical thing from the same corridor: the unlabelled box, which really
 // opens. The far door at the end of the aisle is the way into the next chapter (PocketEvolution).
 //
-// The corridor is reached by walking on past the workshop's bench: the room slides away to the
-// left and the near side of a filing cabinet crosses the frame in front of it, hiding where one
-// painting ends and the next begins (Wipe). In the corridor the camera travels down the aisle
+// The corridor is reached by walking on past the workshop's bench and under a stone arch: a
+// painting that has the bench on its left and this very corridor through the arch, so there is
+// nothing to hide (pocketBridges.js, "archives"). In the corridor the camera travels down the aisle
 // toward the far door; the cabinets beside the lens (a nearer plane of the same painting, masked
 // to everything away from the vanishing point) come past 1.4 times as fast as the shelves at the
 // far end, and the hanging lamps waver.
@@ -162,7 +163,7 @@ function PocketBox() {
   return (
     <div className={`pocket-box${open ? " is-open" : ""}`}>
       <div className="pocket-closeshot" style={{ "--ratio": "1 / 0.8" }}>
-        <img className="pocket-art" src={`${POCKET_ART}/archives.webp`} width="992" height="1586" loading="lazy" decoding="async" alt="" style={BOX.whole} />
+        <img className="pocket-art" src={media.mobile("archives")} width="992" height="1586" loading="lazy" decoding="async" alt="" style={BOX.whole} />
         <span className="pocket-box-inside" style={{ ...BOX.at(...LID), clipPath: LID_SHAPE }} aria-hidden="true" />
         <span className="pocket-box-slot" style={BOX.at(900, 1004, 88, 87)}>
           <span className="pocket-box-note" aria-hidden="true">
@@ -181,29 +182,8 @@ function PocketBox() {
   );
 }
 
-// ── the way in from the workshop ──
 const at = SHOT.archives.at;
-const { art: CORRIDOR, ratio: RATIO } = SHOTS.archives;
-// the workshop as it is left: the right of the room, a little closer than the frame is wide
-const ROOM = closeShot({ ...ART.workshop, zoom: 1.3, cx: 0, cy: 150, fx: -30, fy: 0, ratio: RATIO });
-// the cabinet that crosses the lens: the near drawers of the corridor painting (30 % of the frame)
-const POST_W = 215;
-const POST = [0, 400, POST_W, (POST_W / 0.3) * RATIO];
-const postImg = { left: "0%", top: `${(-POST[1] / POST[3]) * 100}%`, width: `${(CORRIDOR.W / POST[2]) * 100}%`, height: `${(CORRIDOR.H / POST[3]) * 100}%` };
-
-function Wipe() {
-  return (
-    <div className="pm-from pm-wipe" aria-hidden="true">
-      <div className="pm-wipe-room">
-        <img className="pocket-art" src={`${POCKET_ART}/workshop.webp`} width={ART.workshop.W} height={ART.workshop.H} loading="lazy" decoding="async" alt="" draggable="false" style={ROOM.whole} />
-      </div>
-      <span className="pm-wipe-post">
-        <img src={`${POCKET_ART}/archives.webp`} width={CORRIDOR.W} height={CORRIDOR.H} loading="lazy" decoding="async" alt="" draggable="false" style={postImg} />
-      </span>
-    </div>
-  );
-}
-
+const { art: CORRIDOR, focus: FOCUS } = SHOTS.archives;
 const lamp = (x, y, r) => at(x - r, y - r * 0.55, r * 2, r * 2);
 
 export default function PocketArchives() {
@@ -214,12 +194,13 @@ export default function PocketArchives() {
         alt="A long vaulted corridor of olive filing cabinets under a row of hanging lamps, one drawer pulled open"
         tagline={pocket.taglines.archives}
         lead={film.archives.lead}
-        from={<Wipe />}
-        pass={[0.2, 0.96]}
+        bridge
         layers={
           <div className="pm-near" aria-hidden="true">
-            <img className="pocket-art" src={`${POCKET_ART}/archives.webp`} width={CORRIDOR.W} height={CORRIDOR.H} loading="lazy" decoding="async" alt="" draggable="false" style={SHOT.archives.whole} />
-            <span className="pocket-glow pocket-glow-hang is-1" style={lamp(632, 222, 250)} />
+            <World art={CORRIDOR} focus={FOCUS}>
+              <img className="pocket-art" src={media.mobile("archives")} width={CORRIDOR.W} height={CORRIDOR.H} loading="lazy" decoding="async" alt="" draggable="false" />
+              <span className="pocket-glow pocket-glow-hang is-1" style={lamp(632, 222, 250)} />
+            </World>
           </div>
         }
       >

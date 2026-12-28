@@ -16,9 +16,7 @@ export const site = {
   recruiterTitle: "Anshuman Nigam — Full Stack Web Developer | Recruiter view",
   description:
     "Anshuman Nigam is a full stack web developer (React, Node.js, Express, MongoDB) and B.Tech CSE student at PSIT Kanpur, who shipped a live Shopify store to first-page Google rankings.",
-  resume: "/Anshuman-Nigam-Resume.pdf",
-  // Base path of the film's artwork and audio (public/the-unfinished).
-  media: "/the-unfinished",
+  resume: "/media/documents/anshuman-nigam-resume.pdf", // every other media path is in src/lib/media.js
 };
 
 export const person = {
@@ -368,7 +366,7 @@ export const milestones = [
     when: "Year one",
     title: "Started B.Tech CSE at PSIT Kanpur",
     text: "Now in third year.",
-    evidence: { kind: "doc", label: "Transcript line", text: "B.Tech CSE · PSIT Kanpur · CGPA 7.5", href: "/Anshuman-Nigam-Resume.pdf", hrefLabel: "Résumé (PDF)" },
+    evidence: { kind: "doc", label: "Transcript line", text: "B.Tech CSE · PSIT Kanpur · CGPA 7.5", href: "/media/documents/anshuman-nigam-resume.pdf", hrefLabel: "Résumé (PDF)" },
   },
   {
     id: "dsa",

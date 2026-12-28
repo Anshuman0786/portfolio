@@ -2,6 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "redirects": [{ "source": "/Anshuman-Nigam-Resume.pdf", "destination": "/media/documents/anshuman-nigam-resume.pdf", "permanent": true }],
   "headers": [
     {
       "source": "/assets/(.*)",
@@ -13,7 +14,7 @@
       ]
     },
     {
-      "source": "/the-unfinished/(.*)",
+      "source": "/media/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

@@ -6,40 +6,8 @@ import BoxSecret, { BoxInspect } from "../components/interaction/BoxSecret.jsx";
 import { useScene, scrollToScene } from "../motion/timeline.js";
 import { isCine, motionStore } from "../motion/preferences.js";
 import { hashId } from "../lib/hash.js";
-import { DOOR } from "../motion/transitions.js";
-import { ART } from "../components/experience/World.jsx";
-import { ART_W, ART_H } from "../motion/camera.js";
+import Bridge from "../components/experience/Bridge.jsx";
 import { sfx } from "../audio/audioEngine.js";
-
-// The far double door, as two real leaves: each is the painted door's own half (the painting,
-// positioned so the leaf shows exactly its part of it), cut to its half of the arch and hung on
-// its outer edge. Closed, they lie exactly on the painted door and are not shown; the seam into
-// Evolution swings them inward (motion/transitions.js).
-const DOOR_H = DOOR.floor - DOOR.top;
-const LEAF = DOOR.seam - DOOR.left;
-const archPts = (flip) => {
-  // the leaf's outline in % of its box: up its hinge side to the springing, over the arch to the
-  // top of the seam, down the seam
-  const rise = ((DOOR.spring - DOOR.top) / DOOR_H) * 100;
-  const pts = [[0, 100], [0, rise]];
-  for (let i = 1; i <= 8; i++) {
-    const a = Math.PI + (Math.PI / 2) * (i / 8);
-    pts.push([100 + 100 * Math.cos(a), rise + rise * Math.sin(a)]);
-  }
-  pts.push([100, 100]);
-  return `polygon(${pts.map(([x, y]) => `${(flip ? 100 - x : x).toFixed(2)}% ${y.toFixed(2)}%`).join(", ")})`;
-};
-const leafStyle = (x, flip) => ({
-  ...at(x, DOOR.top, LEAF, DOOR_H),
-  clipPath: archPts(flip),
-  backgroundImage: `url(${ART}/archive.webp)`,
-  backgroundSize: `${(ART_W / LEAF) * 100}% ${(ART_H / DOOR_H) * 100}%`,
-  backgroundPosition: `${(x / (ART_W - LEAF)) * 100}% ${(DOOR.top / (ART_H - DOOR_H)) * 100}%`,
-});
-const voidStyle = {
-  ...at(DOOR.left, DOOR.top, DOOR.right - DOOR.left, DOOR_H),
-  clipPath: `ellipse(50% ${((DOOR.spring - DOOR.top) / DOOR_H) * 100}% at 50% ${((DOOR.spring - DOOR.top) / DOOR_H) * 100}%)`,
-};
 
 // Chapter 04: the most important chapter. Real projects only; each file is
 // overview → what was built → result → stack → evidence links.
@@ -243,7 +211,7 @@ export default function Archives() {
     >
       <div className="stage">
         <World
-          plate="archive"
+          plate="archives"
           layers={[
             { name: "cab-left", depth: 0.09 },
             { name: "cab-right", depth: 0.09 },
@@ -254,11 +222,6 @@ export default function Archives() {
               <span className="light floor-pool" style={at(600, 760, 480, 150)} aria-hidden="true" />
               {/* the far doors: the next room's lamp shows through them as the camera comes near */}
               <span className="light door-glow" style={at(759, 482, 160, 180)} aria-hidden="true" />
-              {/* the doorway: its own dark, and the two leaves that swing (shown only while moving) */}
-              <span className="at door-void door-void-arch" data-prop="doorVoid" style={voidStyle} aria-hidden="true" />
-              <span className="at door-void door-void-sill" data-prop="doorVoid2" style={at(DOOR.left, DOOR.spring, DOOR.right - DOOR.left, DOOR.floor - DOOR.spring)} aria-hidden="true" />
-              <span className="at door-leaf door-leaf-left" data-prop="doorL" style={leafStyle(DOOR.left, false)} aria-hidden="true" />
-              <span className="at door-leaf door-leaf-right" data-prop="doorR" style={leafStyle(DOOR.seam, true)} aria-hidden="true" />
               {featured.map((p, i) => (
                 <a
                   key={p.slug}
@@ -406,6 +369,7 @@ export default function Archives() {
             Next file <span aria-hidden="true">→</span>
           </button>
         </div>
+        <Bridge id="door" />
       </div>
       <ProjectDossier project={open} onClose={() => setOpen(null)} />
     </section>

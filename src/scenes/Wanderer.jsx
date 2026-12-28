@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
 import { person, film } from "../content.js";
-import World, { ART, at } from "../components/experience/World.jsx";
+import World, { at } from "../components/experience/World.jsx";
+import { media } from "../lib/media.js";
 import Particles from "../components/experience/Particles.jsx";
 import ScarfSecret from "../components/interaction/ScarfSecret.jsx";
 import { useScene } from "../motion/timeline.js";
+import Bridge from "../components/experience/Bridge.jsx";
 import { useStore } from "../lib/store.js";
 import { experienceStore, showStartPanel } from "../lib/experience.js";
 import { POCKET_QUERY } from "../lib/shell.js";
@@ -55,7 +57,7 @@ export default function Wanderer() {
     <section id="wanderer" ref={ref} className="scene scene-wanderer" aria-labelledby="film-title">
       <div className="stage">
         <World
-          plate="desert"
+          plate="wanderer"
           priority
           layers={[{ name: "rocks", depth: 0.05 }]}
           art={
@@ -74,8 +76,8 @@ export default function Wanderer() {
           <picture>
           <source media={POCKET_QUERY} srcSet={BLANK} />
           <img
-            src={`${ART}/wanderer.webp`}
-            srcSet={`${ART}/wanderer-480.webp 480w, ${ART}/wanderer.webp 720w`}
+            src={media.character("wanderer-figure.webp")}
+            srcSet={`${media.character("wanderer-figure-480.webp")} 480w, ${media.character("wanderer-figure.webp")} 720w`}
             sizes="(max-width: 760px) 64vw, 47vh"
             width="720"
             height="1080"
@@ -87,7 +89,7 @@ export default function Wanderer() {
         </div>
         <figure className="portrait-insert" data-at="0.42,1.2">
           <img
-            src={`${ART}/portrait.webp`}
+            src={media.character("anshuman-portrait.webp")}
             width="600"
             height="700"
             loading="lazy"
@@ -123,6 +125,7 @@ export default function Wanderer() {
         </div>
         <ScarfSecret />
         <Particles kind="dustNear" className="dust dust-near" />
+        <Bridge id="observatory" />
       </div>
     </section>
   );

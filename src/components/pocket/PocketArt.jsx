@@ -1,8 +1,9 @@
-import { film, site } from "../../content.js";
-import { SHOTS, PORTALS, coverShot, clipOf, holeOf } from "./geometry.js";
+import { film } from "../../content.js";
+import { media } from "../../lib/media.js";
+import { SHOTS, artBox, clipOf, holeOf } from "./geometry.js";
+import { BRIDGES } from "./pocketBridges.js";
 
 export { closeShot } from "./geometry.js";
-export const POCKET_ART = `${site.media}/pocket`;
 
 // One painting. Always carries its intrinsic size (no layout shift) and sits on a frame filled
 // with the scene's own hue, so a slow connection shows a quiet placeholder, never a blank hole.
@@ -10,7 +11,7 @@ export function PocketArt({ name, width, height, alt, priority = false, classNam
   return (
     <img
       className={`pocket-art ${className}`}
-      src={`${POCKET_ART}/${name}.webp`}
+      src={media.mobile(name)}
       width={width}
       height={height}
       alt={alt}
@@ -24,60 +25,81 @@ export function PocketArt({ name, width, height, alt, priority = false, classNam
 }
 
 // where things are in each establishing shot: SHOT.origins.at(x, y, w, h) is the CSS box of an
-// art-pixel rectangle of that chapter's painting, as the frame crops it
-export const SHOT = Object.fromEntries(Object.entries(SHOTS).map(([id, s]) => [id, coverShot(s)]));
+// art-pixel rectangle of that chapter's painting, inside the box that carries the painting
+export const SHOT = Object.fromEntries(Object.entries(SHOTS).map(([id, s]) => [id, { at: artBox(s.art) }]));
+
+// A painting in its own space: a box of the painting's shape that covers whatever frame it is
+// in (pocket.css, .pm-world). Children are placed in the painting's pixels and ride with it.
+export function World({ art, focus = [0.5, 0.5], children }) {
+  return (
+    <div className="pm-world" style={{ "--art-w": art.W, "--art-h": art.H, "--art-px": focus[0], "--art-py": focus[1] }}>
+      {children}
+    </div>
+  );
+}
 
 // An establishing shot with its chapter title over the painting's quiet area.
-//   .pocket-shot        the frame the camera follows (pocketMotion.js writes its progress here)
-//   .pm-portal          holds the picture to the opening it is entered through (see Portal)
+//   .pocket-shot        the frame the camera follows (pocketMotion.js writes its progress here);
+//                       while the camera runs it is one screen taller than its stage, and the
+//                       stage holds still while the way in plays (pocket.css, "stages")
+//   .pm-portal          holds the picture behind the opening it is entered through
 //   .pm-cam             the scroll camera: the painting and everything registered with it
 //   layers              pictures that move on their own (a nearer plane of the same painting)
-//   from                the scene being left, lying over this one until the camera is through
-export function PocketShot({ id, alt, tagline, lead, children, layers, from, pass }) {
+//   bridge              this chapter is entered by one of BRIDGES (pocketBridges.js)
+export function PocketShot({ id, alt, tagline, lead, children, layers, bridge = false }) {
   const chapter = film.chapters.find((c) => c.id === id);
-  const { art } = SHOTS[id];
-  const P = from && PORTALS[id] && !pass ? PORTALS[id] : null;
-  const span = pass ?? P?.window; // the part of the frame's rise over which the way in plays
+  const shot = SHOTS[id];
+  const { art } = shot;
   return (
-    <div
-      className={`pocket-shot pocket-shot-${id}`}
-      data-pm=""
-      data-pm-pass={span ? span.join(",") : undefined}
-      data-pm-portal={P ? id : undefined}
-      style={P ? { "--hx": `${P.start[0].toFixed(3)}%`, "--hy": `${P.start[1].toFixed(3)}%`, "--fx": `${P.focus[0]}%`, "--fy": `${P.focus[1]}%` } : undefined}
-    >
-      <div className="pocket-shot-frame">
-        <div className="pm-portal">
-          <div className="pm-cam" data-fx-host="">
-            <PocketArt name={art.name} width={art.W} height={art.H} alt={alt} style={SHOT[id].whole} />
-            {children}
+    <div className={`pocket-shot pocket-shot-${id}`} data-pm="" data-pm-bridge={bridge ? id : undefined}>
+      <div className="pocket-shot-stage">
+        <div className="pocket-shot-frame">
+          <div className="pm-portal">
+            <div className="pm-cam" data-fx-host="">
+              <World art={art} focus={shot.focus}>
+                <PocketArt name={art.name} width={art.W} height={art.H} alt={alt} />
+                {children}
+              </World>
+            </div>
+            {layers}
           </div>
-          {layers}
+          {bridge && <BridgePlate id={id} />}
         </div>
-        {from}
-      </div>
-      <div className="pocket-shot-title">
-        <ChapterTitle chapter={chapter} tagline={tagline} />
-        {lead && <p className="pocket-lead">{lead}</p>}
+        <div className="pocket-shot-title">
+          <ChapterTitle chapter={chapter} tagline={tagline} />
+          {lead && <p className="pocket-lead">{lead}</p>}
+        </div>
       </div>
     </div>
   );
 }
 
-// The scene being left, over the frame of the one being entered: its painting with the opening
-// cut out (geometry.js, PORTALS). `inner` keeps what the painter put inside the opening and lets
-// it thin out as the camera closes in; `tint` is the dimness of a room, a print or a projection
-// seen from outside, which clears the same way. Children are moving parts (the door's leaves).
-export function Portal({ id, inner = false, tint = false, children }) {
-  const P = PORTALS[id];
-  const { art } = P;
-  const img = { src: `${POCKET_ART}/${art.name}.webp`, width: art.W, height: art.H, loading: "lazy", decoding: "async", alt: "", draggable: "false" };
+// The scene being left, lying over the stage of the one being entered: its painting in its own
+// pixels (.pm-plate, which the controller moves as the camera), with the opening cut out of it.
+// `inner` keeps what the painter put inside the opening and lets it thin out as the camera closes
+// in; `tint` is the dimness of a room or a print seen from outside, which clears the same way;
+// `leaves` are the door's two halves, each the painting's own, hung on its outer edge.
+export function BridgePlate({ id }) {
+  const B = BRIDGES[id];
+  const { plate } = B;
+  const img = { src: plate.src, width: plate.W, height: plate.H, loading: "lazy", decoding: "async", alt: "", draggable: "false" };
+  const art = plate;
+  const box = B.box && [B.box.left, B.box.top, B.box.right - B.box.left, B.box.bottom - B.box.top];
   return (
     <div className={`pm-from pm-from-${id}`} aria-hidden="true">
-      {inner && <img {...img} className="pocket-art pm-from-inner" style={{ ...P.shot.whole, clipPath: `polygon(${clipOf(P.hole, art)})` }} />}
-      {tint && <span className="pm-from-tint" style={{ ...P.shot.at(...P.box), clipPath: `polygon(${clipOf(P.hole, art, P.box)})` }} />}
-      <img {...img} className="pocket-art pm-from-wall" style={{ ...P.shot.whole, clipPath: holeOf(P.hole, art) }} />
-      {children}
+      <div className="pm-plate" style={{ width: plate.W, height: plate.H }}>
+        {B.inner && <img {...img} className="pm-from-inner" style={{ clipPath: `polygon(${clipOf(B.hole, art)})` }} />}
+        {B.tint && <span className="pm-from-tint" style={{ ...artBox(art)(...box), clipPath: `polygon(${clipOf(B.hole, art, box)})` }} />}
+        <img {...img} className="pm-from-wall" style={B.hole ? { clipPath: holeOf(B.hole, art) } : undefined} />
+        {B.leaves?.map((pts, i) => (
+          <img
+            key={i}
+            {...img}
+            className={`pm-leaf pm-leaf-${i ? "right" : "left"}`}
+            style={{ clipPath: `polygon(${clipOf(pts, art)})`, transformOrigin: `${((B.hinges[i] / plate.W) * 100).toFixed(3)}% 50%` }}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -128,7 +150,7 @@ export function PocketLink({ href, children, className, download }) {
 export function Piece({ name, W, H, cut, className, clipPath }) {
   return (
     <span className={`pocket-piece ${className}`} style={{ ...cut.box, clipPath }} aria-hidden="true">
-      <img src={`${POCKET_ART}/${name}.webp`} width={W} height={H} loading="lazy" decoding="async" alt="" style={cut.img} />
+      <img src={media.mobile(name)} width={W} height={H} loading="lazy" decoding="async" alt="" style={cut.img} />
     </span>
   );
 }

@@ -12,7 +12,7 @@ test.describe("one cut at a time", () => {
     const page = await ctx.newPage();
     const errors = watchErrors(page);
     const score = [];
-    page.on("request", (r) => r.url().endsWith("unfinished-score.mp3") && score.push(r.url()));
+    page.on("request", (r) => r.url().endsWith("/audio/score.mp3") && score.push(r.url()));
     await page.goto("/#file-sentinel-ai");
     await expect(page.locator("#file-sentinel-ai h3")).toBeInViewport();
     await page.getByRole("button", { name: "Sound off" }).tap();
@@ -126,7 +126,7 @@ test.describe("when things fail", () => {
       for (const title of ["Preza.co.in", "SentinelAI", "Mini Search Engine"]) await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
       await expect(page.locator(".topbar").getByRole("link", { name: "Recruiter view" })).toBeVisible();
       // the hero is the phone painting; the wide plate and the separate figure are not fetched
-      expect(await page.locator(".world-desert .plate-img").first().evaluate((i) => i.currentSrc)).toMatch(/\/pocket\/wanderer\.webp$/);
+      expect(await page.locator(".world-wanderer .plate-img").first().evaluate((i) => i.currentSrc)).toMatch(/\/media\/mobile\/wanderer\.webp$/);
       expect(await page.locator(".wanderer-figure img").evaluate((i) => i.currentSrc)).toMatch(/^data:image\/gif/);
     });
   });
@@ -166,7 +166,7 @@ test.describe("when things fail", () => {
     }
 
     test("slow paintings: the text is there at once, each scene holds its place, nothing shifts", async ({ page }) => {
-      await page.route(/\/pocket\/.*\.webp$/, async (route) => {
+      await page.route(/\/media\/(mobile|transitions)\/.*\.webp$/, async (route) => {
         await new Promise((r) => setTimeout(r, 1500));
         await route.continue();
       });
@@ -184,7 +184,7 @@ test.describe("when things fail", () => {
       await expect(page.locator(".pocket-hero-role")).toBeVisible();
       // unloaded scenes are a quiet hue at the right size: never white, never collapsed, no shimmer
       const frames = await page.evaluate(() =>
-        [...document.querySelectorAll(".pocket-hero, .pocket-pan, .pocket-shot-frame, .pocket-crt")].map((f) => {
+        [...document.querySelectorAll(".pocket-hero, .pocket-desk, .pocket-shot-frame, .pocket-crt")].map((f) => {
           const s = getComputedStyle(f);
           const [r, g, b] = s.backgroundColor.match(/\d+/g).map(Number);
           return { cls: f.className, h: f.getBoundingClientRect().height, lum: (r * 299 + g * 587 + b * 114) / 1000, anim: s.animationName };
@@ -207,7 +207,7 @@ test.describe("when things fail", () => {
     test("paintings that never arrive: every chapter still reads, the computer still plays", async ({ page }) => {
       const pageErrors = [];
       page.on("pageerror", (e) => pageErrors.push(e.message));
-      await page.route(/\/pocket\/.*\.webp$/, (r) => r.abort());
+      await page.route(/\/media\/(mobile|transitions)\/.*\.webp$/, (r) => r.abort());
       await page.goto("/");
       await scrollThrough(page, 0.8);
       for (const id of CHAPTERS) {
@@ -249,7 +249,9 @@ test.describe("when things fail", () => {
   });
 });
 
-test.describe("weight and speed (measured)", () => {
+// @measured: these time real frames and taps under a 4× CPU throttle, so they run by themselves
+// (npm run test:e2e runs them last, on one worker), not beside seven other browsers.
+test.describe("weight and speed (measured) @measured", () => {
   test.use(phone(390, 844));
   // timings are taken while other test workers share the CPU: allow a re-measure before failing
   test.describe.configure({ retries: 2 });
@@ -265,20 +267,20 @@ test.describe("weight and speed (measured)", () => {
     const list = [...reqs.values()].map((r) => ({ ...r, path: new URL(r.url).pathname }));
     const paths = list.map((r) => r.path);
     // nothing of the wide film: not its paintings, not its code; and no audio before a tap
-    expect(paths.filter((p) => p.includes("/the-unfinished/art/"))).toEqual([]);
+    expect(paths.filter((p) => p.includes("/media/desktop/"))).toEqual([]);
     expect(paths.filter((p) => /ExperienceShell/.test(p))).toEqual([]);
     expect(paths.filter((p) => /\.(mp3|gif)$/.test(p))).toEqual([]);
     expect(paths.filter((p) => /PocketShell-.*\.js$/.test(p))).toHaveLength(1);
     // the hero is fetched once, early, at high priority; the rest of the art is lazy
-    const hero = list.filter((r) => r.path.endsWith("/pocket/wanderer.webp"));
+    const hero = list.filter((r) => r.path.endsWith("/mobile/wanderer.webp"));
     expect(hero).toHaveLength(1);
     expect(hero[0].priority).toBe("High");
     // after the hero only the next shots down the page start loading, lazily and at low priority
     // (how far ahead is the browser's own lazy-loading distance, at least 1.5 screens); the far
     // chapters wait until the reader gets near them
-    const pocketArt = paths.filter((p) => p.includes("/pocket/"));
-    for (const far of ["archives", "evolution", "cinema", "epilogue"]) expect(pocketArt).not.toContain(`/the-unfinished/pocket/${far}.webp`);
-    for (const r of list.filter((r) => r.path.includes("/pocket/") && !r.path.endsWith("wanderer.webp"))) expect(r.priority, r.path).toBe("Low");
+    const pocketArt = paths.filter((p) => /\/media\/(mobile|transitions)\//.test(p));
+    for (const far of ["archives", "evolution", "cinema", "epilogue"]) expect(pocketArt).not.toContain(`/media/mobile/${far}.webp`);
+    for (const r of list.filter((r) => /\/media\/(mobile|transitions)\//.test(r.path) && !r.path.endsWith("wanderer.webp"))) expect(r.priority, r.path).toBe("Low");
     // fonts: the three faces in use, latin only
     const fonts = paths.filter((p) => p.endsWith(".woff2"));
     expect(fonts.length).toBeLessThanOrEqual(4);
@@ -292,7 +294,7 @@ test.describe("weight and speed (measured)", () => {
       js: kb(sum((r) => r.path.endsWith(".js"))),
       fonts: kb(sum((r) => r.path.endsWith(".woff2"))),
       "hero painting": kb(hero[0].bytes),
-      "next shots (lazy, low priority)": kb(sum((r) => r.path.includes("/pocket/") && !r.path.endsWith("wanderer.webp"))),
+      "next shots (lazy, low priority)": kb(sum((r) => /\/media\/(mobile|transitions)\//.test(r.path) && !r.path.endsWith("wanderer.webp"))),
       total: kb(sum(() => true)),
       requests: list.length,
     };
@@ -301,7 +303,7 @@ test.describe("weight and speed (measured)", () => {
     expect(hero[0].bytes).toBeLessThan(200 * 1024);
     // critical path = everything the first screen needs (the lazy shots below it excluded), as
     // transferred (the server compresses text): the brief's budget is 600 KB
-    const critical = sum((r) => !(r.path.includes("/pocket/") && !r.path.endsWith("wanderer.webp")));
+    const critical = sum((r) => !(/\/media\/(mobile|transitions)\//.test(r.path) && !r.path.endsWith("wanderer.webp")));
     console.log("[pocket critical KB]", kb(critical));
     expect(critical).toBeLessThan(600 * 1024);
   });

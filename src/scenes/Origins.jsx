@@ -4,6 +4,7 @@ import World, { at } from "../components/experience/World.jsx";
 import Particles from "../components/experience/Particles.jsx";
 import Journal from "../components/interaction/Journal.jsx";
 import { useScene } from "../motion/timeline.js";
+import Bridge from "../components/experience/Bridge.jsx";
 
 // Chapter 02: inside the observatory: a rainy desk at night. Arrival settles the camera over the
 // real notebook until the pages fill most of the frame; the exit pushes into the paper itself.
@@ -33,7 +34,7 @@ export default function Origins() {
     <section id="origins" ref={ref} className="scene scene-origins" aria-labelledby="origins-title">
       <div className="stage">
         <World
-          plate="journal"
+          plate="origins"
           layers={[
             { name: "chair", depth: 0.07 },
             { name: "lamp", depth: 0.03 },
@@ -57,6 +58,7 @@ export default function Origins() {
           <p className="lead">{film.origins.lead}</p>
           <p className="origins-bio">{about.body[0]}</p>
         </div>
+        <Bridge id="desk" />
       </div>
     </section>
   );

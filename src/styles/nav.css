@@ -227,3 +227,19 @@ kbd {
   border-radius: 3px;
   padding: 0.05em 0.35em;
 }
+
+/* Back and Next: one step each way, always in the bar */
+.step-btn {
+  gap: 0.4em;
+  text-decoration: none;
+}
+
+.step-btn.is-off {
+  opacity: 0.38;
+  cursor: default;
+  pointer-events: none;
+}
+
+html.portrait .topbar .step-btn {
+  display: none; /* the upright film has its own previous / next in the reel bar at its foot */
+}

@@ -35,7 +35,7 @@ export default function RecruiterView() {
               </li>
               <li>
                 <a href="/" className="r-film">
-                  Watch the film version
+                  <span aria-hidden="true">←</span> Back to the film
                 </a>
               </li>
             </ul>

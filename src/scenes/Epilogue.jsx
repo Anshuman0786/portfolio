@@ -48,7 +48,7 @@ export default function Epilogue() {
     >
       <div className="stage">
         <World
-          plate="lake"
+          plate="epilogue"
           layers={[
             { name: "boat", depth: 0.06 },
             { name: "tree", depth: 0.03 },

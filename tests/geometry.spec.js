@@ -187,7 +187,7 @@ for (const [width, height] of [
       expect(Math.max(...slopes) - Math.min(...slopes)).toBeGreaterThan(0.01); // not one flat plane: the frame changes across the page
       // all of it on the left page of the painted book (art x 378–846, y 505–800)
       const page0 = await page.evaluate(() => {
-        const w = document.querySelector(".world-journal").getBoundingClientRect();
+        const w = document.querySelector(".world-origins").getBoundingClientRect();
         const k = w.width / 1672;
         return { l: w.left + 378 * k, r: w.left + 846 * k, t: w.top + 505 * k, b: w.top + 800 * k, k };
       });
@@ -285,88 +285,125 @@ test.describe("seams and archive objects", () => {
   const cover = Math.max(1366 / 1672, 768 / 941);
   const worldScale = (page, plate) => page.locator(`.world-${plate}`).evaluate((w) => new DOMMatrix(getComputedStyle(w).transform).a);
 
-  test("02 → 03 is one camera along the desk: never a zoom into blank paper, no dissolve of the frame", async ({ page }) => {
+  test("02 → 03 is one camera along one desk: the shared-desk painting between the two, never a zoom into blank paper", async ({ page }) => {
     const errors = watchErrors(page);
     await skipIntro(page);
     await page.goto("/");
+    const bridge = () =>
+      page.evaluate(() => {
+        const layer = document.querySelector("#origins .bridge-desk");
+        const art = layer.querySelector(".bridge-plate");
+        const r = art.getBoundingClientRect();
+        return { shown: getComputedStyle(layer).visibility === "visible", covers: r.left <= 0.5 && r.top <= 0.5 && r.right >= innerWidth - 0.5 && r.bottom >= innerHeight - 0.5, x: r.left, src: art.querySelector("img").getAttribute("src"), mask: layer.style.maskImage };
+      });
     let prevX = -Infinity;
-    for (const q of [0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9]) {
+    let prevBridge = Infinity;
+    for (const q of [0.1, 0.25, 0.4, 0.5, 0.6, 0.7, 0.9]) {
       await seamAt(page, "workshop", q);
-      const kA = (await worldScale(page, "journal")) / cover;
+      const kA = (await worldScale(page, "origins")) / cover;
       const kB = (await worldScale(page, "workshop")) / cover;
       expect(kA, `q=${q}`).toBeLessThanOrEqual(2.45); // the old seam pushed to 6.2× into the page
       expect(kB, `q=${q}`).toBeLessThanOrEqual(2.45);
+      // the bench is not shown until it can be held, keyboard on keyboard, over the bridge's own
       const st = await page.locator("#workshop > .stage").evaluate((s) => ({ opacity: s.style.opacity, mask: s.style.maskImage, clip: s.style.clipPath }));
-      expect(st.opacity, `q=${q}`).toBe(""); // never a cross-fade of the whole frame
-      if (st.mask) expect(st.mask).toMatch(/^linear-gradient\(90deg/); // only the band where wood meets wood
-      // the camera only ever travels right, from the notebook to the bench
+      if (q < 0.6) expect(st.clip, `q=${q}`).toMatch(/^inset\(50%/);
+      expect(st.mask, `q=${q}`).toBe("");
+      // the bridge: there for the middle of the seam, always covering the frame, always travelling right
+      const br = await bridge();
+      expect(br.shown, `q=${q}`).toBe(true);
+      expect(br.covers, `q=${q}`).toBe(true);
+      expect(br.src).toBe("/media/transitions/02-shared-desk.webp");
+      if (br.mask) expect(br.mask).toMatch(/^linear-gradient\(90deg/); // it comes in behind a soft edge, across wood
+      if (q <= 0.7) {
+        expect(br.x, `q=${q}`).toBeLessThanOrEqual(prevBridge + 0.5);
+        prevBridge = br.x;
+      }
+      // the notebook's camera only ever travels right too
       const x = await page.evaluate(() => {
-        const a = document.querySelector(".world-journal");
+        const a = document.querySelector(".world-origins");
         const m = new DOMMatrix(getComputedStyle(a).transform);
         return (innerWidth / 2 - m.e) / m.a;
       });
-      if (q <= 0.5) {
+      if (q <= 0.4) {
         expect(x, `q=${q}`).toBeGreaterThanOrEqual(prevX - 1);
         prevX = x;
       }
       expect((await reel(page)).shown.length).toBeGreaterThanOrEqual(1);
     }
+    expect(prevBridge).toBeLessThan(-700); // the whole desk went past the lens
     // the notebook's ink stays on the page while the camera leaves it
-    await seamAt(page, "workshop", 0.15);
+    await seamAt(page, "workshop", 0.05);
     expect(await page.locator(".journal-entry.is-current .ink").first().evaluate((e) => getComputedStyle(e).opacity)).toBe("1");
     // exact at both ends: each chapter rests on its own shot, nothing left over
     await seamAt(page, "workshop", 0.97);
     expect(await page.locator("#workshop > .stage").evaluate((s) => s.style.maskImage + s.style.clipPath + s.style.opacity)).toBe("");
+    await seamAt(page, "workshop", 1);
+    expect((await bridge()).shown).toBe(false);
+    await seamAt(page, "workshop", 0);
+    expect((await bridge()).shown).toBe(false);
     expect(errors).toEqual([]);
   });
 
-  test("04 → 05: the real door leaves swing open and the camera walks through; no iris, no oval", async ({ page }) => {
+  test("04 → 05: the far door has its own painting; both leaves swing on their hinges and the camera walks through; no iris, no oval", async ({ page }) => {
     const errors = watchErrors(page);
     await skipIntro(page);
     await page.goto("/");
     const door = () =>
       page.evaluate(() => {
-        const leaf = document.querySelector(".door-leaf-left");
+        const layer = document.querySelector("#archives .bridge-door");
+        const [l, r] = ["leafL", "leafR"].map((n) => layer.querySelector(`[data-prop="${n}"]`));
         const stage = document.querySelector("#evolution > .stage");
-        const m = /rotateY\(([-\d.]+)deg\)/.exec(leaf.style.transform);
-        return { angle: m ? Number(m[1]) : 0, shown: getComputedStyle(leaf).visibility === "visible", clip: stage.style.clipPath, mask: stage.style.maskImage, opacity: stage.style.opacity, vis: stage.dataset.vis };
+        const turn = (el) => Number(/rotateY\(([-\d.]+)deg\)/.exec(el.style.transform)?.[1] ?? 0);
+        const box = layer.querySelector(".bridge-plate").getBoundingClientRect();
+        return { angle: turn(l), right: turn(r), shown: getComputedStyle(layer).visibility === "visible", covers: box.left <= 0.5 && box.top <= 0.5 && box.right >= innerWidth - 0.5 && box.bottom >= innerHeight - 0.5, clip: stage.style.clipPath, mask: stage.style.maskImage, opacity: stage.style.opacity };
       });
     await seamAt(page, "evolution", 0);
     expect(await door()).toMatchObject({ angle: 0, shown: false, mask: "", opacity: "" });
-    await seamAt(page, "evolution", 0.2); // walking down the aisle: still closed, next room not shown
+    await seamAt(page, "evolution", 0.26); // at the door: its close painting is the frame, still shut, next room not shown
     let d = await door();
-    expect(d).toMatchObject({ angle: 0, shown: false });
+    expect(d).toMatchObject({ angle: 0, shown: true, covers: true });
     expect(d.clip).toMatch(/^inset\(50%/); // the next room is cut to nothing until the leaves part
     const angles = [];
-    for (const q of [0.32, 0.4, 0.5, 0.6]) {
+    for (const q of [0.36, 0.44, 0.52, 0.66]) {
       await seamAt(page, "evolution", q);
       d = await door();
       angles.push(d.angle);
+      expect(d.right, `q=${q}`).toBeCloseTo(-d.angle, 5); // both leaves, each away from the other
       expect(d.shown, `q=${q}`).toBe(true);
+      expect(d.covers, `q=${q}`).toBe(true);
       expect(d.mask, `q=${q}`).toBe(""); // not an iris
       expect(d.opacity, `q=${q}`).toBe(""); // not a fade
       expect(d.clip, `q=${q}`).toMatch(/^polygon\(/); // the next room, cut to the arched opening between the leaves
     }
     expect(angles[0]).toBeGreaterThan(1);
     expect(angles[1]).toBeGreaterThan(angles[0]);
-    expect(angles[2]).toBeCloseTo(82, 0);
-    // the leaves are the painting's own door: same picture, hung on their outer edges
-    const leaf = await page.locator(".door-leaf-left").evaluate((l) => ({ bg: getComputedStyle(l).backgroundImage, origin: getComputedStyle(l).transformOrigin.split(" ")[0] }));
-    expect(leaf.bg).toContain("/the-unfinished/art/archive.webp");
-    expect(parseFloat(leaf.origin)).toBe(0);
+    expect(angles[2]).toBeGreaterThan(angles[1]);
+    expect(angles[3]).toBeCloseTo(89, 0);
+    // the leaves are that painting's own door, each hung on its outer edge
+    const leaves = await page.evaluate(() =>
+      ["leafL", "leafR"].map((n) => {
+        const el = document.querySelector(`#archives .bridge-door [data-prop="${n}"]`);
+        return { src: el.getAttribute("src"), origin: parseFloat(getComputedStyle(el).transformOrigin) };
+      }),
+    );
+    expect(leaves.map((l) => l.src)).toEqual(["/media/transitions/04-archive-doors.webp", "/media/transitions/04-archive-doors.webp"]);
+    expect(leaves[0].origin).toBeCloseTo(433, 0);
+    expect(leaves[1].origin).toBeCloseTo(1100, 0);
     // the opening on screen is door-shaped: taller than wide at first, centred on the seam
-    await seamAt(page, "evolution", 0.45);
+    await seamAt(page, "evolution", 0.4);
     const poly = (await door()).clip.match(/[-\d.]+px/g).map(parseFloat);
     const xs = poly.filter((_, i) => i % 2 === 0);
     const ys = poly.filter((_, i) => i % 2 === 1);
     expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(Math.max(...xs) - Math.min(...xs));
     expect(Math.abs((Math.max(...xs) + Math.min(...xs)) / 2 - 683)).toBeLessThan(6);
     // through the doorway: the room is the frame, nothing left clipped; reversing closes the door again
-    await seamAt(page, "evolution", 0.95);
+    await seamAt(page, "evolution", 0.99);
     expect((await door()).clip).toBe("");
     await seamAt(page, "evolution", 1);
     expect(await door()).toMatchObject({ angle: 0, shown: false, clip: "" });
-    await seamAt(page, "evolution", 0.1);
+    await seamAt(page, "evolution", 0.26);
+    expect(await door()).toMatchObject({ angle: 0, shown: true });
+    await seamAt(page, "evolution", 0.02);
     expect(await door()).toMatchObject({ angle: 0, shown: false });
     expect(errors).toEqual([]);
   });
@@ -396,12 +433,12 @@ test.describe("seams and archive objects", () => {
     await expect(box).toHaveClass(/is-open/, { timeout: 6000 });
     await expect(page.locator("#box-card")).toHaveText("Not every idea made it into the film. The next one is still in the works.");
     const flap = await page.locator(".box-flap").evaluate((f) => ({ bg: getComputedStyle(f).backgroundImage, t: getComputedStyle(f).transform, clip: f.style.clipPath }));
-    expect(flap.bg).toContain("/the-unfinished/art/archive.webp"); // the painting's own lid, not a drawn one
+    expect(flap.bg).toContain("/media/desktop/archives.webp"); // the painting's own lid, not a drawn one
     expect(flap.clip).toMatch(/^polygon/);
     expect(flap.t).toMatch(/^matrix3d/); // swung up in 3D on its rear edge
     // the note stands in the box, readable, and its foot is hidden by the painted front wall
     const note = await page.evaluate(() => {
-      const w = document.querySelector(".world-archive").getBoundingClientRect();
+      const w = document.querySelector(".world-archives").getBoundingClientRect();
       const k = w.width / 1672;
       const slot = document.querySelector(".box-slot").getBoundingClientRect();
       const n = document.querySelector(".box-note");

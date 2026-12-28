@@ -1,6 +1,7 @@
 import { addLoop } from "../../motion/frame.js";
 import { motionStore } from "../../motion/preferences.js";
-import { PORTALS, portalAt, smooth } from "./geometry.js";
+import { poseMatrix } from "../../motion/bridges.js";
+import { BRIDGES, playBridge } from "./pocketBridges.js";
 import { createFx } from "./pocketFx.js";
 
 // THE POCKET CUT'S CAMERA
@@ -17,9 +18,12 @@ import { createFx } from "./pocketFx.js";
 //     --pm-out         0 → 1 while it leaves under the header
 //     --pm-read        0 → 1 as the reading line (62 % of the way down the screen) crosses it
 //     .pm-live         while any of it is on screen (atmosphere runs only then)
-//   [data-pm-pass]     "a,b": --pm-pass runs 0 → 1 (eased) over that part of --pm-in, and the
-//                      frame carries .pm-passed once it is over
-//   [data-pm-portal]   a walk through an opening (geometry.js): --pm-z, --pm-u, --pm-d
+//   [data-pm-bridge]   a way in from the last chapter (pocketBridges.js). The frame is taller
+//                      than its stage, which holds still while the frame scrolls past it; that
+//                      travel is the move's progress (--pm-pass, 0 → 1). The controller poses the
+//                      old scene's painting (.pm-plate) and the new chapter's picture (.pm-portal)
+//                      for that progress, and the frame carries .pm-passed once only the new
+//                      chapter is left
 //   canvas[data-fx]    dust, rain, heat and water inside a frame (pocketFx.js): drawn by the one
 //                      shared frame loop, and only while their frame is live
 //
@@ -61,8 +65,14 @@ export function createPocketMotion(root, schedule) {
     for (const el of found) {
       let it = items.get(el);
       if (!it) {
-        const pass = el.dataset.pmPass?.split(",").map(Number);
-        it = { el, live: false, vars: {}, fx: [], canvases: [], pass, portal: PORTALS[el.dataset.pmPortal] ?? null, passed: null };
+        const bridge = BRIDGES[el.dataset.pmBridge] ?? null;
+        it = { el, live: false, vars: {}, fx: [], canvases: [], bridge, passed: null, size: null, last: "" };
+        if (bridge) {
+          it.stage = el.querySelector(".pocket-shot-stage, .pocket-desk-stage");
+          it.plate = el.querySelector(".pm-plate");
+          it.dest = el.querySelector(".pm-portal");
+          it.leaves = [...el.querySelectorAll(".pm-leaf")];
+        }
         items.set(el, it);
       }
       // the atmosphere canvases inside it (a scene that re-renders may have swapped them)
@@ -116,17 +126,29 @@ export function createPocketMotion(root, schedule) {
       put(it, "--pm-in", rise);
       put(it, "--pm-out", clamp((top - r.top) / h));
       put(it, "--pm-read", clamp((top + span * 0.62 - r.top) / h));
-      if (it.pass) {
-        const p = smooth(clamp((rise - it.pass[0]) / (it.pass[1] - it.pass[0])));
-        put(it, "--pm-pass", p);
-        if (it.portal) {
-          const { z, u, d } = portalAt(it.portal, p);
-          put(it, "--pm-z", z);
-          put(it, "--pm-u", u);
-          put(it, "--pm-d", d);
+      if (it.bridge && it.stage) {
+        // the stage's size and how far the frame travels past it (re-read after a resize)
+        it.size ??= { vw: it.stage.clientWidth, vh: it.stage.clientHeight, travel: it.el.offsetHeight - it.stage.offsetHeight };
+        const { vw: sw, vh: sh, travel } = it.size;
+        const q = travel > 8 ? clamp((top - r.top) / travel) : 1;
+        put(it, "--pm-pass", q);
+        const key = `${q.toFixed(4)},${sw},${sh}`;
+        if (key !== it.last && sw > 0 && sh > 0) {
+          it.last = key;
+          const f = playBridge(it.bridge, q, sw, sh);
+          if (it.plate) {
+            it.plate.style.transform = poseMatrix(f.plate);
+            it.plate.style.opacity = f.opacity >= 0.999 ? "" : f.opacity.toFixed(3);
+          }
+          if (it.dest) it.dest.style.transform = f.dest ? poseMatrix(f.dest) : "";
+          if (it.leaves.length) {
+            const deg = f.swing.toFixed(2);
+            it.leaves[0].style.transform = f.swing ? `perspective(1500px) rotateY(${deg}deg)` : "";
+            it.leaves[1].style.transform = f.swing ? `perspective(1500px) rotateY(-${deg}deg)` : "";
+            put(it, "--swing", f.swing / 89);
+          }
+          if (f.passed !== it.passed) it.el.classList.toggle("pm-passed", (it.passed = f.passed));
         }
-        const passed = p >= 1;
-        if (passed !== it.passed) it.el.classList.toggle("pm-passed", (it.passed = passed));
       }
       setLive(it, r.bottom > top && r.top < vh && r.width > 0);
     }
@@ -144,6 +166,10 @@ export function createPocketMotion(root, schedule) {
         it.vars = {};
         it.el.classList.remove("pm-passed");
         it.passed = null;
+        it.last = "";
+        if (it.plate) it.plate.style.transform = it.plate.style.opacity = "";
+        if (it.dest) it.dest.style.transform = "";
+        for (const leaf of it.leaves ?? []) leaf.style.transform = "";
       }
       syncLoop();
     }
@@ -152,7 +178,11 @@ export function createPocketMotion(root, schedule) {
 
   const onPrefs = () => setOn(!motionStore.get().reduced);
   const onSize = () => {
-    for (const it of items.values()) for (const fx of it.fx) fx.resize();
+    for (const it of items.values()) {
+      it.size = null;
+      for (const fx of it.fx) fx.resize();
+    }
+    schedule();
   };
   const unsubscribe = motionStore.subscribe(onPrefs);
   addEventListener("resize", onSize);

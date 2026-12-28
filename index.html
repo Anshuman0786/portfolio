@@ -18,9 +18,9 @@
     <!-- story page only (the prerenderer strips these elsewhere). Wide film: hero plate + character.
          Pocket Cut (phones, upright tablets): its one portrait hero. The media queries are the
          two halves of POCKET_QUERY in src/lib/shell.js. -->
-    <link rel="preload" as="image" href="/the-unfinished/art/desert.webp" media="(min-width: 1025px), (min-width: 768px) and (orientation: landscape) and (min-height: 501px)" fetchpriority="high" data-story />
-    <link rel="preload" as="image" href="/the-unfinished/art/wanderer.webp" imagesrcset="/the-unfinished/art/wanderer-480.webp 480w, /the-unfinished/art/wanderer.webp 720w" imagesizes="(max-width: 760px) 64vw, 47vh" media="(min-width: 1025px), (min-width: 768px) and (orientation: landscape) and (min-height: 501px)" data-story />
-    <link rel="preload" as="image" href="/the-unfinished/pocket/wanderer.webp" media="(max-width: 767px), (max-width: 1024px) and (orientation: portrait), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape)" fetchpriority="high" data-story />
+    <link rel="preload" as="image" href="/media/desktop/wanderer.webp" media="(min-width: 1025px), (min-width: 768px) and (orientation: landscape) and (min-height: 501px)" fetchpriority="high" data-story />
+    <link rel="preload" as="image" href="/media/characters/wanderer-figure.webp" imagesrcset="/media/characters/wanderer-figure-480.webp 480w, /media/characters/wanderer-figure.webp 720w" imagesizes="(max-width: 760px) 64vw, 47vh" media="(min-width: 1025px), (min-width: 768px) and (orientation: landscape) and (min-height: 501px)" data-story />
+    <link rel="preload" as="image" href="/media/mobile/wanderer.webp" media="(max-width: 767px), (max-width: 1024px) and (orientation: portrait), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape)" fetchpriority="high" data-story />
 
     <!-- Open Graph / social cards -->
     <meta property="og:type" content="profile" />

@@ -4,6 +4,7 @@ import World, { at } from "../components/experience/World.jsx";
 import Particles from "../components/experience/Particles.jsx";
 import ArcadeScreen from "../components/interaction/ArcadeScreen.jsx";
 import { useScene } from "../motion/timeline.js";
+import Bridge from "../components/experience/Bridge.jsx";
 import { openFocus, closeFocus, focusStore } from "../motion/focus.js";
 import { isCine, motionStore } from "../motion/preferences.js";
 import { useStore } from "../lib/store.js";
@@ -195,6 +196,7 @@ export default function CinemaRoom() {
         </div>
         {/* reading layout only (no camera to move): the cabinet as a plain block in the page */}
         {!cine && <CabinetBlock open={playing} onBack={() => setPlaying(false)} />}
+        <Bridge id="screen" />
       </div>
     </section>
   );

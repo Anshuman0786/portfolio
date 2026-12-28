@@ -115,6 +115,89 @@ html.pocket.pocket-smooth:not(.reduced) {
   white-space: nowrap;
 }
 
+.pocket-top-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Back (one step: out of what is open, else the previous chapter) and Next */
+.pocket-back {
+  margin-left: -0.55rem;
+  padding-inline: 0.55rem 0.45rem;
+  gap: 0.4rem;
+  font-size: 1rem;
+}
+
+.pocket-back-label {
+  display: none;
+  max-width: 10.5rem;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+}
+
+/* inside something: the bar says where Back goes, in place of the title */
+.pocket-top.has-way-back .pocket-back-label {
+  display: block;
+}
+
+.pocket-top.has-way-back .pocket-back {
+  margin-right: auto;
+  color: var(--p-phosphor);
+}
+
+.pocket-top.has-way-back .pocket-brand {
+  display: none;
+}
+
+.pocket-next {
+  justify-content: center;
+  padding: 0;
+  font-size: 1rem;
+}
+
+@media (min-width: 420px) {
+  .pocket-back-label {
+    display: block;
+  }
+}
+
+/* narrow phones: the title gives way first (it keeps its ellipsis), then the 03 / 07 */
+@media (max-width: 419px) {
+  .pocket-brand {
+    display: block;
+    line-height: 44px;
+    letter-spacing: 0.05em;
+  }
+}
+
+@media (max-width: 379px) {
+  .pocket-count > span[aria-hidden] {
+    display: none;
+  }
+
+  .pocket-shell .pocket-count {
+    margin: 0;
+  }
+}
+
+@media (max-width: 479px) {
+  /* the speaker icon says it; the words stay for assistive tech */
+  .pocket-sound > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .pocket-sound {
+    justify-content: center;
+    padding: 0;
+  }
+}
+
 .pocket-top-btn[aria-pressed="true"],
 .pocket-top-btn[aria-expanded="true"] {
   color: var(--p-phosphor);
@@ -539,16 +622,6 @@ html.pocket.pocket-smooth:not(.reduced) {
 
 .pocket-shell a.pocket-cta:visited {
   color: #252016;
-}
-
-.pocket-quiet {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
-  min-height: 44px;
-  font: 500 0.8125rem/1 var(--font-mono);
-  letter-spacing: 0.04em;
-  color: #f1e6cb;
 }
 
 .pocket-shell .pocket-hero-more {
@@ -1185,13 +1258,6 @@ html.enhanced .pocket-journal .pocket-journal-entry + .pocket-journal-entry {
 .pocket-os-grid small {
   font-size: max(0.6875rem, 2.8cqw);
   color: #c8b185;
-}
-
-.pocket-shell .pocket-os-foot {
-  margin: 0;
-  font-size: max(0.6875rem, 2.8cqw);
-  line-height: 1.3;
-  color: #b09c74;
 }
 
 .pocket-term {
@@ -1972,7 +2038,7 @@ html.pocket.reduced .pocket-beam {
   }
 
   .pocket-shot,
-  .pocket-pan,
+  .pocket-desk,
   .pocket-finale {
     max-width: 30rem;
     margin-inline: auto;
@@ -2411,9 +2477,7 @@ html.pocket.reduced .pocket-box-note {
   --pm-out: 0;
   --pm-read: 1;
   --pm-pass: 1;
-  --pm-z: 1;
-  --pm-u: 1;
-  --pm-d: 1;
+  --swing: 0;
 }
 
 .pm-portal,
@@ -2424,11 +2488,50 @@ html.pocket.reduced .pocket-box-note {
   inset: 0;
 }
 
-.pm-cam > .pocket-art,
-.pm-near > .pocket-art,
-.pm-from > .pocket-art {
+/* a painting in its own space: a box of the painting's shape that covers its frame, whatever
+   the frame's shape (cover, with --art-px / --art-py of the surplus cropped off the left and the
+   top). What is drawn over the painting is placed in this box, in the painting's own pixels.
+   Without container units it is a plain cover image and nothing is drawn over it. */
+.pm-world {
   position: absolute;
+  inset: 0;
+}
+
+.pm-world > .pocket-art {
+  display: block;
+  width: 100%;
+  height: 100%;
   max-width: none;
+  object-fit: cover;
+  object-position: calc(var(--art-px, 0.5) * 100%) calc(var(--art-py, 0.5) * 100%);
+}
+
+.pm-world > :not(.pocket-art) {
+  visibility: hidden;
+}
+
+@supports (width: 1cqw) {
+  .pocket-shot-frame {
+    container-type: size;
+  }
+
+  .pm-world {
+    --aw: max(100cqw, 100cqh * var(--art-w) / var(--art-h));
+    inset: auto;
+    left: calc((100cqw - var(--aw)) * var(--art-px, 0.5));
+    top: calc((100cqh - var(--aw) * var(--art-h) / var(--art-w)) * var(--art-py, 0.5));
+    width: var(--aw);
+    height: calc(var(--aw) * var(--art-h) / var(--art-w));
+    container-type: size; /* what is written on a painting is sized against the painting */
+  }
+
+  .pm-world > .pocket-art {
+    object-fit: fill;
+  }
+
+  .pm-world > :not(.pocket-art) {
+    visibility: visible;
+  }
 }
 
 /* the scene being left, a nearer plane, the atmosphere: none of them exist for a still page */
@@ -2462,25 +2565,30 @@ html.pm-on .pocket-reel {
    what the zoom has gained (tests/pocket-motion.spec.js measures it at every scene) */
 html.pm-on .pm-cam {
   transform-origin: var(--cam-ox, 50%) var(--cam-oy, 50%);
-  transform: translate3d(calc(var(--cam-dx, 0%) * var(--pm)), calc(var(--cam-dy, 0%) * var(--pm)), 0) scale(calc(var(--cam-s, 1) + var(--cam-z, 0.16) * var(--pm)));
+  transform: scale(calc(var(--cam-s, 1) + var(--cam-z, 0.16) * var(--cam-t)));
+}
+
+/* a shot's own camera runs from the moment its way in is over until it has left the screen:
+   the last part of the hold, then the whole of its exit */
+.pocket-shot {
+  --cam-t: calc((clamp(0, (var(--pm-pass) - 0.86) / 0.14, 1) * 0.12) + var(--pm-out) * 0.88);
 }
 
 html.pm-on .pm-live :is(.pm-cam, .pm-near, .pm-portal, .pm-from) {
   will-change: transform;
 }
 
-/* 02: the camera sinks from the window to the notebook, drifting a little right */
+/* 02: the camera sinks from the window to the notebook */
 .pocket-shot-origins {
   --cam-ox: 50%;
-  --cam-oy: 94%;
-  --cam-z: 0.22;
-  --cam-dx: -3%;
+  --cam-oy: 78%;
+  --cam-z: 0.2;
 }
 
 /* 04: down the aisle, toward the far door */
 .pocket-shot-archives {
-  --cam-ox: 62.8%;
-  --cam-oy: 49%;
+  --cam-ox: 53%;
+  --cam-oy: 50%;
   --cam-z: 0.2;
 }
 
@@ -2494,16 +2602,16 @@ html.pm-on .pm-live :is(.pm-cam, .pm-near, .pm-portal, .pm-from) {
 /* 06: a slow push toward the screen */
 .pocket-shot-cinema {
   --cam-ox: 50.5%;
-  --cam-oy: 33.4%;
+  --cam-oy: 30%;
   --cam-z: 0.1;
 }
 
 /* 07: drawing back from the sun, the lake opening out */
 .pocket-shot-epilogue {
-  --cam-ox: 68%;
-  --cam-oy: 44%;
-  --cam-s: 1.2;
-  --cam-z: -0.2;
+  --cam-ox: 62%;
+  --cam-oy: 46%;
+  --cam-s: 1.18;
+  --cam-z: -0.18;
 }
 
 /* a nearer plane of the same painting: everything away from the vanishing point, pushed 1.4
@@ -2511,24 +2619,85 @@ html.pm-on .pm-live :is(.pm-cam, .pm-near, .pm-portal, .pm-from) {
    company outwards, where the mask lets the near one through */
 html.pm-on .pm-near {
   transform-origin: var(--cam-ox) var(--cam-oy);
-  transform: scale(calc(1 + var(--cam-z) * 1.4 * var(--pm)));
+  transform: scale(calc(1 + var(--cam-z) * 1.4 * var(--cam-t)));
   -webkit-mask-image: radial-gradient(ellipse 66% 54% at var(--cam-ox) var(--cam-oy), transparent 36%, #000 80%);
   mask-image: radial-gradient(ellipse 66% 54% at var(--cam-ox) var(--cam-oy), transparent 36%, #000 80%);
 }
 
-/* ── ways in: through an opening ──
-   The new chapter's picture (.pm-portal) is held to the opening of the scene being left
-   (.pm-from) while the camera pushes into it; --pm-z, --pm-u and --pm-d are worked out in
-   geometry.js (portalAt) so that the picture reaches its own size and place exactly as the
-   opening reaches the frame. After that there is only the new chapter. */
-html.pm-on [data-pm-portal] .pm-portal {
-  transform-origin: var(--fx) var(--fy);
-  transform: translate3d(calc((var(--hx) - var(--fx)) * (1 - var(--pm-u))), calc((var(--hy) - var(--fy)) * (1 - var(--pm-u))), 0) scale(var(--pm-d));
+/* ── stages: the ways in ──
+   While the camera can run (script on, motion allowed: both known before first paint), each
+   establishing shot is a stage the height of the screen, and its frame is most of a screen
+   taller. The stage holds still under the header while the frame scrolls past it, and that
+   travel is the move's progress (pocketMotion.js): the scene being left lies over the stage as a
+   painting in its own pixels (.pm-plate), the camera pushes through it, and when the travel is
+   used up the stage is simply the new chapter and scrolls on like any other picture. The hold is
+   local to the stage: the page is never locked and nothing else is pinned. A chapter link lands
+   where its way in is over. Still (no script, reduced motion), none of this applies: the shot is
+   a 4:5 picture in the page. */
+.pocket-shell {
+  --stage-top: calc(var(--p-top) + env(safe-area-inset-top, 0px));
+  --stage-h: calc(100vh - var(--stage-top));
+  --travel: 72vh;
 }
 
-html.pm-on [data-pm-portal] .pm-from {
-  transform-origin: var(--hx) var(--hy);
-  transform: translate3d(calc((var(--fx) - var(--hx)) * var(--pm-u)), calc((var(--fy) - var(--hy)) * var(--pm-u)), 0) scale(var(--pm-z));
+@supports (height: 1svh) {
+  .pocket-shell {
+    --stage-h: calc(100svh - var(--stage-top));
+    --travel: 72svh;
+  }
+}
+
+html.pocket.enhanced:not(.reduced) :is(.pocket-shot, .pocket-desk) {
+  height: calc(var(--stage-h) + var(--travel));
+}
+
+html.pocket.enhanced:not(.reduced) :is(.pocket-shot-stage, .pocket-desk-stage) {
+  position: sticky;
+  top: var(--stage-top);
+  height: var(--stage-h);
+}
+
+html.pocket.enhanced:not(.reduced) .pocket-shot-frame {
+  aspect-ratio: auto;
+  height: 100%;
+}
+
+.pocket-shot-stage {
+  position: relative;
+}
+
+/* a chapter link lands where the way in is over: the stage showing the chapter itself */
+html.pocket.enhanced:not(.reduced) .pocket-main :is(#origins, #archives, #evolution, #cinema, #epilogue) {
+  scroll-margin-top: calc(var(--stage-top) - var(--travel));
+}
+
+/* the workshop begins with the desk: its link lands on the chapter's heading, just past it */
+html.pocket.enhanced:not(.reduced) .pocket-main #workshop {
+  scroll-margin-top: calc(var(--stage-top) - var(--travel) - var(--stage-h));
+}
+
+/* the scene being left: a painting in its own pixels, posed by the controller */
+.pm-plate {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.pm-plate > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+html.pm-on .pm-portal {
+  transform-origin: 0 0;
+}
+
+html.pm-on .pm-live :is(.pm-plate, .pm-leaf) {
+  will-change: transform;
 }
 
 html.pm-on .pm-passed .pm-from {
@@ -2537,10 +2706,10 @@ html.pm-on .pm-passed .pm-from {
 
 /* what the painter put inside the opening thins out as the camera closes in… */
 .pm-from-inner {
-  opacity: calc(1 - clamp(0, (var(--pm-pass) - 0.34) / 0.36, 1));
+  opacity: calc(1 - clamp(0, (var(--pm-pass) - var(--inner-from, 0.3)) / var(--inner-span, 0.34), 1));
 }
 
-/* …and so does the dimness of a room, a print or a projection seen from outside */
+/* …and so does the dimness of a room or a print seen from outside */
 .pm-from-tint {
   position: absolute;
   background: var(--tint, #0d0a06);
@@ -2548,131 +2717,62 @@ html.pm-on .pm-passed .pm-from {
 }
 
 .pm-from-evolution {
-  --swing: clamp(0, (var(--pm-pass) - 0.27) / 0.3, 1);
-  --tint-a: 0.8;
-  --tint-from: 0.3;
-  --tint-span: 0.42;
+  --tint-a: 0.78;
+  --tint-from: 0.26;
+  --tint-span: 0.4;
 }
 
 .pm-from-cinema {
   --tint: #3a2a16;
-  --tint-a: 0.5;
-  --tint-from: 0.16;
-  --tint-span: 0.5;
+  --tint-a: 0.45;
+  --tint-from: 0.12;
+  --tint-span: 0.45;
 }
 
+/* the projector's picture comes up on the bare screen early in the move, and only there */
 .pm-from-epilogue {
-  --tint: #b98f52;
-  --tint-a: 0.34;
-  --tint-from: 0.1;
-  --tint-span: 0.55;
+  --inner-from: 0.05;
+  --inner-span: 0.19;
 }
 
-/* the far door's two leaves, each on its own hinge */
-.pm-leaf {
-  position: absolute;
-}
-
-.pm-leaf-left {
-  transform-origin: 0 50%;
-}
-
-.pm-leaf-right {
-  transform-origin: 100% 50%;
-}
-
+/* the far door's two leaves: the painting's own, each on its outer hinge, darker as they turn
+   away from the lamp */
 html.pm-on .pm-leaf {
-  filter: brightness(calc(1 - 0.5 * var(--swing)));
+  filter: brightness(calc(1 - 0.42 * var(--swing)));
+  backface-visibility: hidden;
 }
 
-html.pm-on .pm-leaf-left {
-  transform: perspective(64px) rotateY(calc(var(--swing) * 84deg));
+/* the chapter's title comes up as the camera arrives, and is there from then on */
+html.pm-on [data-pm-bridge] .pocket-shot-title {
+  opacity: clamp(0, (var(--pm-pass) - 0.8) / 0.16, 1);
 }
 
-html.pm-on .pm-leaf-right {
-  transform: perspective(64px) rotateY(calc(var(--swing) * -84deg));
-}
-
-/* ── 03 → 04: past the bench, a cabinet crossing the lens ──
-   The workshop slides away to the left; inside its moving box the room itself moves more
-   slowly, so the cabinet on its edge (the corridor's own near drawers) crosses 1.3 times as
-   fast as the room behind it and covers the place where one painting meets the next. */
-.pm-wipe-room {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-
-.pm-wipe-room > .pocket-art {
-  position: absolute;
-  max-width: none;
-}
-
-.pm-wipe-post {
-  position: absolute;
-  left: 95%;
-  top: 0;
-  width: 30%;
-  height: 100%;
-  overflow: hidden;
-  background: #1b1c14;
-  box-shadow:
-    16px 0 36px 4px rgba(8, 6, 3, 0.7),
-    -12px 0 26px rgba(8, 6, 3, 0.6);
-}
-
-.pm-wipe-post img {
-  position: absolute;
-  max-width: none;
-  filter: brightness(0.58) saturate(0.85);
-}
-
-html.pm-on .pm-wipe {
-  transform: translate3d(calc(var(--pm-pass) * -131%), 0, 0);
-}
-
-html.pm-on .pm-wipe-room > .pocket-art {
-  transform: translate3d(calc(var(--pm-pass) * 22%), 0, 0);
-}
-
-/* ── 02 → 03: along the desk ── */
-.pocket-pan {
+/* ── 02 → 03: along the desk ──
+   Still, the desk is a picture in the page; with the camera running it is a stage of its own
+   between the two chapters, and the painting is travelled from end to end. */
+.pocket-desk {
   position: relative;
-  aspect-ratio: 1 / 0.694;
-  overflow: hidden;
   background: #33261a;
 }
 
-.pocket-pan-strip,
-.pocket-pan-shot {
-  position: absolute;
-  inset: 0;
+.pocket-desk-stage {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 3 / 2;
 }
 
-.pocket-pan-shot .pocket-art {
-  position: absolute;
-  max-width: none;
+html.pocket.enhanced:not(.reduced) .pocket-desk-stage {
+  aspect-ratio: auto;
 }
 
-/* still: the bench. Moving: the notebook's desk first, the bench an overlap away to its right */
-.pocket-pan-shot.is-from {
-  display: none;
+html:not(.pm-on) .pocket-desk .pm-plate {
+  width: 100% !important;
+  height: 100% !important;
 }
 
-html.pm-on .pocket-pan-shot.is-from {
-  display: block;
-  -webkit-mask-image: linear-gradient(to right, #000 80%, transparent 99%);
-  mask-image: linear-gradient(to right, #000 80%, transparent 99%);
-}
-
-html.pm-on .pocket-pan-shot.is-to {
-  left: 82%;
-  right: -82%;
-}
-
-html.pm-on .pocket-pan-strip {
-  transform: translate3d(calc(clamp(0, (var(--pm) - 0.1) / 0.6, 1) * -82%), 0, 0); /* there by the time the frame reaches the header */
-  will-change: transform;
+html:not(.pm-on) .pocket-desk .pm-plate > img {
+  object-fit: cover;
+  object-position: 80% 50%;
 }
 
 /* ── 01: the desert ── */
@@ -2803,10 +2903,6 @@ html.pm-on .pm-live .pocket-glow {
 }
 
 @supports (width: 1cqw) {
-  .pocket-shot-origins .pocket-shot-frame {
-    container-type: inline-size;
-  }
-
   .pocket-nb {
     display: block;
     transform-origin: 50% 100%;
@@ -2984,6 +3080,11 @@ html.pm-on .pocket-timeline::before {
 
 html.pm-on .pocket-pin {
   transform: translate3d(0, calc((0.5 - var(--pm)) * var(--depth, 0.5) * 46px), 0);
+}
+
+/* (each note on its own layer while the board is on screen: moving it repaints nothing) */
+html.pm-on .pm-live .pocket-pin {
+  will-change: transform;
 }
 
 html.pm-on .pocket-note {

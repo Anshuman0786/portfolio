@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { contact, credits, film, person, pocket, site, socials } from "../../content.js";
 import { sfx } from "../../audio/audioEngine.js";
-import { PocketShot, PocketLink, PocketArt, Portal, Fx, SHOT } from "./PocketArt.jsx";
+import { PocketShot, PocketLink, PocketArt, Fx, SHOT } from "./PocketArt.jsx";
 import { ART, closeShot } from "./geometry.js";
 
 // 07 · Epilogue. The lake from the bow of the boat, then the letter that was lying on the deck,
@@ -10,8 +10,8 @@ import { ART, closeShot } from "./geometry.js";
 // in, and says so; it never claims something was sent. Then the direct ways to reach Anshuman.
 // The compact credits (PocketCredits) close the page as its footer.
 //
-// The lake is first seen on the cinema's screen, and the camera goes into the screen until the
-// picture is the frame (Portal). On the lake the light on the water moves (a warp confined to
+// The lake is first seen on the cinema's screen (painted close for this one shot), and the camera
+// goes into the screen until the picture is the frame (pocketBridges.js). On the lake the light on the water moves (a warp confined to
 // the water between the far shore and the bow), a little evening haze drifts across, and the
 // camera draws slowly back from the sun. The page ends on the same lake as a last wide shot
 // that keeps pulling back while the film's title comes up over it (Finale): an ending, then the
@@ -134,7 +134,7 @@ export default function PocketEpilogue() {
         alt="The bow of a small wooden boat on a still lake at sunset, a sealed letter lying on its deck"
         tagline={film.epilogue.heading}
         lead={`${person.name} · ${person.availability}`}
-        from={<Portal id="epilogue" tint />}
+        bridge
         layers={<Fx kind="dust" className="pocket-haze" opts={HAZE} />}
       >
         <Fx kind="warp" className="pocket-water" box={at(...WATER)} opts={WATER_FX} />

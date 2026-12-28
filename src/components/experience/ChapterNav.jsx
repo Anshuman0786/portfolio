@@ -7,12 +7,20 @@ import { audioStore, toggleSound, setVolume } from "../../audio/audioEngine.js";
 import { discoveryStore, resetDiscoveries, TOTAL_DISCOVERIES } from "../../lib/discoveries.js";
 import { showStartPanel } from "../../lib/experience.js";
 import { closeFocus } from "../../motion/focus.js";
+import { backStore, goBack } from "../../lib/back.js";
 
-// Persistent minimal top bar: wordmark, Chapters (drawer), sound, recruiter view.
+// Persistent minimal top bar: wordmark, Back, Chapters (drawer), Next, sound, recruiter view.
+// Back is one step, always: out of whatever is open (a game, a program, a focused object: see
+// lib/back.js), otherwise to the previous chapter. Back and Next between chapters are ordinary
+// links, so each jump is a history entry and the reel lands on the chapter's reading beat.
 export default function ChapterNav() {
   const active = useStore(chapterStore, (s) => s.id);
   const chapter = film.chapters.find((c) => c.id === active) ?? film.chapters[0];
   const sound = useStore(audioStore);
+  const way = useStore(backStore);
+  const at = Math.max(0, film.chapters.findIndex((c) => c.id === chapter.id));
+  const prev = film.chapters[at - 1];
+  const next = film.chapters[at + 1];
   const [open, setOpen] = useState(false);
   const dialog = useRef(null);
   const opener = useRef(null);
@@ -44,6 +52,19 @@ export default function ChapterNav() {
           The Unfinished
         </a>
         <nav className="topbar-actions" aria-label="Site">
+          {way.label ? (
+            <button type="button" className="topbar-btn step-btn back-btn js-only" onClick={() => goBack()}>
+              <span aria-hidden="true">←</span> {way.label}
+            </button>
+          ) : prev ? (
+            <a className="topbar-btn step-btn back-btn js-only" href={`#${prev.id}`} aria-label={`Back: ${prev.label}`}>
+              <span aria-hidden="true">←</span> Back
+            </a>
+          ) : (
+            <span className="topbar-btn step-btn back-btn is-off js-only" aria-disabled="true">
+              <span aria-hidden="true">←</span> Back
+            </span>
+          )}
           <button
             ref={opener}
             type="button"
@@ -62,6 +83,15 @@ export default function ChapterNav() {
             </span>
             <span className="sr-only">, current: {chapter.label}</span>
           </button>
+          {next ? (
+            <a className="topbar-btn step-btn next-btn js-only" href={`#${next.id}`} aria-label={`Next: ${next.label}`}>
+              Next <span aria-hidden="true">→</span>
+            </a>
+          ) : (
+            <span className="topbar-btn step-btn next-btn is-off js-only" aria-disabled="true">
+              Next <span aria-hidden="true">→</span>
+            </span>
+          )}
           <button
             type="button"
             className="topbar-btn sound-btn js-only"

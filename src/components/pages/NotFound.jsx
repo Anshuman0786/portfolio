@@ -1,11 +1,11 @@
 import { person, site } from "../../content.js";
-import { ART } from "../experience/World.jsx";
+import { media } from "../../lib/media.js";
 
 // 404: a wrong turn in the desert, with every useful way out.
 export default function NotFound() {
   return (
     <main className="notfound" id="main">
-      <img className="notfound-art" src={`${ART}/desert-mobile.webp`} width="900" height="506" alt="" />
+      <img className="notfound-art" src={media.desktop("wanderer", true)} width="900" height="506" alt="" />
       <div className="notfound-copy">
         <p className="meta">Scene missing · 404</p>
         <h1>This reel isn't in the archive.</h1>
