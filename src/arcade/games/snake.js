@@ -1,5 +1,6 @@
 import { rand, clampDt, pointerOk, seedOf } from "../rng.js";
 import { PALETTE as P, clear, scanlines, text } from "../palette.js";
+import { emit, drain } from "../events.js";
 
 // Port of the booth's original Snake: 18x18 grid, fixed tick independent of frame dt.
 export const N = 18;
@@ -29,7 +30,10 @@ function queueTurn(s, d) {
 }
 
 function tick(s) {
-  if (s.queue.length) s.dir = s.queue.shift();
+  if (s.queue.length) {
+    s.dir = s.queue.shift();
+    emit(s, "snake.turn");
+  }
   const [dx, dy] = DIRS[s.dir];
   const head = { x: s.body[0].x + dx, y: s.body[0].y + dy };
   const eats = !!s.food && head.x === s.food.x && head.y === s.food.y;
@@ -37,11 +41,14 @@ function tick(s) {
   const solid = eats ? s.body : s.body.slice(0, -1);
   if (head.x < 0 || head.y < 0 || head.x >= N || head.y >= N || solid.some((p) => p.x === head.x && p.y === head.y)) {
     s.status = "lost";
+    emit(s, "snake.hit");
+    emit(s, "snake.over");
     return;
   }
   s.body.unshift(head);
   if (eats) {
     s.score += 1;
+    emit(s, "snake.food");
     s.food = placeFood(s);
     if (!s.food) s.status = "won";
   } else s.body.pop();
@@ -53,6 +60,7 @@ export default {
   blurb: "Steer the line, eat the amber tokens, don't bite back.",
   help: "Arrow keys or WASD to steer. Space pauses.",
   touch: ["up", "left", "down", "right"],
+  swipe: true, // flick steering on the playfield
   W,
   H,
 
@@ -65,6 +73,7 @@ export default {
       food: null,
       score: 0,
       acc: 0,
+      events: [],
       status: "playing",
     };
     s.food = placeFood(s);
@@ -137,6 +146,7 @@ export default {
     scanlines(ctx, W, H);
   },
 
+  drain,
   status: (s) => s.status,
   score: (s) => s.score,
   label(s) {

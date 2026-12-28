@@ -1,5 +1,6 @@
 import { rand, clamp, clampDt, pointerOk, seedOf } from "../rng.js";
 import { PALETTE as P, clear, scanlines, text } from "../palette.js";
+import { emit, drain } from "../events.js";
 
 // Two relay towers bounce a signal pulse. Player left, CPU right, first to 5.
 const W = 480;
@@ -42,6 +43,7 @@ const overlapsY = (b, padY) => b.y + BALL > padY && b.y < padY + PAD_H;
 
 function point(s, who) {
   s[who] += 1;
+  emit(s, who === "player" ? "signal.point" : "signal.miss");
   if (s.player >= WIN) s.status = "won";
   else if (s.cpu >= WIN) s.status = "lost";
   s.serveDir = -s.serveDir;
@@ -55,16 +57,18 @@ function moveBall(s, dt) {
   for (let i = 0; i < steps; i++) {
     b.x += b.vx * h;
     b.y += b.vy * h;
-    if (b.y < 0) (b.y = 0), (b.vy = Math.abs(b.vy));
-    if (b.y + BALL > H) (b.y = H - BALL), (b.vy = -Math.abs(b.vy));
+    if (b.y < 0) (b.y = 0), (b.vy = Math.abs(b.vy)), emit(s, "signal.wall");
+    if (b.y + BALL > H) (b.y = H - BALL), (b.vy = -Math.abs(b.vy)), emit(s, "signal.wall");
     if (b.vx < 0 && b.x < PLAYER_X + PAD_W && b.x + BALL > PLAYER_X && overlapsY(b, s.py)) {
       b.x = PLAYER_X + PAD_W;
       bounce(s, s.py, 1);
+      emit(s, "signal.paddle", b.speed / BALL_MAX);
       s.hits += 1;
       s.aimErr = (rand(s) * 2 - 1) * 20;
     } else if (b.vx > 0 && b.x + BALL > CPU_X && b.x < CPU_X + PAD_W && overlapsY(b, s.cy)) {
       b.x = CPU_X - BALL;
       bounce(s, s.cy, -1);
+      emit(s, "signal.paddle", b.speed / BALL_MAX);
       s.hits += 1;
     }
     if (b.x + BALL < 0) return point(s, "cpu");
@@ -96,6 +100,7 @@ export default {
       hits: 0,
       react: 0,
       aimErr: 0,
+      events: [],
       status: "playing",
     };
     serve(s);
@@ -159,6 +164,7 @@ export default {
     scanlines(ctx, W, H);
   },
 
+  drain,
   status: (s) => s.status,
   score: (s) => s.player,
   label(s) {

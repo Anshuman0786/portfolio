@@ -1,5 +1,6 @@
 import { rand, clamp, clampDt, pointerOk, seedOf } from "../rng.js";
 import { PALETTE as P, clear, scanlines, text } from "../palette.js";
+import { emit, drain } from "../events.js";
 
 // Break formations of film-reel capsules. '1' = one hit, '2' = two hits (sprocketed).
 const W = 480;
@@ -63,6 +64,7 @@ function launch(s) {
   const b = s.ball;
   const a = (rand(s) * 2 - 1) * (Math.PI / 6);
   b.stuck = false;
+  emit(s, "breaker.serve");
   b.vx = Math.sin(a) * b.speed;
   b.vy = -Math.cos(a) * b.speed;
   enforceAngle(b);
@@ -95,7 +97,9 @@ function hitCapsule(s) {
   if (c.hits <= 0) {
     s.score += 20 * c.max;
     s.capsules.splice(s.capsules.indexOf(c), 1);
-  }
+    // Breaking a sprocketed (two-hit) capsule pays double: that is the game's bonus cue.
+    emit(s, c.max >= 2 ? "breaker.bonus" : "breaker.brick");
+  } else emit(s, "breaker.brick", 0.6);
   b.speed = Math.min(SPEED_MAX, b.speed + 3);
   enforceAngle(b);
   return true;
@@ -118,8 +122,10 @@ function moveBall(s, dt) {
       b.vx = Math.sin(a) * b.speed;
       b.vy = -Math.cos(a) * b.speed;
       enforceAngle(b);
+      emit(s, "breaker.paddle");
     }
     if (hitCapsule(s) && !s.capsules.length) {
+      emit(s, "breaker.finish");
       s.level += 1;
       if (s.level >= FORMATIONS.length) (s.level = FORMATIONS.length - 1), (s.status = "won");
       else loadLevel(s), reserve(s);
@@ -127,6 +133,7 @@ function moveBall(s, dt) {
     }
     if (b.y > H) {
       s.lives -= 1;
+      emit(s, "breaker.loss");
       if (s.lives <= 0) (s.lives = 0), (s.status = "lost");
       reserve(s);
       return;
@@ -140,11 +147,12 @@ export default {
   blurb: "Knock loose three formations of film-reel capsules.",
   help: "Left/Right or A/D to move, Space or Fire to serve, or drag.",
   touch: ["left", "right", "fire"],
+  padLabels: { fire: "Serve" },
   W,
   H,
 
   create(seed = 1) {
-    const s = { rng: seedOf(seed), px: W / 2 - PAD_W / 2, level: 0, lives: LIVES, score: 0, capsules: [], ball: null, serveT: 0, status: "playing" };
+    const s = { rng: seedOf(seed), px: W / 2 - PAD_W / 2, level: 0, lives: LIVES, score: 0, capsules: [], ball: null, serveT: 0, events: [], status: "playing" };
     loadLevel(s);
     reserve(s);
     return s;
@@ -213,6 +221,7 @@ export default {
     scanlines(ctx, W, H);
   },
 
+  drain,
   status: (s) => s.status,
   score: (s) => s.score,
   label(s) {
