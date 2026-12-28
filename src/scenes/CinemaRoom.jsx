@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { interests, film, projects } from "../content.js";
 import World, { at } from "../components/experience/World.jsx";
 import Particles from "../components/experience/Particles.jsx";
 import ArcadeScreen from "../components/interaction/ArcadeScreen.jsx";
-import { useScene, getScene, viewport } from "../motion/timeline.js";
+import { useScene } from "../motion/timeline.js";
 import { openFocus, closeFocus, focusStore } from "../motion/focus.js";
-import { isCine, isReduced } from "../motion/preferences.js";
+import { isCine, motionStore } from "../motion/preferences.js";
 import { useStore } from "../lib/store.js";
-import { quadMatrix3d, projectQuad, quadBounds } from "../motion/camera.js";
+import { quadMatrix3d } from "../motion/camera.js";
 import { SCREEN } from "../motion/transitions.js";
 import { sfx } from "../audio/audioEngine.js";
 
@@ -44,12 +44,20 @@ const CANS = [
   [194, 318, 86, 124],
 ];
 const CABINET = { x: 1380, y: 415, width: 245, height: 231 };
+// the cabinet's own tube face, measured on cinema.webp (inner corners, inset 2 px). The games run
+// on this quad, in the painting's coordinates: the camera goes to the real cabinet, nothing is
+// built over it.
 const CAB_GLASS = [
-  [1452, 470],
-  [1560, 466],
-  [1552, 562],
-  [1448, 560],
+  [1472, 477],
+  [1550, 478],
+  [1540, 556],
+  [1455, 555],
 ];
+// what the camera frames when the cabinet is used: the glass with its bezel around it
+const CAB_FOCUS = { x: 1436, y: 458, width: 136, height: 116 };
+const CAB_W = 440;
+const CAB_H = 420;
+const CAB_M = quadMatrix3d(CAB_W, CAB_H, CAB_GLASS);
 const SCREEN_M = quadMatrix3d(360, 150, SCREEN);
 const snakeRepo = projects.find((p) => p.slug === "snake-game")?.github;
 
@@ -59,6 +67,7 @@ export default function CinemaRoom() {
   const [reel, setReel] = useState(interests[0].id);
   const [playing, setPlaying] = useState(false);
   const focus = useStore(focusStore);
+  const cine = useStore(motionStore, (m) => m.cine);
   useScene(ref, "cinema", TRACKS, { shots: SHOTS, shotsPortrait: SHOTS_PORTRAIT, land: 0.3 });
   const selected = interests.find((r) => r.id === reel) ?? interests[0];
 
@@ -74,9 +83,10 @@ export default function CinemaRoom() {
       id: "cabinet",
       scene: "cinema",
       stage: ref.current.querySelector(".stage"),
-      surface: ref.current.querySelector(".cabinet-close"),
-      rect: CABINET,
-      maxZoom: 2.1,
+      surface: ref.current.querySelector(".cab-screen"),
+      rect: CAB_FOCUS,
+      maxZoom: 6.4,
+      padding: 36,
       opener: cabBtn.current,
       backLabel: "Back to room",
       onEntered: () => setPlaying(true),
@@ -133,6 +143,16 @@ export default function CinemaRoom() {
             <p className="screen-label meta">{selected.label}</p>
             <p className="screen-text">{selected.text}</p>
           </div>
+          {/* the cabinet's game, on the cabinet's own glass (same perspective plane as the paint) */}
+          <div
+            className="surface cab-screen js-only"
+            style={{ ...at(0, 0, CAB_W, CAB_H), transform: CAB_M }}
+            hidden={!(playing && cine)}
+            role="region"
+            aria-label="Arcade cabinet"
+          >
+            {playing && cine && <ArcadeScreen hostId="cabinet" active onBack={() => closeFocus()} backLabel="Back to room" />}
+          </div>
         </World>
         <div className="scene-copy cinema-copy" data-focus-dim>
           <p className="meta">Chapter 06</p>
@@ -173,47 +193,23 @@ export default function CinemaRoom() {
             .
           </p>
         </div>
-        <CabinetCloseup open={playing} onBack={() => (isCine() ? closeFocus() : setPlaying(false))} />
+        {/* reading layout only (no camera to move): the cabinet as a plain block in the page */}
+        {!cine && <CabinetBlock open={playing} onBack={() => setPlaying(false)} />}
       </div>
     </section>
   );
 }
 
-// Front-on cabinet bezel built from the cabinet's materials (tan wood, rust stripe, dark glass).
-// It rises from the painted glass's projected rectangle to a readable size, under the cabinet's
-// edge, and sinks back on exit. In the flow layout it is simply the cabinet block in place.
-function CabinetCloseup({ open, onBack }) {
-  const el = useRef(null);
-  useEffect(() => {
-    const node = el.current;
-    if (!open || !node || !isCine()) return;
-    const cam = getScene("cinema")?.cam;
-    const r = node.getBoundingClientRect();
-    if (cam && r.width) {
-      const g = quadBounds(projectQuad(cam, CAB_GLASS));
-      node.style.setProperty("--gx", `${g.x + g.width / 2 - (r.left + r.width / 2)}px`);
-      node.style.setProperty("--gy", `${g.y + g.height / 2 - (r.top + r.height / 2)}px`);
-      node.style.setProperty("--gs", `${Math.max(0.05, g.width / r.width)}`);
-    }
-    node.classList.remove("is-risen");
-    void node.offsetWidth;
-    node.classList.toggle("is-instant", isReduced());
-    node.classList.add("is-risen");
-    void viewport;
-  }, [open]);
-  if (!open) return <div className="cabinet-close" ref={el} hidden />;
+// The reading layout has no camera, so the cabinet's game is a plain block in the page there.
+function CabinetBlock({ open, onBack }) {
+  if (!open) return null;
   return (
-    <div className="cabinet-close" ref={el} role="region" aria-label="Arcade cabinet">
+    <div className="cabinet-close" role="region" aria-label="Arcade cabinet">
       <div className="cab-bezel">
         <span className="cab-marquee" aria-hidden="true" />
         <div className="cab-glass">
           <ArcadeScreen hostId="cabinet" active={open} onBack={onBack} backLabel="Back to room" />
         </div>
-        <span className="cab-deck" aria-hidden="true">
-          <i />
-          <b />
-          <b />
-        </span>
       </div>
     </div>
   );

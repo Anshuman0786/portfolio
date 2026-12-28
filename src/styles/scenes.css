@@ -438,6 +438,7 @@ html:not(.cine) .journal-open {
 }
 
 html.cine .origins-copy {
+  pointer-events: none; /* words only: it must never sit between the pointer and the notebook */
   width: min(30rem, 36vw);
   opacity: calc((1 - var(--copy, 0) * 0.55) * var(--show));
 }

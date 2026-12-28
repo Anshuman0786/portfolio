@@ -8,6 +8,7 @@ import { openFocus, closeFocus, focusStore } from "../motion/focus.js";
 import { isCine, motionStore } from "../motion/preferences.js";
 import { useStore } from "../lib/store.js";
 import { sfx } from "../audio/audioEngine.js";
+import { CRT_GLASS, CRT_GLASS_CLIP } from "../motion/glass.js";
 
 // Chapter 03: the CRT is centre stage. Clicking the monitor (or its power button) moves the
 // camera into the real glass; the screen boots and stays attached to the painting throughout.
@@ -28,7 +29,11 @@ const SHOTS_PORTRAIT = [
   { t: 1, x: 1150, y: 380, zoom: 1.04 },
 ];
 export const CRT_BEZEL = { x: 480, y: 75, width: 700, height: 555 };
-const GLASS = [548, 118, 566, 434];
+// the tube face as painted: its true bounding box and curved outline (motion/glass.js). Everything
+// the machine shows is laid out in this box and cut to this outline, in the painting's own
+// coordinates, so it moves with the camera and never crosses onto the bezel.
+const GLASS = CRT_GLASS;
+const CLIP = { clipPath: CRT_GLASS_CLIP };
 // upright, the camera goes on into the glass until the tube is the whole frame, and the machine's
 // screen is laid out for the phone on top of it
 const GLASS_CORE = { x: 731, y: 135, width: 200, height: 400 };
@@ -86,7 +91,7 @@ export default function Workshop() {
             <>
               <span className="light desk-lamp" style={at(200, 180, 330, 330)} aria-hidden="true" />
               {/* phosphor glow lives inside the glass only */}
-              <span className="at crt-glow" style={at(...GLASS)} aria-hidden="true" />
+              <span className="at crt-glow" style={at(...GLASS, CLIP)} aria-hidden="true" />
               <span className="at crt-led" style={at(1040, 591, 18, 9)} aria-hidden="true" />
               {/* the CRT is the hit target: the glass while off, the power button always */}
               <button
@@ -116,7 +121,7 @@ export default function Workshop() {
             </>
           }
         >
-          <div className="surface crt-screen js-only" style={at(...GLASS)}>
+          <div className="surface crt-screen js-only" style={at(...GLASS, CLIP)}>
             {!portrait && <Computer on={on} onPowerOff={powerOff} focusKey={boot} />}
             {!on && <p className="crt-standby" aria-hidden="true">{focused ? "" : "▮ standby"}</p>}
           </div>

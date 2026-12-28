@@ -187,11 +187,13 @@ function evolutionToCinema(q, A, B, { vw, vh }) {
 // ─── 06 → 07 · through the projected film ──────────────────────────────────
 // The lake is on the booth's screen (the incoming stage cut to the painted screen's quad, in the
 // framing the epilogue opens with); the camera pushes in until the projection is the frame.
+// the matte screen's inner corners measured on cinema.webp, inset 3 px: nothing projected on it
+// can touch the curtains or the frame
 export const SCREEN = [
-  [1057, 145],
-  [1413, 123],
-  [1415, 283],
-  [1058, 286],
+  [1060, 148],
+  [1408, 127],
+  [1408, 280],
+  [1061, 283],
 ];
 export const LAKE_POSE = { x: 836, y: 470, zoom: 1.06 };
 // the upright frame holds the bow and the low sun together
