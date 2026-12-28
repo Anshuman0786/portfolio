@@ -11,8 +11,8 @@ test("app bundle fails to load: immediate fallback to the full no-JS layout", as
   await expect(page.locator("html")).not.toHaveClass(/intro-pending|cine|(^|\s)js(\s|$)/, { timeout: 1500 });
   await expect(page.locator("h1")).toBeVisible();
   for (const name of CHAPTER_HEADINGS) await expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
-  await expect(page.locator(".journal-entry")).toHaveCount(3);
-  for (const p of await page.locator(".journal-entry").all()) await expect(p).toBeVisible();
+  await expect(page.locator(".nb-page")).toHaveCount(6);
+  for (const p of await page.locator(".nb-page").all()) await expect(p).toBeVisible();
   await expect(page.locator(".js-only:visible")).toHaveCount(0);
   await expect(page.locator(".topbar").getByRole("link", { name: "Recruiter view" })).toBeVisible();
 });

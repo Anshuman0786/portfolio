@@ -1,7 +1,7 @@
 // Pocket Cut: one shell at a time (and what carries across a change of cut), failure modes,
 // slow networks, the initial transfer budget, and measured web vitals.
 import { test, expect } from "@playwright/test";
-import { CHAPTERS, phone, watchErrors, scrollThrough, under, settled, arcade, powerOn, openGame } from "./helpers.js";
+import { CHAPTERS, phone, watchErrors, scrollThrough, under, settled, arcade, powerOn, openGame, stageAt } from "./helpers.js";
 
 const probe = (page) => page.evaluate(() => window.__unfinishedAudio?.());
 const ids = (page, id) => page.evaluate((id) => document.querySelectorAll(`[id="${id}"]`).length, id);
@@ -148,9 +148,9 @@ test.describe("when things fail", () => {
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         for (const id of CHAPTERS) expect(await ids(page, id), id).toBe(1);
         await expect(page.locator(".pocket-hero").getByRole("link", { name: "Recruiter view" })).toBeVisible();
-        // every journal page and reel note is laid out when nothing can switch them
+        // every page of the notebook and every reel note is laid out when nothing can switch them
         if (what === "the app bundle") {
-          await expect(page.locator(".pocket-journal-entry:visible")).toHaveCount(3);
+          await expect(page.locator(".pocket-notebook .nb-page:visible")).toHaveCount(6);
           await expect(page.locator(".pocket-reel-note:visible")).toHaveCount(4);
           await expect(page.locator(".js-only:visible")).toHaveCount(0);
         }
@@ -229,9 +229,9 @@ test.describe("when things fail", () => {
       await scrollThrough(page, 0.6);
       await expect.poll(() => page.evaluate(() => [...document.querySelectorAll(".pocket-art")].every((i) => i.complete && i.naturalWidth > 0)), { timeout: 15000 }).toBe(true);
       await context.setOffline(true);
-      await under(page, ".pocket-talk");
-      await page.locator(".pocket-talk").getByRole("button", { name: "Who are you?" }).tap();
-      await expect(page.locator(".pocket-answer")).toContainText("third-year");
+      await stageAt(page, ".pocket-shot-origins", 1);
+      await page.locator(".pocket-book-bar").getByRole("button", { name: "Next page" }).tap();
+      await expect(page.locator(".pocket-book-count")).toHaveText("2 / 3");
       await under(page, "#file-preza");
       await page.locator("#file-preza .pocket-file-more > summary").tap();
       await expect(page.locator("#file-preza .pocket-file-body")).toBeVisible();
@@ -281,12 +281,13 @@ test.describe("weight and speed (measured) @measured", () => {
     const pocketArt = paths.filter((p) => /\/media\/(mobile|transitions)\//.test(p));
     for (const far of ["archives", "evolution", "cinema", "epilogue"]) expect(pocketArt).not.toContain(`/media/mobile/${far}.webp`);
     for (const r of list.filter((r) => /\/media\/(mobile|transitions)\//.test(r.path) && !r.path.endsWith("wanderer.webp"))) expect(r.priority, r.path).toBe("Low");
-    // fonts: the three faces in use, latin only
-    const fonts = paths.filter((p) => p.endsWith(".woff2"));
-    expect(fonts.length).toBeLessThanOrEqual(4);
-    for (const f of fonts) expect(f).toMatch(/latin-(wght|400|500)-normal/);
-
     const sum = (f) => list.filter(f).reduce((n, r) => n + r.bytes, 0);
+    // fonts: the three faces in use and the notebook's handwriting (two weights), latin only
+    const fonts = paths.filter((p) => p.endsWith(".woff2"));
+    expect(fonts.length).toBeLessThanOrEqual(6);
+    for (const f of fonts) expect(f).toMatch(/latin-(wght|400|500)-normal|caveat-latin-(400|700)/);
+    expect(sum((r) => /caveat/.test(r.path))).toBeLessThan(120 * 1024);
+
     const kb = (n) => Math.round(n / 102.4) / 10;
     const report = {
       document: kb(sum((r) => r.type === "Document")),
@@ -339,9 +340,9 @@ test.describe("weight and speed (measured) @measured", () => {
     await page.getByRole("button", { name: "Chapters" }).tap();
     await page.locator("#pocket-menu").getByRole("link", { name: /Origins/ }).tap();
     await settled(page);
-    await under(page, ".pocket-notebook");
-    await page.getByRole("button", { name: "How I learn" }).tap();
-    await page.locator(".pocket-talk").getByRole("button", { name: "What do you work with?" }).tap();
+    await stageAt(page, ".pocket-shot-origins", 1);
+    await page.locator(".pocket-book-bar").getByRole("button", { name: "Next page" }).tap();
+    await page.locator(".pocket-book-read").tap();
     await under(page, "#file-preza");
     await page.locator("#file-preza .pocket-file-more > summary").tap();
     await under(page, ".pocket-crt");

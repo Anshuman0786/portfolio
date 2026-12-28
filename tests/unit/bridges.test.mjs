@@ -14,7 +14,7 @@ const covers = (p, W, H, vw, vh) => p.tx <= 1e-4 && p.ty <= 1e-4 && p.tx + p.s *
 describe("the four bridge shots, as the motion reference plays them", () => {
   test("each plate's file is in public/media/transitions at its stated size", () => {
     for (const p of Object.values(PLATES)) assert.ok(fs.existsSync(`public${media.transition(p.file)}`), p.file);
-    assert.deepEqual(Object.keys(PLATES), ["observatory", "desk", "arch", "door", "screen"]);
+    assert.deepEqual(Object.keys(PLATES), ["desk", "arch", "door", "screen"]);
   });
   test("every pose covers the stage (no edge of a painting is ever shown), at every size and step", () => {
     let n = 0;
@@ -116,13 +116,16 @@ describe("a picture held behind an opening", () => {
   });
 });
 
+const POSED = Object.fromEntries(Object.entries(BRIDGES).filter(([, B]) => B.kind !== "gate"));
 describe("the Pocket Cut's six ways in", () => {
   test("one for each join, each from a painting that exists", () => {
     assert.deepEqual(Object.keys(BRIDGES), ["origins", "archives", "evolution", "cinema", "epilogue", "desk"]);
-    for (const [id, B] of Object.entries(BRIDGES)) assert.ok(fs.existsSync(`public${B.plate.src}`), `${id}: ${B.plate.src}`);
-    assert.deepEqual(Object.values(BRIDGES).map((B) => B.plate.src.split("/").pop()), ["01-observatory-doorway.webp", "03-archive-threshold.webp", "04-archive-doors.webp", "evolution.webp", "06-cinema-screen.webp", "02-shared-desk.webp"]);
+    // (01 → 02 is a journey over several paintings, drawn on a canvas: tests/unit/gate.test.mjs)
+    assert.equal(BRIDGES.origins.kind, "gate");
+    for (const [id, B] of Object.entries(POSED)) assert.ok(fs.existsSync(`public${B.plate.src}`), `${id}: ${B.plate.src}`);
+    assert.deepEqual(Object.values(POSED).map((B) => B.plate.src.split("/").pop()), ["03-archive-threshold.webp", "04-archive-doors.webp", "evolution.webp", "06-cinema-screen.webp", "02-shared-desk.webp"]);
   });
-  for (const [id, B] of Object.entries(BRIDGES)) {
+  for (const [id, B] of Object.entries(POSED)) {
     test(`${id}: covers the stage at every step, starts on the old scene, ends on the new chapter alone`, () => {
       for (const [vw, vh] of STAGES.slice(0, 6)) {
         const first = playBridge(B, 0, vw, vh);

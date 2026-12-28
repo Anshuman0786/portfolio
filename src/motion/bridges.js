@@ -1,5 +1,5 @@
-// The bridge shots: four paintings that exist only to join two chapters (and two existing
-// paintings used the same way), with the camera maths that plays them. Pure numbers, no DOM:
+// The bridge shots: four paintings that exist only to join two chapters (and one existing
+// painting used the same way), with the camera maths that plays them. Pure numbers, no DOM:
 // the wide film (motion/transitions.js) and the Pocket Cut (components/pocket/pocketMotion.js)
 // both drive their layers from these, so the two cuts make the same moves.
 //
@@ -16,7 +16,6 @@ export const span = (t, a, b) => ease((t - a) / (b - a));
 
 // (public/media/transitions: each file is numbered by the chapter it leads out of)
 export const PLATES = {
-  observatory: { file: "01-observatory-doorway", W: 992, H: 1586 }, // 01 → 02: the doorway and its steps
   desk: { file: "02-shared-desk", W: 1536, H: 1024 }, // 02 → 03: one desk, notebook to keyboard
   arch: { file: "03-archive-threshold", W: 1536, H: 1024 }, // 03 → 04: past the bench, through the stone arch
   door: { file: "04-archive-doors", W: 1536, H: 1024 }, // 04 → 05: the far double door, close

@@ -6,7 +6,7 @@ import { toLogical, swipeDir, createHolds } from "../../src/arcade/pointer.js";
 import { bestKey, readBest, commitBest, clearBest } from "../../src/arcade/best.js";
 import { POCKET_QUERY } from "../../src/lib/shell.js";
 import { GAMES } from "../../src/arcade/games/index.js";
-import { film, pocket, projects, milestones, interests, talk, journal } from "../../src/content.js";
+import { film, pocket, projects, milestones, interests, notebook } from "../../src/content.js";
 
 const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
 
@@ -191,10 +191,7 @@ describe("content the Pocket Cut reads", () => {
     assert.equal(projects.length, 9);
     assert.equal(milestones.length, 6);
     assert.equal(interests.length, 4);
-    assert.equal(talk.topics.length, 6);
-    assert.equal(journal.length, 3);
-    assert.match(pocket.talkNote, /not a live chat/);
-    assert.match(pocket.talkNote, /not an AI/);
+    assert.equal(notebook.length, 6);
   });
   test("the four engines expose what the phone controls need", () => {
     assert.deepEqual(

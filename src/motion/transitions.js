@@ -2,11 +2,12 @@
 // outgoing and incoming cameras and returns how the incoming stage is shown.
 //
 // There are no invented occluders here: no stone piers, paper slabs or film strips are laid over
-// the paintings. Five seams have a bridge shot: a painting made to join the two chapters, which
+// the paintings. Four seams have a bridge shot: a painting made to join the two chapters, which
 // lies over the outgoing stage for the length of the seam (components/experience/Bridge.jsx) and
 // is played by the same camera maths as the Pocket Cut (motion/bridges.js).
 //
-//   01 → 02  up to the observatory and in through its doorway (the Pocket Cut's painting of it)
+//   01 → 02  across the plain to the observatory, up its steps, through the door as it swings
+//            open, and across the room to the notebook (motion/gate.js: three paintings)
 //   02 → 03  along one desk, from the notebook to the keyboard (desk-bridge)
 //   03 → 04  past the bench and under the stone arch (archive-threshold)
 //   04 → 05  the far double door, close: both leaves swing, the camera walks through
@@ -40,6 +41,8 @@ import {
   easeInOut,
   lerp,
 } from "./camera.js";
+import { gateFrame, CUTS } from "./gate.js";
+import { gatePlates, paintGate } from "./gateCanvas.js";
 import { PLATES, cameraFor, throughPose, pinPose, dolly, poseMatrix, toStage, span, swallows, doorOpening, DOOR as LEAVES, DOOR_INNER, SCREEN as MATTE, THRESHOLD, LEAF_DEPTH } from "./bridges.js";
 
 const HIDDEN = { clip: "inset(50% 50% 50% 50%)" };
@@ -101,33 +104,65 @@ function holdBehind(B, r, vw, vh) {
 }
 const wipe = (x, f) => `linear-gradient(90deg, transparent ${x.toFixed(1)}px, #000 ${(x + f).toFixed(1)}px)`;
 
-// ─── 01 → 02 · up to the observatory and in through its door ────────────────
-// The camera closes on the observatory across the plain; the doorway (the Pocket Cut's painting
-// of it, which the wide desert cannot show) comes in over the building, and the camera goes up
-// the steps and through. The room inside is the painted one until the real desk arrives behind
-// the opening, cut exactly to the doorway.
-const DOORWAY = {
-  ...PLATES.observatory,
-  hole: [[648, 1150], [648, 292], [672, 262], [705, 243], [745, 234], [790, 236], [828, 256], [858, 292], [878, 345], [886, 420], [886, 1150]],
-  clear: { left: 656, top: 440, right: 880, bottom: 1140 },
-};
-export const OBSERVATORY = { x: 1350, y: 392 };
+// ─── 01 → 02 · across the plain, up the steps, through the door, to the notebook ───
+// One camera journey over five paintings (motion/gate.js). Its first shot is this chapter's own
+// painting and its last is the next one's, so those are played by the two stages' real cameras:
+// the figure, the dust and the notebook's ink are the live ones. The three paintings between
+// (the approach, the door with its swinging leaf, the room) are drawn on the canvas that lies
+// over the outgoing stage. Every change of painting is a match cut on something both show; the
+// incoming stage is hidden until its cut, then it is simply there.
+const DOME = [1347, 437]; // the observatory in the desert painting
+const DESK_BOOK = [843, 660, 1048]; // the open notebook in the desk painting: centre, width
+const asPose = (c) => ({ s: c.k, tx: c.tx, ty: c.ty });
+const asCam = (p) => ({ k: p.s, tx: p.tx, ty: p.ty });
+// the figure stands close to the lens: as the camera goes forward he grows and slides out of the
+// frame to the right of it, far faster than the land behind him
+function passFigure(A, zoom, vw, vh) {
+  const el = A.props.figure;
+  if (!el) return;
+  if (zoom <= 1.0005) {
+    el.style.transform = "";
+    return;
+  }
+  const s = Math.pow(zoom, 1.9);
+  const fx = vw * 0.4;
+  const fy = vh * 0.16;
+  const x0 = el.offsetLeft + el.offsetWidth / 2;
+  const y0 = el.offsetTop + el.offsetHeight;
+  el.style.transform = `translate(${((x0 - fx) * (s - 1)).toFixed(1)}px, ${((y0 - fy) * (s - 1)).toFixed(1)}px) scale(${(s * 1.02).toFixed(4)})`;
+}
 function wandererToOrigins(q, A, B, { vw, vh }) {
-  const near = camera(W, H, vw, vh, { ...OBSERVATORY, zoom: 2.5 });
-  if (A.baseCam) A.cam = dollyCamera(A.baseCam, near, range(q, 0, 0.42), vw, vh, easeInOut);
-  if (q <= 0 || q >= 1) {
-    noPlate(A);
+  const canvas = A.props.gate;
+  const show = (on) => canvas && (canvas.style.visibility = on ? "visible" : "");
+  // the opening's words do not move: they thin out as the camera starts, then are out of the way
+  A.stage?.classList.toggle("is-leaving", q > 0.095);
+  if (!A.baseCam || !B.baseCam || q <= 0 || q >= 1) {
+    show(false);
+    passFigure(A, 1, vw, vh);
     return null;
   }
-  const pose = throughPose(DOORWAY.W, DOORWAY.H, vw, vh, DOORWAY.clear, [768, 790], span(range(q, 0.2, 1), 0.04, 0.98), [600, 690]);
-  plate(A, pose, smooth(range(q, 0.2, 0.38)));
-  const u = smooth(range(q, 0.4, 0.62));
-  if (u <= 0) return HIDDEN;
-  const pts = DOORWAY.hole.map(([x, y]) => toStage(pose, x, y));
-  holdBehind(B, quadBounds(pts), vw, vh);
-  const through = swallows(pose, DOORWAY.clear, vw, vh);
-  if (through && u >= 1) return null;
-  return { clip: through ? null : polygon(pts), opacity: u };
+  const art = gatePlates();
+  const shots = {
+    hero: { W, H, dome: DOME, ratio: 4.15, maxZoom: 4.6, start: asPose(A.baseCam) },
+    desk: { W, H, book: DESK_BOOK, cut: asPose(camera(W, H, vw, vh, { x: 836, y: 470, zoom: 1 })), end: asPose(B.baseCam) },
+  };
+  let f = gateFrame(q, vw, vh, shots);
+  if (f.shot === "desk") {
+    show(false);
+    B.cam = asCam(f.pose);
+    return null;
+  }
+  // until the paintings between have arrived, the desert holds its last frame and the desk cuts in
+  if (f.shot !== "hero" && (!art.ready || !canvas)) f = gateFrame(CUTS.approach - 1e-6, vw, vh, shots);
+  if (f.shot === "hero") {
+    show(false);
+    A.cam = asCam(f.pose);
+    passFigure(A, f.pose.s / A.baseCam.k, vw, vh);
+    return HIDDEN;
+  }
+  paintGate(canvas, f, vw, vh, art);
+  show(true);
+  return HIDDEN;
 }
 
 // ─── 02 → 03 · along the desk to the bench ─────────────────────────────────

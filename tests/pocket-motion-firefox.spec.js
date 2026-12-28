@@ -22,7 +22,7 @@ test("the camera, the six ways in and the atmosphere all work without them", asy
   await expect(page.locator(".pocket-shell")).toHaveCount(1);
   const bar = await page.evaluate(() => document.querySelector(".pocket-top").getBoundingClientRect().bottom);
   // every way in: held under the header, the camera moving with the scroll, through, and back
-  for (const id of ["origins", "archives", "evolution", "cinema", "epilogue"]) {
+  for (const id of ["archives", "evolution", "cinema", "epilogue"]) {
     const shot = `.pocket-shot-${id}`;
     await stageAt(page, shot, 0);
     const start = await matrix(page, `${shot} .pm-plate`);
@@ -39,6 +39,15 @@ test("the camera, the six ways in and the atmosphere all work without them", asy
     expect(await matrix(page, `${shot} .pm-plate`)).toEqual(mid);
     await expect(page.locator(shot)).not.toHaveClass(/pm-passed/);
   }
+  // 01 → 02 is drawn on a canvas: it plays here too, and ends on the notebook at rest
+  await stageAt(page, ".pocket-shot-origins", 0.5);
+  const reelCanvas = page.locator(".pocket-shot-origins .pm-reel");
+  await expect(reelCanvas).toBeVisible({ timeout: 15000 });
+  expect(await reelCanvas.evaluate((c) => c.getContext("2d").getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3])).toBe(255);
+  expect((await vars(page, ".pocket-shot-origins"))["--pm-pass"]).toBeCloseTo(0.5, 2);
+  await stageAt(page, ".pocket-shot-origins", 1);
+  await expect(reelCanvas).toBeHidden();
+  await expect(page.locator(".pocket-shot-origins")).toHaveClass(/pm-passed/);
   // the far door's leaves
   await stageAt(page, ".pocket-shot-evolution", 0.55);
   expect(await page.locator(".pocket-shot-evolution .pm-leaf").evaluateAll((l) => l.map((e) => Number(/rotateY\(([-\d.]+)deg\)/.exec(e.style.transform)?.[1] ?? 0)))).toEqual([89, -89]);
@@ -60,13 +69,13 @@ test("the camera, the six ways in and the atmosphere all work without them", asy
     await place(0);
     expect(await matrix(page, moving), moving).toEqual(first);
   }
-  // the painting covers its frame in this engine too (container units), and what is drawn on it sits on it
+  // the notebook's painting is the stage's width in this engine too (container units), and what is drawn on it sits on it
   await stageAt(page, ".pocket-shot-origins", 1);
   const fit = await page.evaluate(() => {
     const f = document.querySelector(".pocket-shot-origins .pocket-shot-frame").getBoundingClientRect();
     const a = document.querySelector(".pocket-shot-origins .pm-cam .pocket-art").getBoundingClientRect();
     const r = document.querySelector(".pocket-rain").getBoundingClientRect();
-    return { gap: Math.max(a.left - f.left, a.top - f.top, f.right - a.right, f.bottom - a.bottom), ratio: a.width / a.height, rainLeft: (r.left - a.left) / a.width };
+    return { gap: Math.max(Math.abs(a.left - f.left), Math.abs(f.right - a.right)), ratio: a.width / a.height, rainLeft: (r.left - a.left) / a.width };
   });
   expect(fit.gap).toBeLessThanOrEqual(0.6);
   expect(fit.ratio).toBeCloseTo(1080 / 1440, 2);

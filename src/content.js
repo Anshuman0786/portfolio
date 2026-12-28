@@ -334,29 +334,64 @@ export const pocket = {
     evolution: "One thing led to another.",
     cinema: "After the credits.",
   },
-  notes: "Field notes",
   powerCue: "Power on the old machine.",
   tools: "Tools of the trade",
   filesCue: "Real projects. Open a file.",
   reelsCue: "Choose a reel.",
   letter: "Write the next scene.",
-  // shown beside "Talk to me": the answers are prepared, not live, and nothing typed is sent
-  talkNote: "These are answers I wrote in advance: not a live chat, and not an AI. Nothing you type leaves this page.",
 };
 
-// Journal pages in Origins. Facts only from the résumé / existing site copy.
-export const journal = [
+// The notebook in Origins: six handwritten pages, read as three spreads (left, right). Facts only
+// from the résumé and the copy above, kept short enough to be written by hand on a page; the last
+// page carries the direct links. proposal copy (chapters 01–02 brief): owner to approve.
+export const notebook = [
+  {
+    id: "who",
+    title: "Who am I?",
+    lines: [
+      `I'm ${person.name}.`,
+      "A full-stack web developer and a Computer Science student who learns by building.",
+      "My first client project was Preza, a live Shopify store.",
+    ],
+  },
   {
     id: "education",
-    title: "Education",
+    title: "My education",
     lines: [
       "B.Tech, Computer Science Engineering",
-      "Pranveer Singh Institute of Technology (PSIT), Kanpur",
+      "Pranveer Singh Institute of Technology (PSIT), Kanpur.",
       "Currently in third year.", // TODO batch years (2024–2028?) once confirmed
     ],
   },
-  { id: "learning", title: "How I learn", lines: [about.body[1]] },
-  { id: "next", title: "What's next", lines: [about.body[2]] },
+  {
+    id: "building",
+    title: "What am I building?",
+    lines: [
+      "SentinelAI: an AIOps platform, in progress.",
+      "Real-time collaborative apps, backend services, and things that solve real problems.",
+      "Preza.co.in: a live client store.",
+    ],
+  },
+  {
+    id: "learning",
+    title: "How I learn",
+    lines: [
+      "I learn by making things, breaking them, and fixing them.",
+      "React, Node.js, Express, WebSockets, MongoDB and SQL.",
+      "Daily DSA practice in C++.",
+    ],
+  },
+  {
+    id: "next",
+    title: "What's next?",
+    lines: ["I'm looking for a remote full-stack or software internship where I can ship production features and keep learning."],
+  },
+  {
+    id: "talk",
+    title: "Talk to me",
+    lines: ["Let's build something."],
+    links: [{ label: "Email me", href: `mailto:${person.email}` }, ...socials],
+  },
 ];
 
 // Evidence wall, oldest first. `when` empty = no date shown (never invented).
@@ -453,54 +488,3 @@ export const credits = [
   { role: "Type", name: "Cormorant Garamond, Inter, IBM Plex Mono (SIL Open Font License)" },
 ];
 
-// "Talk to me": the right-hand page of the notebook in Origins. A visitor picks a question (or
-// types one) and the notebook answers in Anshuman's words. Every answer is built from the facts
-// above; nothing is generated and nothing is sent anywhere. A question the notebook cannot answer
-// is offered as an email to Anshuman instead. proposal copy: owner to approve.
-const featuredTitles = projects.filter((p) => p.featured).map((p) => p.title);
-export const talk = {
-  heading: "Talk to me",
-  prompt: "Ask what you would ask across a table.",
-  fallback: "That one isn't written in this notebook yet. Send it to me and I'll answer it myself.",
-  topics: [
-    {
-      id: "who",
-      q: "Who are you?",
-      keys: ["who", "yourself", "about", "introduce", "background", "student", "college", "study", "degree", "psit"],
-      a: [about.body[0]],
-    },
-    {
-      id: "building",
-      q: "What are you building?",
-      keys: ["build", "working", "project", "made", "current", "now", "lately", "portfolio", "work"],
-      a: [about.body[1], `On file: ${featuredTitles.join(", ")}.`],
-      link: { href: "#archives", label: "Open the archives" },
-    },
-    {
-      id: "stack",
-      q: "What do you work with?",
-      keys: ["stack", "tech", "skill", "language", "framework", "tools", "react", "node", "backend", "frontend", "database", "know"],
-      a: skills.map((g) => `${g.group}: ${g.items.join(", ")}.`),
-    },
-    {
-      id: "proof",
-      q: "What have you shipped?",
-      keys: ["ship", "client", "live", "real", "production", "preza", "store", "proof", "result", "experience", "freelance"],
-      a: [`${projects[0].summary} ${projects[0].points[2]}`],
-      link: { href: projects[0].live, label: "Visit preza.co.in" },
-    },
-    {
-      id: "next",
-      q: "What are you looking for?",
-      keys: ["looking", "hire", "hiring", "intern", "job", "role", "available", "next", "want", "goal", "remote", "opportunity"],
-      a: [about.body[2]],
-    },
-    {
-      id: "reach",
-      q: "How do I reach you?",
-      keys: ["reach", "contact", "email", "mail", "call", "talk", "message", "linkedin", "github", "resume", "cv"],
-      a: [`Write to ${person.email}. I read everything that lands there.`],
-      link: { href: `mailto:${person.email}`, label: `Email ${person.email}` },
-    },
-  ],
-};

@@ -19,7 +19,6 @@ const seamAt = async (page, id, q) => {
 };
 // [the chapter the seam leads into, the chapter it leaves, the bridge, its painting, a q at which it is the whole frame]
 const SEAMS = [
-  ["origins", "wanderer", "observatory", "01-observatory-doorway", 0.5],
   ["workshop", "origins", "desk", "02-shared-desk", 0.5],
   ["archives", "workshop", "arch", "03-archive-threshold", 0.5],
   ["evolution", "archives", "door", "04-archive-doors", 0.4],
@@ -29,7 +28,7 @@ const SEAMS = [
 for (const [width, height] of [[1366, 768], [1920, 1080]]) {
   test.describe(`bridge shots at ${width}×${height}`, () => {
     test.use({ viewport: { width, height } });
-    test.setTimeout(120_000); // five seams, each visited a dozen times
+    test.setTimeout(120_000); // four seams, each visited a dozen times
 
     test("each bridge is there only for its seam, covers the frame, and scrubs both ways", async ({ page }) => {
       const errors = watchErrors(page);
@@ -94,12 +93,6 @@ for (const [width, height] of [[1366, 768], [1920, 1080]]) {
           const ys = pts.filter((_, i) => i % 2 === 1);
           return { clip: s.style.clipPath, w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), cx: (Math.max(...xs) + Math.min(...xs)) / 2, mask: s.style.maskImage };
         });
-      // 01 → 02: the desk is behind the observatory's doorway, a tall opening, before it is the frame
-      await seamAt(page, "origins", 0.56);
-      const door = await incoming("origins");
-      expect(door.clip).toMatch(/^polygon\(/);
-      expect(door.h).toBeGreaterThan(door.w * 1.5);
-      expect(door.mask).toBe(""); // not an iris of light any more: a doorway
       // 06 → 07: the lake is on the screen and nowhere else: a wide rectangle that only grows
       let last = 0;
       for (const q of [0.1, 0.3, 0.5, 0.7]) {

@@ -2,7 +2,6 @@
 // CRT glass, cabinet glass, projection screen, and the notebook's curved pages and turning leaf.
 import { test, expect } from "@playwright/test";
 import { skipIntro, watchErrors, sceneAt, seamAt, scrollCalm, openComputer, reel } from "./helpers.js";
-import { journal, talk } from "../src/content.js";
 
 for (const [width, height] of [
   [1366, 768],
@@ -167,116 +166,6 @@ for (const [width, height] of [
       await expect(cab).toBeHidden();
       expect(errors).toEqual([]);
     });
-
-    test("notebook: ink lies on the curved pages; tabs, Talk and the page turn all work", async ({ page }) => {
-      const errors = watchErrors(page);
-      await skipIntro(page);
-      await page.goto("/#origins");
-      await sceneAt(page, "origins", 0.5);
-      await expect(page.locator(".journal.is-laid")).toHaveCount(1);
-      // every word of the open entry is its own piece of ink with the paper's local frame
-      const words = await page.locator(".journal-entry.is-current .ink").evaluateAll((els) =>
-        els.map((e) => {
-          const m = new DOMMatrix(getComputedStyle(e).transform);
-          const r = e.getBoundingClientRect();
-          return { t: e.textContent, slope: m.b / m.a, x: r.left, y: r.top, r: r.right, b: r.bottom, size: parseFloat(getComputedStyle(e).fontSize) };
-        }),
-      );
-      expect(words.map((w) => w.t).join(" ")).toBe([journal[0].title, ...journal[0].lines].join(" "));
-      const slopes = words.map((w) => w.slope);
-      expect(Math.max(...slopes) - Math.min(...slopes)).toBeGreaterThan(0.01); // not one flat plane: the frame changes across the page
-      // all of it on the left page of the painted book (art x 378–846, y 505–800)
-      const page0 = await page.evaluate(() => {
-        const w = document.querySelector(".world-origins").getBoundingClientRect();
-        const k = w.width / 1672;
-        return { l: w.left + 378 * k, r: w.left + 846 * k, t: w.top + 505 * k, b: w.top + 800 * k, k };
-      });
-      for (const w of words) {
-        expect(w.x, w.t).toBeGreaterThan(page0.l);
-        expect(w.r, w.t).toBeLessThan(page0.r);
-        expect(w.y, w.t).toBeGreaterThan(page0.t);
-        expect(w.b, w.t).toBeLessThan(page0.b);
-      }
-      // readable ink: deep brown, body at least ~14 px on screen at this size
-      const body = words.find((w) => w.size < 20);
-      expect(body.size * page0.k).toBeGreaterThanOrEqual(13.5);
-      expect(await page.locator(".journal-entry.is-current .ink").first().evaluate((e) => getComputedStyle(e).color)).toBe("rgb(48, 39, 30)");
-      // Talk: all six questions and the field are on the right-hand page, clear of the spine
-      const chips = await page.locator(".talk-chip").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right, r.top, r.bottom]));
-      expect(chips).toHaveLength(talk.topics.length);
-      const spine = page0.l + (847 - 378) * page0.k;
-      for (const [l, r, t, b] of chips) {
-        expect(l).toBeGreaterThan(spine + 10);
-        expect(r).toBeLessThan(page0.l + (1312 - 378) * page0.k);
-        expect(t).toBeGreaterThan(page0.t);
-        expect(b).toBeLessThan(page0.b);
-      }
-      await expect(page.locator(".talk-note")).toHaveText("Written answers, not a live chat.");
-
-      // the page turn, held at exact points
-      const leaf = page.locator(".journal-leaf");
-      await expect(leaf).toBeHidden();
-      const tab = (name) => page.locator(".jtab", { hasText: name });
-      const hold = (v) => page.evaluate((v) => (window.__journalHold = v), v);
-      // how much of the canvas is painted, and whether any of it is over the right-hand page
-      const paint = () =>
-        leaf.evaluate((c) => {
-          const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
-          const spineX = Math.round(((852 - 330) / 540) * c.width);
-          let n = 0;
-          let right = 0;
-          for (let y = 0; y < c.height; y += 3)
-            for (let x = 0; x < c.width; x += 3)
-              if (d[(y * c.width + x) * 4 + 3] > 40) {
-                n++;
-                if (x > spineX) right++;
-              }
-          return { n, right };
-        });
-      await hold(0);
-      await tab(journal[1].title).click();
-      await expect(leaf).toBeVisible();
-      await expect(page.locator(".journal")).toHaveClass(/is-turning/);
-      // forward: the next entry is already written on the page beneath the lifting leaf
-      await expect(page.locator(".journal-entry.is-current h3")).toHaveText(journal[1].title);
-      const samples = [];
-      for (const p of [0, 0.25, 0.5, 0.75]) {
-        await hold(p);
-        await page.waitForTimeout(80);
-        samples.push(await paint());
-      }
-      for (const s of samples) expect(s.right).toBe(0); // it never crosses onto the Talk page
-      expect(samples[0].n).toBeGreaterThan(samples[3].n * 3); // lying flat it covers the page; near the end it is edge-on
-      expect(samples[1].n).toBeGreaterThan(500); // mid-air it is a real sheet, not a hairline
-      await expect(page.locator(".talk-chip").first()).toBeVisible(); // the right-hand page stays as it is
-      await hold(null);
-      await expect(leaf).toBeHidden();
-      await expect(page.locator(".journal")).not.toHaveClass(/is-turning/);
-      await expect(tab(journal[1].title)).toHaveAttribute("aria-current", "page");
-      // backward: the earlier entry comes back as the leaf and is the page at the end
-      await tab(journal[0].title).click();
-      await expect(leaf).toBeHidden();
-      await expect(page.locator(".journal-entry.is-current h3")).toHaveText(journal[0].title);
-      // rapid clicks never overlap two leaves and end on the last page asked for
-      await tab(journal[2].title).click();
-      await tab(journal[1].title).click();
-      await tab(journal[2].title).click();
-      await expect(leaf).toBeHidden();
-      await expect(page.locator(".journal-entry.is-current h3")).toHaveText(journal[2].title);
-      await expect(tab(journal[2].title)).toHaveAttribute("aria-current", "page");
-      // a turn interrupted by a hidden tab ends cleanly on its page
-      await hold(0.4);
-      await tab(journal[0].title).click();
-      await expect(leaf).toBeVisible();
-      await page.evaluate(() => {
-        Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
-        document.dispatchEvent(new Event("visibilitychange"));
-      });
-      await expect(leaf).toBeHidden();
-      await expect(page.locator(".journal-entry.is-current h3")).toHaveText(journal[0].title);
-      await hold(null);
-      expect(errors).toEqual([]);
-    });
   });
 }
 
@@ -333,7 +222,7 @@ test.describe("seams and archive objects", () => {
     expect(prevBridge).toBeLessThan(-700); // the whole desk went past the lens
     // the notebook's ink stays on the page while the camera leaves it
     await seamAt(page, "workshop", 0.05);
-    expect(await page.locator(".journal-entry.is-current .ink").first().evaluate((e) => getComputedStyle(e).opacity)).toBe("1");
+    expect(await page.locator(".nb-page:not([hidden]) .ink").first().evaluate((e) => getComputedStyle(e).opacity)).toBe("1");
     // exact at both ends: each chapter rests on its own shot, nothing left over
     await seamAt(page, "workshop", 0.97);
     expect(await page.locator("#workshop > .stage").evaluate((s) => s.style.maskImage + s.style.clipPath + s.style.opacity)).toBe("");
@@ -461,17 +350,4 @@ test.describe("seams and archive objects", () => {
     await expect(box).not.toHaveClass(/is-open/);
     expect(errors).toEqual([]);
   });
-});
-
-test("reduced motion and the reading layout: the notebook is plain readable blocks, pages switch at once", async ({ browser }) => {
-  const ctx = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1280, height: 800 } });
-  const page = await ctx.newPage();
-  await skipIntro(page);
-  await page.goto("/#origins");
-  await expect(page.locator(".journal.is-laid")).toHaveCount(0);
-  expect(await page.locator(".journal-entry.is-current .ink").first().evaluate((e) => getComputedStyle(e).transform)).toBe("none");
-  await page.locator(".jtab", { hasText: journal[2].title }).click();
-  await expect(page.locator(".journal-entry.is-current")).toContainText(journal[2].lines[0]);
-  await expect(page.locator(".journal-leaf")).toBeHidden();
-  await ctx.close();
 });

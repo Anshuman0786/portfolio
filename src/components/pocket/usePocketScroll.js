@@ -3,6 +3,7 @@ import { film } from "../../content.js";
 import { chapterStore } from "../../lib/chapter.js";
 import { requestFrame } from "../../motion/frame.js";
 import { hashId } from "../../lib/hash.js";
+import { motionStore } from "../../motion/preferences.js";
 import { createPocketMotion } from "./pocketMotion.js";
 
 // The Pocket Cut reads like a document: native vertical scroll, nothing intercepted. This hook
@@ -12,8 +13,8 @@ import { createPocketMotion } from "./pocketMotion.js";
 //     no React render and no style recalculation of the page per scroll frame)
 //   · deep links: a hash naming a project file opens that file
 //   · the next shots' paintings start loading 1.5 screens ahead, so no scene arrives blank
-//   · the visitor's place: when the screen changes shape (a phone turned on its side), the page
-//     is put back at the same point of the same chapter
+//   · the visitor's place: when the screen changes shape (a phone turned on its side) or motion
+//     is switched on or off, the page is put back at the same point of the same chapter
 //   · the camera: how far each frame has travelled up the screen, handed to pocketMotion.js in
 //     this same per-frame job (one scroll listener, one scheduler for the whole page)
 const IDS = film.chapters.map((c) => c.id);
@@ -56,8 +57,15 @@ export function usePocketScroll(rootRef) {
 
     let motion = null;
     let place = null; // { el, at }: the chapter under the reading line, and how far through it
+    // while the page is being put back after a re-layout, where it happens to be is not where the
+    // visitor is: the place is not re-noted and the address does not follow, until it is back
+    let pending = null;
     const readingLine = (top) => top + (innerHeight - top) * 0.42;
+    const html = document.documentElement;
     const update = () => {
+      // while the cut is being changed (a window grown wide) the phone layout is on its way out:
+      // what it would report is not where the visitor is, and the address must not follow it
+      if (!html.classList.contains("pocket")) return;
       const top = header?.getBoundingClientRect().bottom ?? 56;
       const line = readingLine(top);
       let idx = 0;
@@ -70,27 +78,31 @@ export function usePocketScroll(rootRef) {
         }
       }
       const progress = rect ? clamp((line - rect.top) / Math.max(1, rect.height)) : 0;
-      if (rect && sections[idx]) place = { el: sections[idx], at: (line - rect.top) / Math.max(1, rect.height) };
+      if (rect && sections[idx] && !pending) place = { el: sections[idx], at: (line - rect.top) / Math.max(1, rect.height) };
       const max = document.documentElement.scrollHeight - innerHeight;
       const done = (max > 0 ? clamp(scrollY / max) : 0).toFixed(4);
       if (bar && done !== shown) bar.style.transform = `scaleX(${(shown = done)})`;
       const id = sections[idx]?.id ?? IDS[0];
       const prev = chapterStore.get();
       if (prev.id !== id || Math.abs(prev.progress - progress) > 0.02) chapterStore.set({ id, progress });
-      if (active !== -1 && idx !== active) syncHash(id);
-      active = idx;
+      if (!pending) {
+        if (active !== -1 && idx !== active) syncHash(id);
+        active = idx;
+      }
       motion?.frame(top); // last: it writes styles, everything above only reads
     };
     const schedule = () => requestFrame(update);
     // (the place is noted as the page scrolls, not a frame later: a rotation straight after a
     // jump must still know where the visitor was)
     const onScroll = () => {
+      if (!html.classList.contains("pocket")) return;
+      stillLanding();
       const top = header?.getBoundingClientRect().bottom ?? 56;
       const line = readingLine(top);
       for (let i = sections.length - 1; i >= 0; i--) {
         const r = sections[i].getBoundingClientRect();
         if (i && r.top > line) continue;
-        place = { el: sections[i], at: (line - r.top) / Math.max(1, r.height) };
+        if (!pending) place = { el: sections[i], at: (line - r.top) / Math.max(1, r.height) };
         break;
       }
       schedule();
@@ -101,15 +113,49 @@ export function usePocketScroll(rootRef) {
     const onResize = () => {
       const turned = innerWidth !== shape[0] || Math.abs(innerHeight - shape[1]) > 140;
       shape = [innerWidth, innerHeight];
-      const keep = turned ? place : null;
-      if (!keep) return schedule();
-      requestAnimationFrame(() => {
-        const r = keep.el.getBoundingClientRect();
-        const top = header?.getBoundingClientRect().bottom ?? 56;
-        window.scrollTo({ top: Math.max(0, Math.round(scrollY + r.top + keep.at * r.height - readingLine(top))), behavior: "instant" });
-        update();
-      });
+      if (!turned || !(pending ?? place)) return schedule();
+      putBack(1);
     };
+    // put the visitor back where they were, `frames` from now (once the new layout is in place)
+    // The new layout does not arrive all at once (the scenes re-render, a font lands), so the
+    // page is put back now and again each time the story's height changes over the next half
+    // second, then left alone. Any touch of the page ends it at once: the visitor is steering.
+    let settleTimer = 0;
+    const putBack = (frames) => {
+      const keep = (pending ??= place);
+      if (!keep) return;
+      const step = (n) => requestAnimationFrame(() => (n > 1 ? step(n - 1) : pending === keep && restore(keep)));
+      step(frames);
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => {
+        if (pending !== keep) return;
+        restore(keep);
+        pending = null;
+        update();
+      }, 500);
+    };
+    const letGo = () => {
+      if (!pending) return;
+      pending = null;
+      clearTimeout(settleTimer);
+      schedule();
+    };
+    const restore = (keep) => {
+      if (!keep.el.isConnected || !html.classList.contains("pocket")) return;
+      const r = keep.el.getBoundingClientRect();
+      const top = header?.getBoundingClientRect().bottom ?? 56;
+      window.scrollTo({ top: Math.max(0, Math.round(scrollY + r.top + keep.at * r.height - readingLine(top))), behavior: "instant" });
+      update();
+    };
+    // Switching motion on or off re-lays the story out too (the stages stop holding, the notebook
+    // becomes paper): the same care. Two frames, so what the scenes re-render is in place.
+    let reduced = motionStore.get().reduced;
+    const offPrefs = motionStore.subscribe(() => {
+      const now = motionStore.get().reduced;
+      if (now === reduced) return;
+      reduced = now;
+      putBack(2);
+    });
     motion = createPocketMotion(root, schedule);
 
     // #file-<slug> (shared project links, back/forward): open that file where it stands
@@ -173,9 +219,37 @@ export function usePocketScroll(rootRef) {
     addEventListener("hashchange", onHash);
     for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"]) {
       addEventListener(ev, releaseHold, opts);
+      addEventListener(ev, letGo, opts);
       addEventListener(ev, smooth, { passive: true, once: true });
     }
-    const ro = "ResizeObserver" in window ? new ResizeObserver(schedule) : null;
+    // A visitor who arrived on a link and has not touched the page yet is still "landing": if the
+    // story's height changes under them in those first seconds (the screen turned, motion was
+    // switched, a late font), put them back on what the link names rather than leave the scroll
+    // position pointing at some other chapter.
+    // Landing ends the moment the page is scrolled anywhere else, by a finger, a script or the
+    // browser's own find-in-page: from then on where the page is, is where it was put.
+    const landing = () => {
+      if (!hashHold || performance.now() - hashHold > 4000 || !html.classList.contains("pocket")) return null;
+      const el = hashId() && document.getElementById(hashId());
+      return el && root.contains(el) ? el : null;
+    };
+    const stillLanding = () => {
+      const el = landing();
+      if (!el) return;
+      const off = el.getBoundingClientRect().top - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
+      const atEnd = scrollY >= document.documentElement.scrollHeight - innerHeight - 2; // a target too near the foot to reach the top
+      if (Math.abs(off) > 4 && !(atEnd && off > 0)) releaseHold();
+    };
+    const reland = () => landing()?.scrollIntoView({ behavior: "instant", block: "start" });
+    stillLanding(); // (a page already somewhere else when this starts was never landing)
+    const ro =
+      "ResizeObserver" in window
+        ? new ResizeObserver(() => {
+            reland();
+            if (pending) restore(pending);
+            schedule();
+          })
+        : null;
     ro?.observe(root);
     reveal();
     update();
@@ -188,10 +262,13 @@ export function usePocketScroll(rootRef) {
       removeEventListener("hashchange", onHash);
       for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"]) {
         removeEventListener(ev, releaseHold, opts);
+        removeEventListener(ev, letGo, opts);
         removeEventListener(ev, smooth);
       }
       root.removeEventListener("click", onLink);
       ro?.disconnect();
+      clearTimeout(settleTimer);
+      offPrefs();
       ahead?.disconnect();
       motion.stop();
       document.documentElement.classList.remove("pocket-smooth");

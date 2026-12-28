@@ -15,7 +15,6 @@ const SIZES = [
 const SHOTS = ["origins", "archives", "evolution", "cinema", "epilogue"];
 // which painting each way in is played on
 const PLATES = {
-  origins: "/media/transitions/01-observatory-doorway.webp",
   archives: "/media/transitions/03-archive-threshold.webp",
   evolution: "/media/transitions/04-archive-doors.webp",
   cinema: "/media/mobile/evolution.webp",
@@ -52,7 +51,8 @@ for (const [width, height] of SIZES) {
       await moves("01 the desert pushes toward the observatory", ".pocket-hero-far", (b) => rise(page, ".pocket-hero", b ? 1.5 : 1));
       await moves("01 the ground comes forward faster than the hills", ".pocket-hero-near", (b) => rise(page, ".pocket-hero", b ? 1.5 : 1));
       await moves("02 → 03 the camera travels the desk", ".pocket-desk .pm-plate", (b) => stageAt(page, ".pocket-desk", b ? 0.8 : 0.2));
-      for (const id of SHOTS) await moves(`${id}: the shot's own camera, once the way in is over`, `.pocket-shot-${id} .pm-cam`, (b) => stageAt(page, `.pocket-shot-${id}`, b ? 1.7 : 1));
+      // (the notebook's shot has no scroll camera: it is read where it lies)
+      for (const id of SHOTS.filter((id) => id !== "origins")) await moves(`${id}: the shot's own camera, once the way in is over`, `.pocket-shot-${id} .pm-cam`, (b) => stageAt(page, `.pocket-shot-${id}`, b ? 1.7 : 1));
       await moves("04 the near cabinets pass faster", ".pocket-shot-archives .pm-near", (b) => stageAt(page, ".pocket-shot-archives", b ? 1.7 : 1));
       await moves("07 the last shot pulls back", ".pocket-finale-cam", (b) => rise(page, ".pocket-finale", b ? 0.45 : 0.15));
       // calibration: a shot's zoom stays in the 1× to 1.25× band, its nearer plane a little past it
@@ -107,6 +107,9 @@ for (const [width, height] of SIZES) {
           for (const shot of document.querySelectorAll(".pocket-shot")) {
             const frame = shot.querySelector(".pocket-shot-frame");
             const through = shot.matches(":not(.pm-passed)") && shot.querySelector(".pm-from-wall")?.style.clipPath;
+            // (01 → 02 is drawn on a canvas, and its notebook rests at the stage's width, not its
+            // height: both are measured in chapters-01-02.spec.js)
+            if (shot.dataset.pmBridge === "origins") continue;
             if (!shot.matches(".pm-passed")) short(shot.querySelector(".pm-plate"), frame, `${shot.dataset.pmBridge}: way in`, y);
             // (a picture still held behind an opening is smaller than the frame by design)
             if (!through) for (const art of shot.querySelectorAll(".pm-world > .pocket-art")) short(art, frame, `${shot.dataset.pmBridge}: painting`, y);
@@ -125,7 +128,7 @@ for (const [width, height] of SIZES) {
       const errors = watchErrors(page);
       await ready(page);
       const bar = await headerBottom(page);
-      for (const id of SHOTS) {
+      for (const id of SHOTS.filter((id) => id !== "origins")) {
         const shot = `.pocket-shot-${id}`;
         const stageTop = () => page.evaluate((s) => document.querySelector(`${s} .pocket-shot-stage`).getBoundingClientRect().top, shot);
         await expect(page.locator(`${shot} .pm-from-wall`)).toHaveAttribute("src", PLATES[id]);
@@ -165,12 +168,12 @@ for (const [width, height] of SIZES) {
         expect(await matrix(page, `${shot} .pm-plate`)).toEqual(start);
       }
       // through an opening, the new picture is held behind it: small at first, never larger than life
-      for (const id of ["origins", "evolution", "cinema", "epilogue"]) {
+      for (const id of ["evolution", "cinema", "epilogue"]) {
         await stageAt(page, `.pocket-shot-${id}`, 0.15);
         const held = await matrix(page, `.pocket-shot-${id} .pm-portal`);
         expect(held.a, id).toBeLessThanOrEqual(1);
         // (the far door and the cinema screen are wider than an upright stage: what is behind them is life size)
-        if (id === "origins" || id === "cinema") expect(held.a, id).toBeLessThan(0.9);
+        if (id === "cinema") expect(held.a, id).toBeLessThan(0.9);
         expect(held.a, id).toBeGreaterThan(0.02);
       }
       // 03 → 04 is a walk onto the same corridor: the old scene thins out over the new one at rest
@@ -333,13 +336,6 @@ test.describe("atmosphere", () => {
     expect(panes[0].left).toBeCloseTo(258 / 1080, 2);
     expect(panes[1].right).toBeCloseTo(974 / 1080, 2);
     for (const p of panes) expect(p.bottom).toBeCloseTo(488 / 1440, 2); // nothing below the sill
-    // the page under the window is written on the notebook, and follows the page being read
-    await expect(page.locator(".pocket-nb-page.is-left")).toHaveText("Education");
-    await page.getByRole("group", { name: "Journal pages" }).getByRole("button", { name: "How I learn" }).tap();
-    await expect(page.locator(".pocket-nb-page.is-left")).toHaveText("How I learn");
-    await expect(page.locator(".pocket-journal-entry.is-leaving")).toHaveCount(1); // the old page swings over…
-    await expect(page.locator(".pocket-journal-entry.is-leaving")).toHaveCount(0); // …and is gone
-    await expect(page.locator(".pocket-journal-entry:visible")).toHaveCount(1);
     // 06: both reels turn, in place; dust hangs in the beam; the projection is on the painted screen
     await stageAt(page, ".pocket-shot-cinema", 1);
     const spin = () => page.locator(".pocket-reel-face").evaluateAll((l) => l.map((f) => getComputedStyle(f).transform));

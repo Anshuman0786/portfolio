@@ -3,7 +3,7 @@
 // loading, switching cuts and performance are in pocket-resilience.spec.js.
 import { test, expect } from "@playwright/test";
 import { CHAPTERS, EMAIL, VERIFIED_EXTERNAL, POCKET_SIZES, phone, watchErrors, scrollThrough, under, settled, touches } from "./helpers.js";
-import { film, journal, talk, projects, milestones, interests, skills, person, socials, pocket, about } from "../src/content.js";
+import { film, projects, milestones, interests, skills, person, socials, pocket, about } from "../src/content.js";
 
 const headerBottom = (page) => page.evaluate(() => document.querySelector(".pocket-top").getBoundingClientRect().bottom);
 const topOf = (page, sel) => page.evaluate((s) => document.querySelector(s).getBoundingClientRect().top, sel);
@@ -72,9 +72,9 @@ for (const [width, height] of POCKET_SIZES) {
       for (const a of art) expect(a.attr, a.name).toBe(a.natural); // declared size is the real size: no layout shift
       // each chapter's painting is described once; its other uses are scenery (empty alt)
       for (const name of new Set(art.map((a) => a.name))) expect(art.filter((a) => a.name === name && a.alt.length > 20), name).toHaveLength(1);
-      // the five paintings that join chapters: all loaded by now, at their real size, undescribed
+      // the paintings that join chapters, posed in the page (01 → 02 is drawn on a canvas: chapters-01-02.spec.js): all loaded by now, at their real size, undescribed
       const plates = await page.evaluate(() => [...document.querySelectorAll(".pm-plate img")].map((i) => ({ name: i.getAttribute("src").split("/").pop(), ok: i.complete && i.naturalWidth === Number(i.getAttribute("width")), alt: i.alt })));
-      expect([...new Set(plates.map((p) => p.name))].sort()).toEqual(["01-observatory-doorway.webp", "02-shared-desk.webp", "03-archive-threshold.webp", "04-archive-doors.webp", "06-cinema-screen.webp", "evolution.webp"]);
+      expect([...new Set(plates.map((p) => p.name))].sort()).toEqual(["02-shared-desk.webp", "03-archive-threshold.webp", "04-archive-doors.webp", "06-cinema-screen.webp", "evolution.webp"]);
       for (const p of plates) expect(p, p.name).toMatchObject({ ok: true, alt: "" });
       // the last link clears the bottom edge with room to spare
       await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
@@ -112,7 +112,7 @@ for (const [width, height] of POCKET_SIZES) {
       expect(tiny).toEqual([]);
       // form fields are 16px or more, so iOS does not zoom the page on focus
       const fields = await page.evaluate(() => [...document.querySelectorAll(".pocket-shell input, .pocket-shell textarea")].filter((f) => !f.classList.contains("pocket-hp")).map((f) => parseFloat(getComputedStyle(f).fontSize)));
-      expect(fields.length).toBeGreaterThanOrEqual(3);
+      expect(fields.length).toBeGreaterThanOrEqual(2);
       for (const size of fields) expect(size).toBeGreaterThanOrEqual(16);
     });
 
@@ -283,10 +283,11 @@ test.describe("structure and accessibility", () => {
       const labelled = await page.locator(`#${id}`).getAttribute("aria-labelledby");
       await expect(page.locator(`#${labelled}`)).toHaveCount(1);
     }
-    // the ways in (the doorway, the far door, the photograph, the screen, the cabinet, the desk) are
-    // scenery, not chapters: hidden from assistive tech, their pictures undescribed
+    // the ways in (the far door, the photograph, the screen, the cabinet, the desk; the journey to
+    // the notebook is a canvas, checked below) are scenery, not chapters: hidden from assistive tech, their pictures undescribed
     const scenery = await page.evaluate(() => [...document.querySelectorAll(".pm-from, .pocket-desk, .pm-near")].map((e) => ({ hidden: e.closest('[aria-hidden="true"]') !== null, alts: [...e.querySelectorAll("img")].map((i) => i.alt) })));
-    expect(scenery).toHaveLength(7);
+    expect(scenery).toHaveLength(6);
+    await expect(page.locator(".pocket-shot-origins .pm-reel")).toHaveAttribute("aria-hidden", "true");
     for (const s of scenery) {
       expect(s.hidden).toBe(true);
       expect(s.alts.join("")).toBe("");
@@ -301,7 +302,6 @@ test.describe("structure and accessibility", () => {
         .map((el) => el.outerHTML.slice(0, 80)),
     );
     expect(unnamed).toEqual([]);
-    await expect(page.getByLabel("Or ask in your own words")).toHaveCount(1);
     await expect(page.getByLabel("Your name")).toHaveCount(1);
     await expect(page.getByLabel("Message")).toHaveCount(1);
   });
@@ -324,84 +324,6 @@ test.describe("structure and accessibility", () => {
       expect(l).toBeGreaterThanOrEqual(0);
       expect(r).toBeLessThanOrEqual(390);
     }
-  });
-});
-
-test.describe("02 Origins", () => {
-  test.use(phone(390, 844));
-
-  test("journal: three pages on plain buttons, full text, a clear selected state", async ({ page }) => {
-    await page.goto("/#origins");
-    const tabs = page.getByRole("group", { name: "Journal pages" });
-    await expect(tabs.getByRole("button")).toHaveText(journal.map((j) => j.title));
-    await expect(page.locator(".pocket-notebook")).toContainText(about.body[0]);
-    for (const pg of journal) {
-      await tabs.getByRole("button", { name: pg.title }).tap();
-      await expect(tabs.getByRole("button", { name: pg.title })).toHaveAttribute("aria-pressed", "true");
-      await expect(tabs.locator('[aria-pressed="true"]')).toHaveCount(1);
-      const entry = page.locator(".pocket-journal-entry.is-current");
-      await expect(entry).toHaveCount(1);
-      for (const line of pg.lines) await expect(entry).toContainText(line);
-      await expect(page.locator(".pocket-journal-entry:visible")).toHaveCount(1);
-    }
-    // no horizontal gesture is needed or offered
-    expect(await page.locator(".pocket-notebook").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
-    await expect(page.locator(".pocket-notebook").getByRole("button", { name: /pencil|eraser/i })).toHaveCount(0);
-  });
-
-  test("Talk to me: every written question answers from the site's own data", async ({ page }) => {
-    await page.goto("/#origins");
-    const talkSection = page.locator(".pocket-talk");
-    await expect(talkSection).toContainText("not a live chat");
-    await expect(talkSection).toContainText("not an AI");
-    await expect(talkSection).toContainText("Nothing you type leaves this page");
-    const answer = page.locator(".pocket-answer");
-    await expect(answer).toHaveText("Pick a question to begin.");
-    await expect(talkSection.locator(".pocket-questions button")).toHaveText(talk.topics.map((t) => t.q));
-    // anything that could carry a question away (paintings further down may still be loading)
-    const requests = [];
-    page.on("request", (r) => !["image", "font"].includes(r.resourceType()) && requests.push(r.url()));
-    for (const t of talk.topics) {
-      await talkSection.getByRole("button", { name: t.q, exact: true }).tap();
-      await expect(talkSection.getByRole("button", { name: t.q, exact: true })).toHaveAttribute("aria-pressed", "true");
-      await expect(talkSection.locator('.pocket-questions [aria-pressed="true"]')).toHaveCount(1);
-      const turn = answer.locator(".pocket-answer-turn").last();
-      await expect(turn.locator(".pocket-answer-q")).toHaveText(t.q);
-      for (const line of t.a) await expect(turn).toContainText(line);
-      if (t.link) await expect(turn.getByRole("link")).toHaveAttribute("href", t.link.href);
-      else await expect(turn.getByRole("link")).toHaveCount(0);
-    }
-    // a conversation, in order: every question asked is still there with its answer
-    await expect(answer.locator(".pocket-answer-q")).toHaveText(talk.topics.map((t) => t.q));
-    await expect(answer).toHaveAttribute("role", "log");
-    // and a real person is one tap away for anything else
-    await expect(talkSection.getByRole("link", { name: "Write to me directly" })).toHaveAttribute("href", `mailto:${EMAIL}`);
-    expect(requests).toEqual([]); // prepared answers: nothing is fetched or sent
-  });
-
-  test("a typed question is matched locally; one the notebook can't answer becomes an email draft", async ({ page }) => {
-    await page.goto("/#origins");
-    const input = page.getByLabel("Or ask in your own words");
-    const ask = page.locator(".pocket-ask").getByRole("button", { name: "Ask" });
-    const answer = page.locator(".pocket-answer");
-    await expect(ask).toBeDisabled();
-    await input.fill("which tech stack do you use?");
-    await ask.tap();
-    await expect(answer.locator(".pocket-answer-q").last()).toHaveText("which tech stack do you use?");
-    await expect(answer).toContainText(`${skills[0].group}: ${skills[0].items.join(", ")}.`);
-    await expect(input).toHaveValue("");
-    await expect(page.locator('.pocket-questions [aria-pressed="true"]')).toHaveCount(0); // typed, not one of the chips
-
-    const requests = [];
-    page.on("request", (r) => !["image", "font"].includes(r.resourceType()) && requests.push(r.url()));
-    await input.fill("what is your favourite colour & why?");
-    await input.press("Enter");
-    await expect(answer).toContainText(talk.fallback);
-    const mail = answer.locator(".pocket-answer-turn").last().getByRole("link", { name: "Send this question by email" });
-    const href = await mail.getAttribute("href");
-    expect(href.startsWith(`mailto:${EMAIL}?subject=`)).toBe(true);
-    expect(decodeURIComponent(href.split("&body=")[1])).toBe("what is your favourite colour & why?");
-    expect(requests).toEqual([]);
   });
 });
 
@@ -837,11 +759,12 @@ test.describe("scroll-led motion", () => {
     expect(css.snap).toBe("none");
     expect(css.bodySnap).toBe("none");
     expect(css.held.map((h) => h.cls)).toEqual(["pocket-shot-stage", "pocket-desk-stage", "pocket-shot-stage", "pocket-shot-stage", "pocket-shot-stage", "pocket-shot-stage"]);
-    for (const h of css.held) {
+    for (const [i, h] of css.held.entries()) {
       expect(h.position).toBe("sticky");
       expect(h.screens, h.cls).toBeLessThanOrEqual(1);
       expect(h.travel, h.cls).toBeGreaterThan(0.5);
-      expect(h.travel, h.cls).toBeLessThanOrEqual(0.8);
+      // (the first is the journey from the desert to the notebook: five shots, so a longer hold)
+      expect(h.travel, h.cls).toBeLessThanOrEqual(i === 0 ? 2.6 : 0.8);
     }
     expect(css.touch).toBe("auto");
     // a real finger swipe on the story scrolls the document

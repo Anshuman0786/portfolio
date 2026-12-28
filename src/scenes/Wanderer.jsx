@@ -5,7 +5,7 @@ import { media } from "../lib/media.js";
 import Particles from "../components/experience/Particles.jsx";
 import ScarfSecret from "../components/interaction/ScarfSecret.jsx";
 import { useScene } from "../motion/timeline.js";
-import Bridge from "../components/experience/Bridge.jsx";
+import GateBridge from "../components/experience/GateBridge.jsx";
 import { useStore } from "../lib/store.js";
 import { experienceStore, showStartPanel } from "../lib/experience.js";
 import { POCKET_QUERY } from "../lib/shell.js";
@@ -14,13 +14,11 @@ import { POCKET_QUERY } from "../lib/shell.js";
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
 // Chapter 01: the desert establishing shot. The camera drifts toward the observatory while the
-// wanderer stays planted in the foreground; the exit rises to the low sun, which becomes the lamp
-// of the room inside (motion/transitions).
+// wanderer stays planted in the foreground and the title stays exactly where it is; the exit
+// goes on to the observatory, up its steps and in through the door (motion/gate.js).
 const TRACKS = {
   establish: [0, 0.25, "linear"],
   lift: [0.15, 0.4],
-  portrait: [0.42, 0.62],
-  clear: [0.75, 1],
 };
 // observatory (1345, 455); establishing pushes stay ≤ 1.15× so the painting stays sharp
 const SHOTS = [
@@ -66,13 +64,11 @@ export default function Wanderer() {
               <span className="light sun-glow" style={at(1335, 200, 160, 160)} aria-hidden="true" />
               {/* heat shimmer is confined to the far horizon band; it never touches the figure or text */}
               <span className="at shimmer" style={at(0, 585, 1100, 70)} aria-hidden="true" />
-              {/* dusk: the land darkens around the sun as the camera rises to it (exit only) */}
-              <span className="at dusk" style={at(0, 0, 1672, 941)} aria-hidden="true" />
             </>
           }
         />
         <Particles kind="dust" className="dust" />
-        <div className="wanderer-figure" data-depth="0.7">
+        <div className="wanderer-figure" data-depth="0.7" data-prop="figure">
           <picture>
           <source media={POCKET_QUERY} srcSet={BLANK} />
           <img
@@ -87,16 +83,6 @@ export default function Wanderer() {
           />
           </picture>
         </div>
-        <figure className="portrait-insert" data-at="0.42,1.2">
-          <img
-            src={media.character("anshuman-portrait.webp")}
-            width="600"
-            height="700"
-            loading="lazy"
-            decoding="async"
-            alt="Three-quarter portrait of illustrated Anshuman: dark rectangular glasses, loose black waves and an olive field jacket"
-          />
-        </figure>
         <div className="hero-copy">
           <h1 id="film-title" className="hero-title">
             <span className="film-title">{film.title}</span>
@@ -125,7 +111,7 @@ export default function Wanderer() {
         </div>
         <ScarfSecret />
         <Particles kind="dustNear" className="dust dust-near" />
-        <Bridge id="observatory" />
+        <GateBridge />
       </div>
     </section>
   );

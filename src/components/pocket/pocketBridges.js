@@ -1,4 +1,6 @@
-import { PLATES, cameraFor, throughPose, heldTo, swallows, span, dolly, pinPose, boundsOf, doorSwing, DOOR_PATH, DOOR_INNER, DOOR_LEAVES, DOOR, SCREEN, THRESHOLD } from "../../motion/bridges.js";
+import { PLATES, cameraFor, coverPose, throughPose, heldTo, swallows, span, dolly, pinPose, boundsOf, doorSwing, DOOR_PATH, DOOR_INNER, DOOR_LEAVES, DOOR, SCREEN, THRESHOLD } from "../../motion/bridges.js";
+import { gateFrame, ARRIVED } from "../../motion/gate.js";
+import { gatePlates, paintGate, onGateReady } from "../../motion/gateCanvas.js";
 import { media } from "../../lib/media.js";
 import { ART, SHOTS, restPoint } from "./geometry.js";
 
@@ -13,6 +15,7 @@ import { ART, SHOTS, restPoint } from "./geometry.js";
 //   onto      the scene being left ends looking down the same corridor as the next chapter's
 //             painting, and thins out over it with the two vanishing points together.
 //   along     one painting, travelled from end to end.
+//   gate      01 → 02 only: a journey over five paintings joined by match cuts (motion/gate.js).
 //
 // plate    the painting of the scene being left: { src, W, H }
 // hole     the opening, plate px; `clear` the rectangle inside it that is free of any curve
@@ -20,21 +23,13 @@ const rect = (r) => [[r.left, r.top], [r.right, r.top], [r.right, r.bottom], [r.
 const through = (plate, clear, from, to) => (q, vw, vh) => throughPose(plate.W, plate.H, vw, vh, clear, to, span(q, 0.04, 0.98), from);
 const bridgePlate = (p) => ({ W: p.W, H: p.H, src: media.transition(p.file) });
 
-const OBSERVATORY = bridgePlate(PLATES.observatory);
 const BOARD = { W: ART.evolution.W, H: ART.evolution.H, src: media.mobile(ART.evolution.name) };
 const PRINT = [[774, 297], [884, 318], [872, 428], [758, 412]]; // the photograph pinned top right
 
 export const BRIDGES = {
-  // 01 → 02: up to the observatory, past the open door, into the room with the desk
-  origins: {
-    kind: "through",
-    plate: OBSERVATORY,
-    hole: [[648, 1150], [648, 292], [672, 262], [705, 243], [745, 234], [790, 236], [828, 256], [858, 292], [878, 345], [886, 420], [886, 1150]],
-    clear: { left: 656, top: 440, right: 880, bottom: 1140 },
-    camera: through(OBSERVATORY, { left: 656, top: 440, right: 880, bottom: 1140 }, [540, 760], [768, 790]),
-    inner: true, // the room the painter put behind the door thins out as the real one arrives
-    focus: [0.5, 0.5],
-  },
+  // 01 → 02: across the plain, up the steps, through the door as it opens, to the notebook
+  // (motion/gate.js; drawn on the stage's canvas, see playGate below)
+  origins: { kind: "gate" },
   // 03 → 04: past the bench and under the stone arch
   archives: {
     kind: "onto",
@@ -110,4 +105,86 @@ export function playBridge(B, at, vw, vh) {
     return { plate, opacity, dest: null, swing: 0, passed: opacity <= 0 };
   }
   return { plate, opacity: 1, dest: null, swing: 0, passed: false };
+}
+
+// ─── 01 → 02 on the phone ───────────────────────────────────────────────────
+// The stage is Origins': when the journey is over it shows the open notebook, the whole spread
+// across the screen's width (bookRest). The desert, the approach, the door and the room are drawn
+// on the stage's canvas; the last shot is the stage's own painting, moved by the camera from the
+// match cut to that resting place.
+const DESERT = ART.wanderer;
+const DESK = ART.origins;
+const DOME = [793, 738];
+const DESK_BOOK = [540, 950, 1064];
+let desert = null; // { img, ok }: the phone's desert, decoded and held
+/** Fetch and decode the journey's paintings ahead of the scroll that needs them. */
+export function warmGate() {
+  gatePlates();
+  if (desert || typeof Image === "undefined") return;
+  const im = new Image();
+  const mine = (desert = { img: im, ok: false });
+  const done = () => {
+    mine.ok = true;
+    if (gatePlates({ fetch: false }).ready) replay.forEach((fn) => fn());
+  };
+  im.decoding = "async";
+  // held as a bitmap where it can be, like the other paintings of the journey (gateCanvas.js)
+  im.onload = () =>
+    typeof createImageBitmap === "function"
+      ? createImageBitmap(im).then(
+          (bmp) => ((mine.img = bmp), done()),
+          done,
+        )
+      : done();
+  im.onerror = () => desert === mine && (desert = null); // tried again the next time it is asked for
+  im.src = media.mobile(DESERT.name);
+}
+// a stage that drew its fallback is told when the journey can be played after all
+const replay = new Set();
+onGateReady(() => replay.forEach((fn) => fn()));
+export function onGatePlayable(fn) {
+  replay.add(fn);
+  return () => replay.delete(fn);
+}
+/** Where the notebook's painting rests on a vw×vh stage: its whole width, 31 % of the spare height above it. */
+export const bookRest = (vw, vh) => {
+  const s = vw / DESK.W;
+  return { s, tx: 0, ty: (vh - DESK.H * s) * 0.31 };
+};
+/** One of the two close reading poses: page 1 (left) or 2 (right) across the stage, as a pose of the painting. */
+export function bookFocus(page, vw, vh) {
+  const s = vw / 548;
+  const x = page === 1 ? 292 : 788;
+  return { s, tx: Math.max(vw - DESK.W * s, Math.min(0, vw / 2 - x * s)), ty: Math.max(vh - DESK.H * s, Math.min(0, vh / 2 - 940 * s)) };
+}
+/** The transform that takes the painting from its resting pose to `pose` (origin top left). */
+export const fromRest = (pose, rest) => {
+  const s = pose.s / rest.s;
+  return { s, tx: pose.tx - s * rest.tx, ty: pose.ty - s * rest.ty };
+};
+const gateShots = (vw, vh) => ({
+  hero: { W: DESERT.W, H: DESERT.H, dome: DOME, onto: [836, 250], ratio: 5, maxZoom: 5.6, start: coverPose(DESERT.W, DESERT.H, vw, vh, 496, 793, 1) },
+  desk: { W: DESK.W, H: DESK.H, book: DESK_BOOK, cut: coverPose(DESK.W, DESK.H, vw, vh, 540, 720, 1), end: bookRest(vw, vh) },
+});
+export const gateAt = (q, vw, vh) => gateFrame(q, vw, vh, gateShots(vw, vh));
+/**
+ * Play 01 → 02 at progress q on a vw×vh stage, painting `canvas`. Returns { dest, passed } as
+ * playBridge does. Until its paintings have arrived the stage is simply the chapter, at rest.
+ */
+export function playGate(q, vw, vh, canvas) {
+  const art = gatePlates({ fetch: false });
+  const still = { plate: null, opacity: 1, dest: null, swing: 0, passed: true };
+  if (!canvas) return still;
+  if (!art.ready || !desert?.ok || q >= ARRIVED) {
+    canvas.style.visibility = "";
+    return still;
+  }
+  const f = gateAt(q, vw, vh);
+  if (f.shot === "desk") {
+    canvas.style.visibility = "";
+    return { ...still, dest: fromRest(f.pose, bookRest(vw, vh)), passed: false };
+  }
+  paintGate(canvas, f, vw, vh, { ...art, hero: desert.img, heroW: DESERT.W, heroH: DESERT.H }, 1.5);
+  canvas.style.visibility = "visible";
+  return { ...still, passed: false };
 }

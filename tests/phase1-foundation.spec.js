@@ -129,9 +129,9 @@ test.describe("no JavaScript", () => {
     for (const name of ["Origins", "The Workshop", "The Archives", "Evolution", "Beyond the Code", "The story continues."])
       await expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
     for (const title of ["Preza.co.in", "SentinelAI", "Snake Game", "Mini Search Engine"]) await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
-    // every journal entry is shown, interactive-only controls (sketch page, arcade) are not
-    await expect(page.locator(".journal-entry")).toHaveCount(3);
-    for (const p of await page.locator(".journal-entry").all()) await expect(p).toBeVisible();
+    // every page of the notebook is shown, interactive-only controls (sketch page, arcade) are not
+    await expect(page.locator(".nb-page")).toHaveCount(6);
+    for (const p of await page.locator(".nb-page").all()) await expect(p).toBeVisible();
     await expect(page.locator(".js-only:visible")).toHaveCount(0);
     await expect(page.locator(".film-overlay[open]")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.classList.contains("intro-pending"))).toBe(false);

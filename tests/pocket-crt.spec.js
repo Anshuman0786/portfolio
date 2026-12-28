@@ -328,7 +328,7 @@ test.describe("arcade", () => {
     for (const g of GAMES) {
       await openGame(page, g.title);
       await expect(page.locator(".pocket-crt-glass > canvas")).toHaveCount(1);
-      await expect(page.locator("canvas:not([data-fx])")).toHaveCount(1); // (the page's other canvases are atmosphere, not games)
+      await expect(page.locator("canvas:not([data-fx]):not(.pm-reel):not(.nb-leaf)")).toHaveCount(1); // (the page's other canvases are atmosphere, the way in to Origins and the notebook's leaf: not games)
       await expect(page.locator(".pocket-crt-canvas")).toHaveAttribute("aria-label", new RegExp(`^${g.title} playfield`));
     }
     await expect(page).toHaveURL(/\/#workshop$/); // never another page

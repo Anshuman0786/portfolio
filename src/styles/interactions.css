@@ -14,489 +14,169 @@ dialog {
   color: inherit;
 }
 
-/* ─── journal ──────────────────────────────────────────────────────────────── */
-/* Flow layout: two paper pages in normal flow. Film layout: the same DOM pages are mapped onto
-   the painted pages (transparent, so the painted paper and lamplight show through). */
-.journal {
+/* ─── notebook ─────────────────────────────────────────────────────────────── */
+/* Six handwritten pages. Reading layout: paper cards in normal flow. Laid (the film and the
+   Pocket Cut's stage): the same DOM words lie on the painted pages, each placed with the paper's
+   own frame (components/interaction/Notebook.jsx); the box is the painting, in its own pixels. */
+/* Caveat (SIL OFL, fonts/caveat/OFL.txt), cut down to the Latin range the other faces load */
+@font-face {
+  font-family: Caveat;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/caveat/caveat-latin-400.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: Caveat;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/caveat/caveat-latin-700.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+.nb {
+  --hand: Caveat, "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  --ink: #38291d;
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   gap: 1rem;
   padding: 1.5rem var(--gutter) 0;
 }
 
-.journal-page {
+.nb-page {
   position: relative;
-  padding: clamp(1.1rem, 2.4vw, 2rem);
+  padding: clamp(1.1rem, 2.4vw, 1.8rem);
+  color: var(--ink);
   background:
     radial-gradient(ellipse at 50% 40%, rgba(255, 250, 235, 0.5), transparent 70%),
     linear-gradient(180deg, #ebdcb9, #e2cfa8);
   box-shadow: inset 0 0 40px rgba(136, 96, 46, 0.22), 0 10px 30px rgba(10, 8, 5, 0.35);
 }
 
-.page-meta {
-  margin-bottom: 0.5rem;
-}
-
-.journal-entry h3 {
-  font-size: clamp(1.6rem, 2.4vw, 2.2rem);
-}
-
-.journal-entry p {
-  font-size: 1rem;
-}
-
-html.js .journal-entry:not(.is-current) {
+.nb-page[hidden] {
   display: none;
 }
 
-.journal-tabs {
-  display: flex;
-  gap: 0.35rem;
-  flex-wrap: wrap;
+.nb-page h3 {
+  margin: 0 0 0.4rem;
+  font: 700 2.1rem/1.1 var(--hand);
+  color: var(--ink);
 }
 
-.jtab {
-  min-height: 40px;
-  padding: 0.3rem 0.8rem 0.25rem;
-  border: 0;
-  border-bottom: 3px solid var(--rust);
-  border-radius: 3px 3px 0 0;
-  background: #e2cfa8;
-  color: var(--on-paper);
-  font: 500 0.86rem/1 var(--font-body);
-  cursor: pointer;
+.nb-page p {
+  margin: 0 0 0.45rem;
+  font: 400 1.45rem/1.3 var(--hand);
 }
 
-.jtab[aria-current="page"] {
-  background: #f1e5c8;
-  border-bottom-color: #b5564a;
-}
-
-/* page turning: quiet handwritten corners at the foot of the page, not a toolbar */
-.page-turns {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin: 1rem 0 0;
-}
-
-.page-turn {
-  min-height: 44px;
-  padding: 0.2rem 0.1rem;
-  border: 0;
-  background: none;
-  color: #6d2f27;
-  font: italic 500 1.05rem/1 var(--font-display);
-  cursor: pointer;
-}
-
-.page-turn:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
-.page-count {
-  font: 500 0.74rem var(--font-mono);
-  letter-spacing: 0.08em;
-  color: var(--on-paper-soft);
-}
-
-/* ── Talk to me: the right-hand page answers ── */
-.talk {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  min-height: 22rem;
-}
-
-.talk-title {
+.nb-links {
+  display: grid;
+  justify-items: start;
   margin: 0;
-  font-size: clamp(1.6rem, 2.4vw, 2.2rem);
+  padding: 0;
+  list-style: none;
 }
 
-.talk-log {
-  flex: 1;
-  min-height: 6rem;
-  max-height: 18rem;
-  overflow: auto;
-  /* no overscroll-behavior here: browsers now apply "contain" even when the log has nothing to
-     scroll, which swallowed every wheel and touch scroll made with the pointer over the page */
-  scrollbar-width: thin;
-  scrollbar-color: rgba(110, 82, 50, 0.5) transparent;
-}
-
-.talk-prompt {
-  font: italic 400 1.2rem/1.35 var(--font-display);
-  color: var(--on-paper-soft);
-}
-
-.talk-turn {
-  margin-bottom: 0.8rem;
-}
-
-.talk-q {
-  margin: 0 0 0.2rem;
-  font: 500 0.76rem/1.4 var(--font-mono);
-  letter-spacing: 0.06em;
-  color: #6d2f27;
-}
-
-.talk-q::before {
-  content: "— ";
-}
-
-.talk-a p {
-  margin: 0 0 0.3rem;
-  font: 400 1.12rem/1.35 var(--font-display);
-  animation: ink 520ms var(--ease-out) both;
-}
-
-.talk-a a {
+.nb-link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: #6d2f27;
-}
-
-@keyframes ink {
-  from {
-    opacity: 0;
-    transform: translateY(3px);
-  }
-}
-
-.talk-chips {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.15rem 0.9rem;
-}
-
-.talk-chip {
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--on-paper);
-  font: italic 500 1.05rem/1.2 var(--font-display);
+  font: 700 1.45rem/1.2 var(--hand);
+  color: var(--ink);
   text-decoration: underline;
-  text-decoration-color: rgba(137, 61, 51, 0.6);
-  text-underline-offset: 0.22em;
-  cursor: pointer;
+  text-underline-offset: 0.16em;
 }
 
-.talk-chip:hover {
-  color: #6d2f27;
+.nb-turn,
+.nb-leaf {
+  display: none;
 }
 
-.talk-form {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.5rem;
-}
-
-.talk-form input {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0.3rem 0.1rem;
-  border: 0;
-  border-bottom: 1.5px solid rgba(60, 44, 26, 0.55);
-  border-radius: 0;
-  background: none;
-  color: var(--on-paper);
-  font: 1rem/1.4 var(--font-body);
-}
-
-.talk-form input::placeholder {
-  color: rgba(60, 44, 26, 0.6);
-  font-style: italic;
-}
-
-.talk-send {
-  min-height: 44px;
-  padding: 0 0.4rem;
-  border: 0;
-  background: none;
-  color: #6d2f27;
-  font: 600 0.8rem var(--font-mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.talk-send:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-@media (min-width: 761px) {
-  html:not(.cine) .journal {
-    grid-template-columns: 1fr 1fr;
-    gap: 0 0;
-  }
-  html:not(.cine) .journal-tabs {
-    grid-column: 1 / -1;
-  }
-  html:not(.cine) .journal-left {
-    border-right: 1px solid rgba(110, 82, 50, 0.4);
-  }
-}
-
-/* ── film: on the painted paper ──
-   Nothing here is a panel over the book. The pages are not boxes: every word, tab and row is
-   placed on the notebook's curved surface by its own transform (motion/notebook.js), in the
-   painting's coordinates. Sizes below are in page units (≈ art pixels). */
-html.cine .journal {
-  display: block;
-  padding: 0;
-}
-
-html.cine .journal-page {
+/* laid on the painting */
+.nb.is-laid {
   position: absolute;
   left: 0;
   top: 0;
-  width: 0;
-  height: 0;
+  display: block;
+  padding: 0;
+  pointer-events: none; /* only the ink itself is in the pointer's way */
+}
+
+.nb.is-laid .nb-page {
+  position: static;
   padding: 0;
   background: none;
   box-shadow: none;
-  color: #30271e; /* deep brown ink on warm paper */
 }
 
-html.cine .journal-left .page-meta {
-  display: none;
-}
-
-html.cine .journal-entry h3,
-html.cine .journal-entry p {
+.nb.is-laid :is(h3, p, ul, li) {
   margin: 0;
+  padding: 0;
   font-size: 0;
   letter-spacing: 0;
-  text-wrap: wrap;
-}
-
-html.cine .journal-entry h3 .ink {
-  font: 600 27px/31px var(--font-display);
-}
-
-html.cine .journal-entry p .ink {
-  font: 400 14.5px/21.5px var(--font-body);
 }
 
 /* one word of ink, lying on the paper where it is */
-html.cine .ink,
-html.cine .jtab,
-html.cine .page-turns,
-html.cine .talk-row {
+.nb.is-laid .ink {
   position: absolute;
   left: 0;
   top: 0;
+  display: block;
   transform-origin: 0 0;
-}
-
-html.cine .ink {
   white-space: nowrap;
-  color: #30271e;
+  letter-spacing: 0;
+  color: var(--ink);
+  pointer-events: auto;
 }
 
-/* until the page has been typeset (fonts measured) the ink is not shown mis-placed */
-html.cine .journal:not(.is-laid) .journal-left,
-html.cine .journal:not(.is-laid) .journal-right,
-html.cine .journal:not(.is-laid) .journal-tabs {
-  visibility: hidden;
+.nb.is-laid .nb-link {
+  min-height: 0;
+  text-decoration: none;
+  /* the underline is drawn, so the leaf's canvas can draw the very same one */
+  background: linear-gradient(currentColor, currentColor) 0 calc(50% + 0.42em) / 100% 0.8px no-repeat;
 }
 
-/* bookmarks: slips of paper tucked into the top of the left-hand page */
-html.cine .journal-tabs {
-  position: absolute;
-  left: 0;
-  top: 0;
+.nb.is-laid .nb-number {
+  pointer-events: none;
+  opacity: 0.8;
+}
+
+.nb.is-laid .nb-turn {
   display: block;
-}
-
-html.cine .jtab {
-  width: 104px;
-  height: 25px;
-  min-height: 0;
-  padding: 5px 4px 0;
-  border: 0;
-  border-radius: 3px 3px 0 0;
-  background: linear-gradient(#d8c292, #cdb583);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 246, 220, 0.6),
-    0 -1px 3px rgba(20, 12, 4, 0.35);
-  color: #4a3823;
-  font: 500 10.5px/1.2 var(--font-mono);
-  letter-spacing: 0.04em;
-  text-align: center;
-  white-space: nowrap;
-}
-
-html.cine .jtab:hover {
-  background: linear-gradient(#e6d4a8, #d9c392);
-}
-
-/* the open page's bookmark stands taller and carries a rust edge (not colour alone) */
-html.cine .jtab[aria-current="page"] {
-  height: 30px;
-  margin-top: -5px;
-  background: linear-gradient(#f0e2bc, #e2cf9f);
-  color: #2a2016;
-  font-weight: 600;
-  box-shadow:
-    inset 0 3px 0 #a9513d,
-    0 -1px 3px rgba(20, 12, 4, 0.35);
-}
-
-html.cine .page-turns {
-  width: 338px;
-  margin: 0;
-  gap: 6px;
-}
-
-html.cine .page-turn {
-  min-height: 0;
-  padding: 2px 0;
-  font-size: 14px;
-  color: #6d2f27;
-}
-
-html.cine .page-count {
-  font-size: 9.5px;
-  color: #5e4a36;
-}
-
-/* while a leaf is in the air, the foot of the page waits under it */
-html.cine .journal.is-turning .page-turns {
-  visibility: hidden;
-}
-
-/* ── right-hand page: Talk to me, row by row on the paper ── */
-html.cine .talk {
-  display: block;
-}
-
-html.cine .talk-row {
-  margin: 0;
-  overflow: hidden;
-}
-
-html.cine .talk-row-title {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-
-html.cine .talk-title {
-  margin: 0;
-  font: 600 25px/32px var(--font-display);
-  color: #30271e;
-}
-
-.talk-note {
-  margin: 0;
-  font: 500 0.72rem/1.3 var(--font-mono);
-  letter-spacing: 0.04em;
-  color: var(--on-paper-soft);
-}
-
-html.cine .talk-note {
-  font-size: 9.5px;
-  color: #5e4a36;
-}
-
-html.cine .talk-log {
-  height: 100%;
-  max-height: none;
-  min-height: 0;
-  font: 400 13px/1.42 var(--font-body);
-  color: #30271e;
-}
-
-html.cine .talk-prompt {
-  margin: 0;
-  font: italic 500 17px/1.3 var(--font-display);
-  color: #4a3823;
-}
-
-html.cine .talk-turn {
-  margin-bottom: 8px;
-}
-
-html.cine .talk-q {
-  margin: 0 0 2px;
-  font: italic 600 15px/1.25 var(--font-display);
-}
-
-html.cine .talk-a p {
-  margin: 0 0 3px;
-  font-size: 12.5px;
-}
-
-html.cine .talk-a a {
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-html.cine .talk-chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 4px 5px;
   padding: 0;
-  list-style: none;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.86;
 }
 
-html.cine .talk-chip {
-  min-height: 0;
-  height: 26px;
-  padding: 0 7px;
-  font-size: 11.5px;
-  line-height: 24px;
-  color: #30271e;
-  border-color: rgba(72, 52, 28, 0.6);
-}
-
-html.cine .talk-form {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
-html.cine .talk-form input {
-  flex: 1;
-  min-width: 0;
-  height: 32px;
-  min-height: 0;
-  padding: 0 8px;
-  font-size: 13px;
-  color: #30271e;
-}
-
-html.cine .talk-send {
-  height: 32px;
-  min-height: 0;
-  padding: 0 12px;
-  font-size: 12.5px;
-}
-
-/* inside the page the focus ring is drawn at page scale, in ink */
-html.cine .journal :focus-visible {
-  outline: 1.5px solid #3a2412;
-  outline-offset: 1px;
-}
-
-/* the turning leaf: a canvas in the painting's coordinates, above the ink, never interactive */
-.journal-leaf {
+.nb.is-laid .nb-turn[hidden] {
   display: none;
 }
 
-html.cine .journal-leaf {
+.nb.is-laid .nb-turn::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 3px 0;
+  border-bottom: 1px dashed currentColor;
+  opacity: 0.6;
+}
+
+.nb.is-laid .nb-turn:hover,
+.nb.is-laid .nb-link:hover {
+  opacity: 1;
+  color: #5a2f14;
+}
+
+.nb.is-laid :focus-visible {
+  outline: 1.5px solid #3a2412;
+  outline-offset: 2px;
+}
+
+/* the turning leaf: a canvas in the painting's coordinates, above the ink, never interactive */
+.nb.is-laid .nb-leaf {
+  position: absolute;
   display: block;
   z-index: 4;
   visibility: hidden;

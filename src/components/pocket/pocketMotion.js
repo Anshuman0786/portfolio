@@ -1,7 +1,7 @@
 import { addLoop } from "../../motion/frame.js";
 import { motionStore } from "../../motion/preferences.js";
 import { poseMatrix } from "../../motion/bridges.js";
-import { BRIDGES, playBridge } from "./pocketBridges.js";
+import { BRIDGES, playBridge, playGate, onGatePlayable } from "./pocketBridges.js";
 import { createFx } from "./pocketFx.js";
 
 // THE POCKET CUT'S CAMERA
@@ -23,7 +23,7 @@ import { createFx } from "./pocketFx.js";
 //                      travel is the move's progress (--pm-pass, 0 → 1). The controller poses the
 //                      old scene's painting (.pm-plate) and the new chapter's picture (.pm-portal)
 //                      for that progress, and the frame carries .pm-passed once only the new
-//                      chapter is left
+//                      chapter is left. 01 → 02 is drawn on the stage's canvas instead (.pm-reel)
 //   canvas[data-fx]    dust, rain, heat and water inside a frame (pocketFx.js): drawn by the one
 //                      shared frame loop, and only while their frame is live
 //
@@ -72,9 +72,12 @@ export function createPocketMotion(root, schedule) {
           it.plate = el.querySelector(".pm-plate");
           it.dest = el.querySelector(".pm-portal");
           it.leaves = [...el.querySelectorAll(".pm-leaf")];
+          it.reel = el.querySelector(".pm-reel");
         }
         items.set(el, it);
       }
+      it.size = null; // a scene that re-renders may have changed how far its stage holds
+      it.last = "";
       // the atmosphere canvases inside it (a scene that re-renders may have swapped them)
       const canvases = [...el.querySelectorAll("canvas[data-fx]")].filter((c) => c.closest("[data-pm]") === el);
       if (canvases.length !== it.canvases.length || canvases.some((c, i) => c !== it.canvases[i])) {
@@ -135,7 +138,7 @@ export function createPocketMotion(root, schedule) {
         const key = `${q.toFixed(4)},${sw},${sh}`;
         if (key !== it.last && sw > 0 && sh > 0) {
           it.last = key;
-          const f = playBridge(it.bridge, q, sw, sh);
+          const f = it.bridge.kind === "gate" ? playGate(q, sw, sh, it.reel) : playBridge(it.bridge, q, sw, sh);
           if (it.plate) {
             it.plate.style.transform = poseMatrix(f.plate);
             it.plate.style.opacity = f.opacity >= 0.999 ? "" : f.opacity.toFixed(3);
@@ -169,6 +172,7 @@ export function createPocketMotion(root, schedule) {
         it.last = "";
         if (it.plate) it.plate.style.transform = it.plate.style.opacity = "";
         if (it.dest) it.dest.style.transform = "";
+        if (it.reel) it.reel.style.visibility = "";
         for (const leaf of it.leaves ?? []) leaf.style.transform = "";
       }
       syncLoop();
@@ -184,6 +188,11 @@ export function createPocketMotion(root, schedule) {
     }
     schedule();
   };
+  // paintings that arrive after a stage was drawn without them: draw it again
+  const offGate = onGatePlayable(() => {
+    for (const it of items.values()) if (it.bridge?.kind === "gate") it.last = "";
+    schedule();
+  });
   const unsubscribe = motionStore.subscribe(onPrefs);
   addEventListener("resize", onSize);
   mo?.observe(root, { childList: true, subtree: true });
@@ -194,6 +203,7 @@ export function createPocketMotion(root, schedule) {
     frame,
     stop() {
       unsubscribe();
+      offGate();
       removeEventListener("resize", onSize);
       mo?.disconnect();
       setOn(false);

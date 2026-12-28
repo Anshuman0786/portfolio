@@ -1,4 +1,4 @@
-import { about, film, interests, journal, milestones, person, projects, site, skills, socials } from "../../content.js";
+import { about, film, interests, notebook, milestones, person, projects, site, skills, socials } from "../../content.js";
 
 // What a chapter says, as plain text from content.js, with nothing interactive in it. Shown in
 // place of a scene whose component failed, so the chapter is never missing: the projects, the
@@ -16,11 +16,16 @@ const BODY = {
   origins: () => (
     <>
       <p>{about.body[0]}</p>
-      {journal.map((pg) => (
+      {notebook.map((pg) => (
         <div key={pg.id}>
           <h3>{pg.title}</h3>
           {pg.lines.map((l) => (
             <p key={l}>{l}</p>
+          ))}
+          {pg.links?.map((l) => (
+            <p key={l.href}>
+              <a href={l.href}>{l.label}</a>
+            </p>
           ))}
         </div>
       ))}

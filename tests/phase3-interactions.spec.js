@@ -1,4 +1,4 @@
-// Phase 3: the notebook (pages and Talk to me), terminal, dossiers, arcade, contact letter, discoveries.
+// Phase 3: terminal, dossiers, arcade, contact letter, discoveries.
 import { test, expect } from "@playwright/test";
 import { EMAIL, skipIntro, watchErrors, sceneAt, openComputer, openTerminal } from "./helpers.js";
 
@@ -30,65 +30,6 @@ async function scrollUntilLive(page, selector, { max = 120, step = 120 } = {}) {
 }
 
 test.beforeEach(async ({ page }) => skipIntro(page));
-
-test.describe("journal", () => {
-  test("Talk to me: written questions, typed questions and the email fallback; nothing leaves the browser", async ({ page }) => {
-    const errors = watchErrors(page);
-    const sent = [];
-    page.on("request", (r) => r.method() !== "GET" && sent.push(r.url()));
-    await page.goto("/#origins");
-    await scrollUntilLive(page, ".talk-form");
-    const log = page.getByRole("log", { name: "Conversation" });
-    await expect(log).toContainText("Ask what you would ask across a table.");
-
-    // a written question: the camera leans in to the page and the notebook answers from the résumé
-    const y0 = await page.evaluate(() => scrollY);
-    await page.getByRole("button", { name: "What are you looking for?" }).click();
-    await expect(log).toContainText("remote full-stack or software internship");
-    await expect(page.locator(".focus-hud")).toContainText("Back to the desk");
-    expect(await page.evaluate(() => scrollY)).toBe(y0); // a camera move, never a page scroll
-
-    // typed, matched by keyword
-    const input = page.getByLabel("Ask in your own words");
-    await input.fill("do you know docker and redis?");
-    await input.press("Enter");
-    await expect(log).toContainText("Backend: Node.js");
-    await expect(input).toHaveValue("");
-
-    // typed, unknown: the notebook says so and offers the question as an email (no fake answer)
-    await input.fill("<b>favourite food</b>");
-    await input.press("Enter");
-    await expect(log).toContainText("isn't written in this notebook yet");
-    await expect(log.locator("b")).toHaveCount(0); // typed text is rendered as text
-    const mail = log.getByRole("link", { name: "Send this question by email" });
-    await expect(mail).toHaveAttribute("href", new RegExp(`^mailto:${EMAIL}\\?subject=.*&body=.*favourite`));
-
-    // the drawing tools are gone for good
-    await expect(page.locator(".sketch-canvas, .tool-handle, [aria-label='Journal controls']")).toHaveCount(0);
-
-    await page.keyboard.press("Escape");
-    await expect(page.locator(".focus-hud")).toHaveCount(0);
-    expect(sent).toEqual([]);
-    expect(errors).toEqual([]);
-  });
-
-  test("pages turn; the conversation stays on the facing page", async ({ page }) => {
-    await page.goto("/#origins");
-    await scrollUntilLive(page, ".talk-form");
-    await page.getByRole("button", { name: "Who are you?" }).click();
-    await page.keyboard.press("Escape");
-    await expect(page.locator(".focus-hud")).toHaveCount(0);
-    await expect(page.locator(".journal-entry.is-current h3")).toHaveText("Education");
-    await page.getByRole("button", { name: /Next page/ }).click();
-    await expect(page.locator(".page-count")).toHaveText(/Page 2 of 3/);
-    await expect(page.locator(".journal-entry.is-current h3")).toHaveText("How I learn");
-    await page.getByRole("button", { name: /Previous page/ }).click();
-    await expect(page.locator(".page-count")).toHaveText(/Page 1 of 3/);
-    await page.getByRole("button", { name: "What's next", exact: true }).click();
-    await expect(page.locator(".page-count")).toHaveText(/Page 3 of 3/);
-    await expect(page.getByRole("log", { name: "Conversation" })).toContainText("third-year Computer Science student");
-  });
-});
 
 test.describe("terminal", () => {
   test("allowlisted commands answer; anything else is inert text", async ({ page }) => {

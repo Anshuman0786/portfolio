@@ -175,10 +175,6 @@ html.cine.portrait .scroll-hint {
   display: none;
 }
 
-html.cine.portrait .portrait-insert {
-  display: none;
-}
-
 html.cine.portrait .wanderer-figure {
   opacity: 1;
 }
@@ -191,10 +187,6 @@ html.cine.portrait .scarf-secret {
 html.cine.portrait .origins-copy {
   width: auto;
   opacity: calc((1 - var(--copy, 0)) * var(--show));
-}
-
-html.cine.portrait .journal-tabs {
-  flex-wrap: nowrap;
 }
 
 /* ─── 03 · the workshop ───────────────────────────────────────────────────── */

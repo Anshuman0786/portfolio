@@ -473,7 +473,7 @@ html.pocket.pocket-smooth:not(.reduced) {
 }
 
 .pocket-shot-origins {
-  --shot-ar: 4 / 5;
+  --shot-ar: 3 / 4;
   --shot-bg: #33281a;
   --shot-end: rgba(52, 33, 16, 0.85);
 }
@@ -714,8 +714,7 @@ html.pocket.pocket-smooth:not(.reduced) {
 }
 
 /* segmented buttons: journal pages, reels */
-.pocket-tabs,
-.pocket-questions {
+.pocket-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -724,8 +723,7 @@ html.pocket.pocket-smooth:not(.reduced) {
   list-style: none;
 }
 
-.pocket-tabs button,
-.pocket-questions button {
+.pocket-tabs button {
   min-height: 44px;
   padding: 0.5rem 0.8rem;
   border: 1px solid #816c4a;
@@ -736,8 +734,7 @@ html.pocket.pocket-smooth:not(.reduced) {
 }
 
 /* selected: filled, heavier and underlined in ink (never colour alone) */
-.pocket-tabs button[aria-pressed="true"],
-.pocket-questions button[aria-pressed="true"] {
+.pocket-tabs button[aria-pressed="true"] {
   background: #443323;
   border-color: #443323;
   color: #f4e8ce;
@@ -757,93 +754,12 @@ html.pocket.pocket-smooth:not(.reduced) {
   border-bottom: 0.6rem solid #5a3a1e;
 }
 
-.pocket-shell .pocket-journal-entry h4 {
-  margin: 0 0 0.35rem;
-  font: 600 1.25rem/1.15 var(--font-display);
-}
-
-.pocket-journal,
-.pocket-answer {
-  margin: 0.75rem 0;
-  padding: 0.85rem 0.8rem;
-  border-left: 2px solid #9e6441;
-  background: rgba(245, 231, 195, 0.3);
-}
-
-.pocket-journal {
-  min-height: 7.5rem;
-}
-
-.pocket-answer {
-  min-height: 7rem;
-}
-
-.pocket-journal p:last-child,
-.pocket-answer p:last-child {
-  margin-bottom: 0;
-}
-
-/* entries switch only on an enhanced page: html.enhanced is set before first paint by the boot
-   script (so nothing shifts on load) and taken off again if the app never boots or its chunk
-   fails; with no JavaScript or a failed load, every entry is laid out and readable */
-html.enhanced .pocket-journal .pocket-journal-entry:not(.is-current):not(.is-leaving) {
-  display: none;
-}
-
-.pocket-journal-entry + .pocket-journal-entry {
-  margin-top: 1rem;
-}
-
-html.enhanced .pocket-journal .pocket-journal-entry + .pocket-journal-entry {
-  margin-top: 0;
-}
-
-/* a page turning on the binding (plays only after the visitor turns one): the page that was
-   open swings over on its left edge and goes edge-on, the next one is lying underneath */
-.pocket-journal {
-  position: relative;
-  perspective: 1100px;
-}
-
-.pocket-journal-entry.is-leaving {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  margin: 0;
-  padding: 0.85rem 0.8rem;
-  overflow: hidden;
-  background: linear-gradient(100deg, #e4d3ac, #d3be93);
-  box-shadow: 10px 0 20px rgba(60, 40, 15, 0.28);
-  transform-origin: 0 50%;
-  pointer-events: none;
-  animation: pocket-leaf 0.64s cubic-bezier(0.4, 0.08, 0.3, 1) forwards;
-}
-
-@keyframes pocket-leaf {
-  from {
-    transform: rotateY(0deg);
-    filter: brightness(1);
-  }
-  55% {
-    filter: brightness(0.84);
-  }
-  to {
-    transform: rotateY(-97deg);
-    filter: brightness(0.6);
-  }
-}
-
-.pocket-journal.is-turned .pocket-journal-entry.is-current {
-  animation: pocket-under 0.64s ease-out;
-}
-
 @keyframes pocket-under {
   from {
     opacity: 0.4;
   }
 }
 
-.pocket-ask label,
 .pocket-field label {
   display: block;
   margin: 0.9rem 0 0.3rem;
@@ -897,19 +813,6 @@ html.enhanced .pocket-journal .pocket-journal-entry + .pocket-journal-entry {
   cursor: default;
 }
 
-.pocket-shell .pocket-answer-empty {
-  color: #54402b;
-}
-
-.pocket-shell .pocket-answer-q {
-  font: italic 500 1.25rem/1.25 var(--font-display);
-  margin-bottom: 0.5rem;
-}
-
-.pocket-answer-turn {
-  animation: pocket-rise 0.3s var(--p-ease);
-}
-
 @keyframes pocket-rise {
   from {
     opacity: 0.3;
@@ -917,7 +820,6 @@ html.enhanced .pocket-journal .pocket-journal-entry + .pocket-journal-entry {
   }
 }
 
-.pocket-answer a,
 .pocket-note-links a,
 .pocket-file-links a {
   display: inline-flex;
@@ -2148,18 +2050,6 @@ html.pocket.reduced .pocket-beam {
   margin: 1rem 0 0;
 }
 
-/* the conversation: questions in the visitor's hand, answers under them, newest last */
-.pocket-answer {
-  max-height: 22rem;
-  overflow-y: auto;
-}
-
-.pocket-answer-turn + .pocket-answer-turn {
-  margin-top: 0.9rem;
-  padding-top: 0.9rem;
-  border-top: 1px dashed rgba(110, 82, 50, 0.5);
-}
-
 /* ── project dossiers: readable as they lie, nothing to open first ── */
 .pocket-file {
   position: relative;
@@ -2578,11 +2468,9 @@ html.pm-on .pm-live :is(.pm-cam, .pm-near, .pm-portal, .pm-from) {
   will-change: transform;
 }
 
-/* 02: the camera sinks from the window to the notebook */
+/* 02: the notebook is read where it lies, so its shot has no scroll camera of its own */
 .pocket-shot-origins {
-  --cam-ox: 50%;
-  --cam-oy: 78%;
-  --cam-z: 0.2;
+  --cam-z: 0;
 }
 
 /* 04: down the aisle, toward the far door */
@@ -2892,74 +2780,6 @@ html.pm-on .pm-live .pocket-glow {
   background: radial-gradient(closest-side, rgba(255, 190, 120, 0.5), rgba(255, 150, 90, 0.14) 50%, transparent 76%);
 }
 
-/* ── 02: the notebook's own writing, lying on its pages ──
-   One sheet hinged on the notebook's near edge and tipped back until its far edge is the
-   painted far edge (the spread narrows from 970 to 790 art px over 435: 50° at this distance).
-   Sized in container units so the words stay on the pages at every phone width. */
-.pocket-nb {
-  position: absolute;
-  display: none;
-  pointer-events: none;
-}
-
-@supports (width: 1cqw) {
-  .pocket-nb {
-    display: block;
-    transform-origin: 50% 100%;
-    transform: perspective(258cqw) rotateX(50deg);
-  }
-}
-
-.pocket-shell .pocket-nb-page {
-  position: absolute;
-  top: 10%;
-  bottom: 9%;
-  width: 39%;
-  margin: 0;
-  overflow: hidden;
-  font: italic 500 5.2cqw/1.55 var(--font-display);
-  color: rgba(60, 38, 18, 0.74);
-}
-
-.pocket-nb-page.is-left {
-  left: 7%;
-  font-size: 8.4cqw;
-  line-height: 1.2;
-}
-
-.pocket-nb-page.is-left span {
-  border-bottom: 0.5cqw solid rgba(120, 62, 40, 0.55);
-}
-
-.pocket-nb-page.is-right {
-  left: 54.5%;
-}
-
-/* the painted page turning with the real one */
-.pocket-nb-leaf {
-  position: absolute;
-  left: 50%;
-  top: 1%;
-  width: 46%;
-  height: 97%;
-  background: linear-gradient(90deg, #cdb98c, #ecdcb4 22%, #e3d0a3);
-  transform-origin: 0 50%;
-  animation: pocket-nb-turn 0.64s cubic-bezier(0.4, 0.08, 0.3, 1) forwards;
-}
-
-@keyframes pocket-nb-turn {
-  from {
-    transform: perspective(150cqw) rotateY(0deg);
-  }
-  50% {
-    filter: brightness(0.78);
-  }
-  to {
-    transform: perspective(150cqw) rotateY(-178deg);
-    opacity: 0.2;
-  }
-}
-
 /* ── 03: the bench ──
    The approach: the camera wrapper's own scale and translate (its transform is the idle or
    powered pose and is left alone), about the centre of the monitor. Powered, the approach is
@@ -3232,14 +3052,178 @@ html.pm-on .pocket-finale-title {
   transform: translate3d(0, calc((1 - var(--up)) * 12px), 0);
 }
 
-/* reduced motion asked for by the system, whatever the page's own switch says: nothing loops */
-@media (prefers-reduced-motion: reduce) {
-  html:not(.pm-on) .pocket-journal-entry.is-leaving,
-  html:not(.pm-on) .pocket-nb-leaf {
+/* ─── 02 · Origins: the way in, and the notebook ──────────────────────────────
+   The stage is reached by one journey over five paintings (pocketBridges.js, playGate): the
+   desert, the approach, the door and the room are drawn on a canvas over the stage, and the last
+   shot is the stage's own painting, brought by the camera to rest with the whole open notebook
+   across the screen. That journey is longer than the other ways in, so its stage holds longer.
+   All of it hangs on what is known before first paint (script on, motion allowed), never on the
+   page having hydrated: a link straight to the chapter lands where it will stay. */
+html.pocket.enhanced:not(.reduced) .pocket-origins {
+  --travel: 240vh;
+}
+
+@supports (height: 1svh) {
+  html.pocket.enhanced:not(.reduced) .pocket-origins {
+    --travel: 240svh;
+  }
+}
+
+.pm-reel {
+  display: none;
+}
+
+html.pm-on .pm-reel {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* at rest the painting is as wide as the stage, never cropped at the sides: the spare height is
+   the wall above (31 %) and the desk below, in the painting's own darks */
+html.pocket.enhanced:not(.reduced) .pocket-origins .pocket-shot-frame {
+  background-image: linear-gradient(#191c15 0 24%, #2a1c11 70%);
+  touch-action: pan-y; /* a sideways swipe turns a leaf; up and down is the page's own scroll */
+}
+
+html.pocket.enhanced:not(.reduced) .pocket-origins .pocket-shot-frame::after {
+  display: none;
+}
+
+@supports (width: 1cqw) {
+  html.pocket.enhanced:not(.reduced) .pocket-origins .pm-world {
+    --aw: 100cqw;
+    left: 0;
+    top: calc((100cqh - 100cqw * var(--art-h) / var(--art-w)) * 0.31);
+  }
+
+  /* the pages are about to be written on the painted book (the same condition the scene checks
+     once it is running), so the paper copy takes no room: nothing below it shifts */
+  html.pocket.enhanced:not(.reduced) .pocket-origins .pocket-notebook {
     display: none;
   }
 }
 
-html.pocket.reduced .pocket-journal-entry.is-current {
-  animation: none;
+html.pocket.enhanced:not(.reduced) .pocket-origins .pm-world::before,
+html.pocket.enhanced:not(.reduced) .pocket-origins .pm-world::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto 0;
+  height: 5%;
+  background: linear-gradient(#191c15, rgba(25, 28, 21, 0));
+  pointer-events: none;
+}
+
+html.pocket.enhanced:not(.reduced) .pocket-origins .pm-world::after {
+  inset: auto 0 0 0;
+  background: linear-gradient(rgba(42, 28, 17, 0), #2a1c11);
+}
+
+/* the book: a box of the painting's own pixels, scaled to the painting on the stage */
+.pocket-book {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.pocket-book-tap {
+  position: absolute;
+  z-index: 5;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.pocket-book-tap:focus-visible {
+  outline: 6px solid var(--p-gold, #e6c27b);
+  outline-offset: -6px;
+}
+
+/* reading a page: the camera comes down to it (the painting, its rain and its ink together) */
+html.pocket.enhanced:not(.reduced) .pocket-origins .pm-cam {
+  transform-origin: 0 0;
+  transform: none;
+  transition: transform 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html.pocket.enhanced:not(.reduced) .pocket-origins.is-reading .pm-cam {
+  transform: var(--read);
+}
+
+/* the chapter's title and the book's controls come up once the camera is inside and at rest */
+html.pm-on .pocket-origins [data-pm-bridge] .pocket-shot-title,
+html.pm-on .pocket-origins .pocket-book-bar {
+  opacity: clamp(0, (var(--pm-pass) - 0.95) / 0.035, 1);
+}
+
+html.pm-on .pocket-origins.is-reading [data-pm-bridge] .pocket-shot-title {
+  opacity: 0;
+}
+
+.pocket-book-bar {
+  position: absolute;
+  z-index: 4;
+  inset: auto 0 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.6rem max(0.75rem, env(safe-area-inset-right, 0px)) max(0.8rem, env(safe-area-inset-bottom, 0px)) max(0.75rem, env(safe-area-inset-left, 0px));
+}
+
+.pocket-shot:not(.pm-passed) .pocket-book-bar {
+  visibility: hidden;
+}
+
+.pocket-shell .pocket-book-bar button {
+  min-height: 44px;
+  padding: 0 0.85rem;
+  border: 1px solid rgba(230, 200, 140, 0.55);
+  border-radius: 3px;
+  background: rgba(22, 19, 13, 0.86);
+  color: var(--ivory, #f1e7d2);
+  font: 500 0.84rem/1 var(--font-body);
+}
+
+.pocket-shell .pocket-book-bar button[hidden] {
+  display: none;
+}
+
+.pocket-shell .pocket-book-bar button[aria-disabled="true"] {
+  opacity: 0.5;
+}
+
+.pocket-book-count {
+  min-width: 2.6rem;
+  font: 500 0.78rem/1 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-align: center;
+  color: var(--text-soft, #cdbf9f);
+}
+
+/* without the laid book, the six pages are paper under the picture */
+.pocket-notebook .nb {
+  grid-template-columns: 1fr;
+  padding: 0;
+}
+
+.pocket-notebook .nb-page {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.pocket-notebook .nb-page + .nb-page {
+  margin-top: 0.6rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(96, 66, 30, 0.25);
 }

@@ -63,14 +63,14 @@ for (const [width, height] of [
 test.describe("the exact report", () => {
   test.use({ viewport: { width: 1366, height: 768 } });
 
-  test("pointer resting on the notebook's conversation page: wheel down and up still move the story", async ({ page }) => {
+  test("pointer resting on the notebook's writing: wheel down and up still move the story", async ({ page }) => {
     await skipIntro(page);
     await page.goto("/#origins");
     await sceneAt(page, "origins", 0.5);
-    const log = page.locator(".talk-log");
+    const log = page.locator(".nb-page:not([hidden]) .ink").first();
     const box = await log.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest(".talk-log"), [box.x + box.width / 2, box.y + box.height / 2])).toBe(true);
+    expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest(".nb .ink"), [box.x + box.width / 2, box.y + box.height / 2])).toBe(true);
     const y0 = await page.evaluate(() => scrollY);
     await page.mouse.wheel(0, 200);
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(y0);

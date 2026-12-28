@@ -45,15 +45,17 @@ export function World({ art, focus = [0.5, 0.5], children }) {
 //   .pm-portal          holds the picture behind the opening it is entered through
 //   .pm-cam             the scroll camera: the painting and everything registered with it
 //   layers              pictures that move on their own (a nearer plane of the same painting)
-//   bridge              this chapter is entered by one of BRIDGES (pocketBridges.js)
-export function PocketShot({ id, alt, tagline, lead, children, layers, bridge = false }) {
+//   bridge              this chapter is entered by one of BRIDGES (pocketBridges.js); "reel" when
+//                       the way in is drawn on a canvas rather than posed from a painting
+//   below               what else stands on the stage, under the title (a row of controls)
+export function PocketShot({ id, alt, tagline, lead, children, layers, bridge = false, below, frameProps }) {
   const chapter = film.chapters.find((c) => c.id === id);
   const shot = SHOTS[id];
   const { art } = shot;
   return (
     <div className={`pocket-shot pocket-shot-${id}`} data-pm="" data-pm-bridge={bridge ? id : undefined}>
       <div className="pocket-shot-stage">
-        <div className="pocket-shot-frame">
+        <div className="pocket-shot-frame" {...frameProps}>
           <div className="pm-portal">
             <div className="pm-cam" data-fx-host="">
               <World art={art} focus={shot.focus}>
@@ -63,12 +65,13 @@ export function PocketShot({ id, alt, tagline, lead, children, layers, bridge = 
             </div>
             {layers}
           </div>
-          {bridge && <BridgePlate id={id} />}
+          {bridge === "reel" ? <canvas className="pm-reel" aria-hidden="true" /> : bridge && <BridgePlate id={id} />}
         </div>
         <div className="pocket-shot-title">
           <ChapterTitle chapter={chapter} tagline={tagline} />
           {lead && <p className="pocket-lead">{lead}</p>}
         </div>
+        {below}
       </div>
     </div>
   );
