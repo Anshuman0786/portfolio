@@ -4,7 +4,7 @@ import { isReduced } from "../../motion/preferences.js";
 import { sfx } from "../../audio/audioEngine.js";
 import { about, person, projects, site } from "../../content.js";
 import { COMMANDS } from "../interaction/Terminal.jsx";
-import { PocketArt, PocketLink } from "./PocketArt.jsx";
+import { PocketArt, PocketLink, Fx } from "./PocketArt.jsx";
 
 // The workshop computer on a phone: one painted machine and one live screen. Not a modal, not a
 // second page.
@@ -17,6 +17,10 @@ import { PocketArt, PocketLink } from "./PocketArt.jsx";
 // A single tap, click or Enter powers the machine on at once; the screen takes input when the
 // camera arrives (immediately with reduced motion). The stage keeps its height, so the page
 // below never jumps; the controls rise over the lower part of the painting, on the bench.
+// Before it is switched on, the machine is approached: as the stage rises up the screen the same
+// wrapper eases a little closer to the monitor (its `scale` and `translate`, set from the scroll
+// in pocket.css; `transform` stays the idle/powered pose above). Powered, that approach is zero,
+// so the glass is exactly where the programs expect it.
 //
 // Programs. The same four as the wide film's machine: Terminal, Arcade, Case Files and Read Me.
 // Games run on the shared controller (arcade/useArcade.js): the same four engines, sounds and
@@ -51,6 +55,7 @@ export default function PocketCRT() {
   const powerBtn = useRef(null);
   const termLog = useRef(null);
   const bootTimer = useRef(0);
+  const settleTimer = useRef(0);
 
   const [power, setPower] = useState("off"); // off | boot | on
   const [view, setView] = useState("home"); // home | terminal | arcade | game | files | readme
@@ -119,6 +124,13 @@ export default function PocketCRT() {
     a.leave();
     setView("home");
     setPower("off");
+    // the camera pulls back the way it came, then follows the scroll again
+    const el = root.current;
+    if (el) {
+      el.dataset.settling = "";
+      clearTimeout(settleTimer.current);
+      settleTimer.current = setTimeout(() => delete el.dataset.settling, CAMERA_MS + 60);
+    }
     setAnnounce("");
     // the screen control gets the focus back (it is the only thing left on the glass)
     requestAnimationFrame(() => powerBtn.current?.focus({ preventScroll: true }));
@@ -172,7 +184,13 @@ export default function PocketCRT() {
     if (root.current) io.observe(root.current);
     return () => io.disconnect();
   }, [a.pause]);
-  useEffect(() => () => clearTimeout(bootTimer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(bootTimer.current);
+      clearTimeout(settleTimer.current);
+    },
+    [],
+  );
 
   // read-only probe for automated tests; nothing here can change state
   const probeRef = useRef(a.probe);
@@ -223,6 +241,7 @@ export default function PocketCRT() {
     <div
       ref={root}
       className={`pocket-crt${open ? " is-open" : ""}`}
+      data-pm=""
       data-power={power}
       data-view={on ? view : undefined}
       onKeyDown={onKeyDown}
@@ -236,6 +255,10 @@ export default function PocketCRT() {
             height={1672}
             alt="An old beige computer with a dark curved screen on a lamp-lit workshop bench, a keyboard and an open sketchbook in front of it"
           />
+          {/* the lamp's light on the bench, dust in it, and the tube's faint glow: decoration only */}
+          <span className="pocket-glow pocket-glow-bench" aria-hidden="true" />
+          <span className="pocket-crt-glow" aria-hidden="true" />
+          <Fx kind="dust" className="pocket-crt-dust" opts={{ n: 26, depth: 3, speed: 5, angle: 70, size: [0.9, 2.6], alpha: 0.5, sway: 12, parallax: 30, rgb: "255,214,150" }} />
           <div className="pocket-crt-glass" ref={glass}>
             {power === "off" && (
               <button ref={powerBtn} type="button" className="pocket-crt-power js-only" onClick={powerOn}>

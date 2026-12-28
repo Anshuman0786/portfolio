@@ -10,7 +10,6 @@ import PocketArchives from "./PocketArchives.jsx";
 import PocketEvolution from "./PocketEvolution.jsx";
 import PocketCinema from "./PocketCinema.jsx";
 import PocketEpilogue, { PocketCredits } from "./PocketEpilogue.jsx";
-import { PocketArt } from "./PocketArt.jsx";
 import { usePocketScroll } from "./usePocketScroll.js";
 import PocketFallback from "./PocketFallback.jsx";
 
@@ -18,7 +17,8 @@ import PocketFallback from "./PocketFallback.jsx";
 // The phone edition: a vertical illustrated story in ordinary document flow. It is a separate
 // presentation from the wide film (ExperienceShell), not a scaled-down copy of it; only one of
 // the two is ever mounted (App.jsx). Same chapters, same anchors, same content.js, same game
-// engines and audio engine. Nothing here pins the page, snaps the scroll or intercepts touch.
+// engines and audio engine. Nothing here pins the page, snaps the scroll or intercepts touch:
+// the pictures move because the page moves (usePocketScroll.js → pocketMotion.js).
 // Everything is scoped to .pocket-shell (styles/pocket.css).
 
 // If a scene throws, the chapter is not lost: its anchor stays, and everything it says is shown as
@@ -73,12 +73,6 @@ export default function PocketShell() {
         {SCENES.map(([id, Scene]) => (
           <SceneBoundary key={id} id={id}>
             <Scene />
-            {/* the walk into the observatory: a connecting shot, not a chapter of its own */}
-            {id === "wanderer" && (
-              <div className="pocket-doorway" aria-hidden="true">
-                <PocketArt name="observatory-door" width={992} height={1586} alt="" />
-              </div>
-            )}
           </SceneBoundary>
         ))}
       </main>

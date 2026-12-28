@@ -100,11 +100,34 @@ camera and reel. If the viewport crosses over while reading (rotating a tablet),
 cut and swaps it in at the same chapter: the sound, the chapter and the URL hash carry across, and no
 opening overlay is shown again.
 
-**Scenes.** Hero → a doorway shot (scenery, not a chapter) → journal on real paper with "Talk to me"
+**Scenes.** Hero → journal on real paper with "Talk to me"
 (prepared answers, matched locally, nothing sent) → the computer → the project dossiers (featured ones open, the rest a list) as native
 `<details>` that open in place (`#file-<slug>` opens one) → a red-thread timeline → the projection room →
-a letter that opens the visitor's own mail app. Shots drift 16px and push in 3.5% with the scroll (CSS
-scroll timelines where supported, otherwise still); headings lift a few pixels but are never hidden.
+a letter that opens the visitor's own mail app → a last wide shot of the lake with the title, then credits.
+
+**The camera** (`pocketMotion.js`, `geometry.js`, `pocketFx.js`; styles under "THE CAMERA" in `pocket.css`).
+The page scrolls natively and is never pinned or snapped. The one scroll job (`usePocketScroll.js`, on the
+shared `motion/frame.js` scheduler) hands the header's position to one controller, which writes how far each
+frame (`[data-pm]`) has travelled up the screen as CSS custom properties (`--pm`, `--pm-in`, `--pm-out`,
+`--pm-read`, `--pm-pass`); the stylesheet turns those into transforms. Nothing is timed, so every move runs
+both ways and stopping anywhere leaves a finished picture. No CSS scroll timelines are used.
+
+- *Scene cameras.* Each establishing shot zooms about one point of its painting (1× to 1.1–1.22×), which
+  cannot show an edge. The hero and the corridor have a nearer plane of the same painting, masked, that
+  moves 1.4× as fast as the plane behind it.
+- *The six ways in* play inside the next chapter's own frame as it rises to the header. Four are a walk
+  through an opening painted in the scene being left (observatory doorway, the archive's far door with its
+  two hinged leaves, a photograph on the evidence board, the cinema screen): the old painting lies over the
+  new frame with the opening cut out, and the new picture is held to the opening until it is the frame
+  (`PORTALS` and `portalAt` in `geometry.js`). Origins → Workshop is one pan along the desk across two
+  paintings; Workshop → Archives is the room sliding off behind a cabinet that crosses faster than it.
+- *Atmosphere* is three small canvas effects drawn by the shared frame loop, only while their frame is on
+  screen: dust in depth layers, rain on the window panes, and a "warp" that redraws part of a painting in
+  sliding bands (heat on the horizon, the scarf, light on the water). Lamps, the tube and the reels are CSS
+  loops that exist only inside a live frame.
+- *Off switch.* Everything is behind `html.pm-on`, set only while the controller runs and motion is
+  allowed. With reduced motion, a failed bundle or an error, every chapter shows its own picture, whole and
+  still, and all content is in the page.
 
 **The computer** (`PocketCRT.jsx`). One painted machine and one live screen, not a modal. The painting is
 laid out at its close-up size and a single wrapper's transform moves the camera (680 ms), so the page never
@@ -251,7 +274,17 @@ What changed on `feature/continuity-repair`, in the order it was done:
 | Freeze | wheel sweep through every seam at 1366×768 and 1536×864; 60 s idle on each seam at 1366×768; hidden tab, blur, resize, history, forced render failure |
 | Looked at, not only tested | every desktop chapter and seam at 1366×768 and 1536×864, chapters at 1920×1080; the Pocket Cut full length at 320×568, 360×800, 390×844, 412×915, 430×932, 768×1024, 844×390 |
 
-**Not verified:** Firefox and WebKit (not installed here), any real phone or tablet, real speakers
+**Pocket Cut motion overhaul.** Unit 187 pass. Focused Playwright: 119 in `pocket-*.spec.js` (the camera
+at 360×800, 390×844 and 412×915: all scenes move and scrub back, no painting edge at any quarter-screen
+stop, the six ways in forwards, held mid-way and backwards, fast and reversed scrolling; atmosphere on and
+off screen; failed bundle; and the same in Firefox with CSS scroll-driven animations switched off). The
+desktop film's files are untouched; its full suite was not re-run for this round. Not seen on a real phone:
+the judgement of how the moves feel under a thumb, and frame rate on a low-end device, are still open.
+No artwork was added. The scarf moves by warping the painting; the hair does not move, because there is
+no separate figure cut-out for the portrait hero (the wide film's `wanderer-wind.gif` is a different pose
+and scale).
+
+**Not verified:** WebKit (not installed here), any real phone or tablet, real speakers
 (game sound levels were set from the graph, not by ear), a screen reader pass by a person.
 
 **Known rough edges:** the cabinet close-up is soft at about 5× zoom (a higher-resolution cabinet

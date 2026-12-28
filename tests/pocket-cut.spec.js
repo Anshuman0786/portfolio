@@ -67,10 +67,11 @@ for (const [width, height] of POCKET_SIZES) {
           alt: i.getAttribute("alt"),
         })),
       );
-      // the eight portrait paintings, in story order (close shots reuse the same files)
-      expect([...new Set(art.map((a) => a.name))]).toEqual(["wanderer.webp", "observatory-door.webp", "origins.webp", "workshop.webp", "archives.webp", "evolution.webp", "cinema.webp", "epilogue.webp"]);
+      // the eight portrait paintings (close shots, nearer planes and the ways in reuse the same files)
+      expect([...new Set(art.map((a) => a.name))].sort()).toEqual(["archives.webp", "cinema.webp", "epilogue.webp", "evolution.webp", "observatory-door.webp", "origins.webp", "wanderer.webp", "workshop.webp"]);
       for (const a of art) expect(a.attr, a.name).toBe(a.natural); // declared size is the real size: no layout shift
-      for (const name of new Set(art.map((a) => a.name))) if (name !== "observatory-door.webp") expect(art.find((a) => a.name === name).alt.length, name).toBeGreaterThan(20);
+      // each chapter's painting is described once; its other uses are scenery (empty alt)
+      for (const name of new Set(art.map((a) => a.name))) if (name !== "observatory-door.webp") expect(art.filter((a) => a.name === name && a.alt.length > 20), name).toHaveLength(1);
       // the last link clears the bottom edge with room to spare
       await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
       const last = await page.locator(".pocket-credits-links a").last().boundingBox();
@@ -273,9 +274,14 @@ test.describe("structure and accessibility", () => {
       const labelled = await page.locator(`#${id}`).getAttribute("aria-labelledby");
       await expect(page.locator(`#${labelled}`)).toHaveCount(1);
     }
-    // the doorway is scenery, not a chapter
-    await expect(page.locator(".pocket-doorway")).toHaveAttribute("aria-hidden", "true");
-    await expect(page.locator(".pocket-doorway img")).toHaveAttribute("alt", "");
+    // the ways in (the doorway, the far door, the photograph, the screen, the cabinet, the desk) are
+    // scenery, not chapters: hidden from assistive tech, their pictures undescribed
+    const scenery = await page.evaluate(() => [...document.querySelectorAll(".pm-from, .pocket-pan, .pm-near")].map((e) => ({ hidden: e.closest('[aria-hidden="true"]') !== null, alts: [...e.querySelectorAll("img")].map((i) => i.alt) })));
+    expect(scenery).toHaveLength(7);
+    for (const s of scenery) {
+      expect(s.hidden).toBe(true);
+      expect(s.alts.join("")).toBe("");
+    }
   });
 
   test("every control has a name; every field has a label", async ({ page }) => {
@@ -444,7 +450,7 @@ test.describe("04 Archives", () => {
     await expect(page.locator(".pocket-files").getByRole("link", { name: /All projects on one page/ })).toHaveAttribute("href", "/recruiter/#r-projects");
   });
 
-  test("the unlabelled box is the painted box and opens; the far door opens as the page reaches it", async ({ page }) => {
+  test("the unlabelled box is the painted box and opens; the far door leads on", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/#archives");
     // the box: optional, physical, with its note also as real text
@@ -459,30 +465,9 @@ test.describe("04 Archives", () => {
     await expect.poll(async () => (await flap()).m).toBeLessThan(0.5); // swung up on its rear edge
     await box.getByRole("button", { name: "Close the box" }).tap();
     await expect(box).not.toHaveClass(/is-open/);
-    // the door: two leaves cut from the painting, the next chapter's room behind them
-    const door = page.locator(".pocket-door");
-    await expect(door.locator(".pocket-door-room img")).toHaveAttribute("src", "/the-unfinished/pocket/evolution.webp");
-    const angle = () =>
-      door.locator(".pocket-door-left").evaluate((l) => {
-        const m = new DOMMatrix(getComputedStyle(l).transform);
-        return Math.round((Math.acos(Math.min(1, Math.abs(m.m11))) * 180) / Math.PI);
-      });
-    const place = async (frac) => {
-      await page.evaluate((frac) => {
-        const r = document.querySelector(".pocket-door").getBoundingClientRect();
-        scrollTo({ top: scrollY + r.top - innerHeight * frac, behavior: "instant" });
-      }, frac);
-      await page.waitForTimeout(1300);
-    };
-    await place(0.95); // just coming into view from below
-    expect(await angle()).toBeLessThan(10);
-    await place(0.1); // on screen
-    expect(await angle()).toBeGreaterThan(60);
-    await place(0.95); // scrolling back closes it again
-    expect(await angle()).toBeLessThan(10);
-    // nobody has to tap it: the next chapter simply follows in the page
-    expect(await door.evaluate((d) => d.getAttribute("aria-hidden"))).toBe("true");
-    expect(await page.evaluate(() => document.querySelector(".pocket-door").closest(".pocket-scene").nextElementSibling?.querySelector("#evolution, .pocket-scene")?.id ?? document.querySelector("#evolution")?.id)).toBe("evolution");
+    // the far door is the way into the next chapter (tests/pocket-motion.spec.js walks through it)
+    expect(await page.evaluate(() => document.querySelector(".pocket-box").closest(".pocket-scene").parentElement.nextElementSibling?.querySelector(".pocket-scene")?.id)).toBe("evolution");
+    await expect(page.locator(".pocket-shot-evolution .pm-leaf img").first()).toHaveAttribute("src", "/the-unfinished/pocket/archives.webp");
     expect(errors).toEqual([]);
   });
 
@@ -555,12 +540,20 @@ test.describe("06 Beyond the Code", () => {
     }
     // the painted screen is decoration: its words are hidden from assistive tech, the note is real text
     await expect(page.locator(".pocket-projection")).toHaveAttribute("aria-hidden", "true");
-    // the projection sits on the painted screen (23–78 % across, 24.6–42.1 % down the painting)
-    const [frame, proj] = await Promise.all([page.locator(".pocket-shot-cinema .pocket-shot-frame").boundingBox(), page.locator(".pocket-projection").boundingBox()]);
-    expect((proj.x - frame.x) / frame.width).toBeCloseTo(0.23, 2);
-    expect((proj.y - frame.y) / frame.height).toBeCloseTo(0.246, 2);
-    expect(proj.width / frame.width).toBeCloseTo(0.55, 2);
-    expect(frame.width / frame.height).toBeCloseTo(941 / 1672, 2);
+    // the projection sits on the painted screen (23–78 % across, 24.6–42.1 % down the painting) and
+    // rides the same camera layer, so it stays there however far the shot has been scrolled
+    for (const gap of [0, 260, -180]) {
+      await under(page, ".pocket-shot-cinema", gap);
+      await settled(page);
+      const [frame, art, proj] = await Promise.all([".pocket-shot-cinema .pocket-shot-frame", ".pocket-shot-cinema .pm-cam > .pocket-art", ".pocket-projection"].map((sel) => page.locator(sel).boundingBox()));
+      expect((proj.x - art.x) / art.width).toBeCloseTo(0.23, 2);
+      expect((proj.y - art.y) / art.height).toBeCloseTo(0.246, 2);
+      expect(proj.width / art.width).toBeCloseTo(0.55, 2);
+      expect(frame.width / frame.height).toBeCloseTo(941 / 1672, 2);
+      // and inside the frame: the screen's picture never leaves its physical boundaries
+      expect(proj.x).toBeGreaterThanOrEqual(frame.x);
+      expect(proj.x + proj.width).toBeLessThanOrEqual(frame.x + frame.width + 0.5);
+    }
   });
 
   test("the film leader is a voluntary 3·2·1 on the screen, replayable without a reload", async ({ page }) => {
@@ -630,9 +623,10 @@ test.describe("07 Epilogue", () => {
     await page.getByLabel("Message").tap();
     await expect(page.getByLabel("Message")).toBeInViewport();
     expect(await page.locator(".pocket-letter").evaluate((el) => getComputedStyle(el).position)).not.toBe("fixed");
-    // compact credits: the page ends shortly after the letter
-    const gap = await page.evaluate(() => document.documentElement.scrollHeight - (document.querySelector(".pocket-letter").getBoundingClientRect().bottom + scrollY));
+    // the last shot of the film, then compact credits: the page ends shortly after it
+    const gap = await page.evaluate(() => document.documentElement.scrollHeight - (document.querySelector(".pocket-finale").getBoundingClientRect().bottom + scrollY));
     expect(gap).toBeLessThan(520);
+    await expect(page.locator(".pocket-finale-title")).toContainText(film.title);
     await expect(page.locator(".pocket-credits")).toContainText(person.name);
   });
 });
@@ -758,7 +752,11 @@ test.describe("reduced motion", () => {
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe("auto");
     // shots do not drift, the lamp and the standby light do not pulse
     await under(page, "#origins");
-    expect(await page.locator(".pocket-shot-origins .pocket-art").evaluate((i) => getComputedStyle(i).transform)).toBe("none");
+    await expect(html).not.toHaveClass(/pm-on/);
+    expect(await page.locator(".pocket-shot-origins .pm-cam").evaluate((c) => [getComputedStyle(c).transform, getComputedStyle(c.querySelector(".pocket-art")).transform])).toEqual(["none", "none"]);
+    // no camera, no way-in layers, no atmosphere: each chapter's own picture, whole and still
+    expect(await page.evaluate(() => [...document.querySelectorAll(".pm-from, .pm-near, .pocket-fx, .pocket-glow, .pocket-reel")].filter((e) => getComputedStyle(e).display !== "none").length)).toBe(0);
+    expect(await page.evaluate(() => [...document.querySelectorAll(".pm-cam, .pm-portal, .pocket-hero-cam, .pocket-pan-strip, .pocket-finale-cam, .pocket-pin")].filter((e) => getComputedStyle(e).transform !== "none").length)).toBe(0);
     expect(await page.locator(".pocket-crt-power-icon").evaluate((i) => getComputedStyle(i).animationName)).toBe("none");
     expect(await page.locator(".pocket-beam").evaluate((i) => getComputedStyle(i).animationName)).toBe("none");
     // the camera cuts instead of moving; the screen is usable at once
@@ -811,50 +809,6 @@ test.describe("reduced motion", () => {
 
 test.describe("scroll-led motion", () => {
   test.use(phone(390, 844));
-
-  test("shots drift with the scroll and scrub back; headings stay readable at every frame", async ({ page }) => {
-    await page.goto("/");
-    const supported = await page.evaluate(() => CSS.supports("animation-timeline: view()"));
-    test.skip(!supported, "scroll timelines not supported in this browser: shots are static by design");
-    const matrix = () => page.locator(".pocket-shot-archives .pocket-art").evaluate((i) => new DOMMatrix(getComputedStyle(i).transform));
-    const at = async (gap) => {
-      await under(page, "#archives", gap);
-      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-      return matrix();
-    };
-    const entering = await at(500); // the shot is low in the viewport
-    const leaving = await at(-350); // most of it has scrolled past
-    expect(leaving.a).toBeGreaterThan(entering.a); // pushes in…
-    expect(leaving.f).toBeGreaterThan(entering.f); // …and drifts down
-    for (const m of [entering, leaving]) {
-      expect(m.a).toBeGreaterThanOrEqual(1);
-      expect(m.a).toBeLessThanOrEqual(1.0351);
-      expect(Math.abs(m.f)).toBeLessThanOrEqual(8.01);
-    }
-    const again = await at(500); // scrolling back scrubs back to the same frame
-    expect(again.a).toBeCloseTo(entering.a, 3);
-    expect(again.f).toBeCloseTo(entering.f, 1);
-    // the cinema's painting is registered with its screen overlay: it never moves
-    expect(await page.locator(".pocket-shot-cinema .pocket-art").evaluate((i) => getComputedStyle(i).transform)).toBe("none");
-    // a heading that lifts in is never hidden: opacity stays above one half, text is laid out
-    await under(page, "#evolution", 300);
-    const title = page.locator(".pocket-shot-evolution .pocket-shot-title");
-    const samples = await title.evaluate(
-      (el) =>
-        new Promise((resolve) => {
-          const out = [];
-          const t0 = performance.now();
-          const tick = () => {
-            out.push(Number(getComputedStyle(el).opacity));
-            if (performance.now() - t0 < 700) requestAnimationFrame(tick);
-            else resolve(out);
-          };
-          tick();
-        }),
-    );
-    expect(Math.min(...samples)).toBeGreaterThanOrEqual(0.5);
-    expect(samples.at(-1)).toBe(1);
-  });
 
   test("native scroll is never intercepted: no wheel/touch preventDefault, no snapping, no pinned stage", async ({ page }) => {
     await page.goto("/");

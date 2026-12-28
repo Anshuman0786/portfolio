@@ -1,17 +1,53 @@
 import { Fragment, useState } from "react";
 import { film, interests, pocket } from "../../content.js";
 import { sfx } from "../../audio/audioEngine.js";
-import { PocketShot, POCKET_ART, closeShot } from "./PocketArt.jsx";
-
-// the last look at the booth: its screen, close, with the lake of the epilogue projected on it
-// (cinema.webp's matte screen is x 216–734, y 411–705 of 941×1672)
-const SCREEN = closeShot({ W: 941, H: 1672, zoom: 1.5, cx: 475, cy: 560, fx: 50, fy: 50, ratio: 0.62 });
+import { PocketShot, POCKET_ART, Portal, Fx, SHOT } from "./PocketArt.jsx";
+import { ART, clipOf } from "./geometry.js";
 import { useLeader } from "./useLeader.js";
 
 // 06 · Beyond the Code. The projection room. Choosing a reel changes what is on the painted
 // screen (its title, in the projector's own light) and the readable note under the room; the
 // screen is decoration, the note is the content. The film leader can be run on the screen as a
 // voluntary 3–2–1, with its real clicks if sound is on.
+//
+// The booth is entered through a photograph: one of the prints pinned to the evidence board is
+// this room, and the camera goes into it until the print is the frame (Portal). In the booth the
+// two reels turn (each is the painting's own reel face, turned in its own tilted plane), dust
+// hangs in the projector's beam, and the lamp and the light on the screen waver slightly.
+const at = SHOT.cinema.at;
+const { W, H } = ART.cinema;
+// the reels' front faces: [centre x, centre y, half width, half height] of each ellipse, and the
+// part of the left one that the projector does not hide
+const REELS = [
+  { id: "a", e: [117, 950, 53, 123], seen: [[55, 815], [180, 815], [180, 984], [152, 988], [150, 1008], [122, 1012], [92, 1040], [84, 1080], [55, 1080]] },
+  { id: "b", e: [321, 953, 51, 131] },
+];
+// the beam, from the lens out across the booth
+const BEAM = [380, 950, 400, 320];
+const BEAM_SHAPE = [[384, 1112], [700, 958], [780, 990], [780, 1240], [700, 1262], [384, 1152]];
+
+function Reel({ id, e: [cx, cy, rx, ry], seen }) {
+  const box = [cx - rx, cy - ry, rx * 2, ry * 2];
+  const k = rx / ry; // how far the face is turned from the lens
+  return (
+    <span className={`pocket-reel is-${id}`} style={{ ...at(...box), clipPath: seen ? `polygon(${clipOf(seen, ART.cinema, box)})` : undefined }} aria-hidden="true">
+      <span className="pocket-reel-plane" style={{ width: `${100 / k}%`, marginLeft: `${-50 / k}%`, transform: `scaleX(${k.toFixed(4)})` }}>
+        <span className="pocket-reel-face">
+          <img
+            src={`${POCKET_ART}/cinema.webp`}
+            width={W}
+            height={H}
+            loading="lazy"
+            decoding="async"
+            alt=""
+            draggable="false"
+            style={{ left: `${(-box[0] / box[2]) * 100}%`, top: `${(-box[1] / box[3]) * 100}%`, width: `${(W / box[2]) * 100}%`, height: `${(H / box[3]) * 100}%` }}
+          />
+        </span>
+      </span>
+    </span>
+  );
+}
 export default function PocketCinema() {
   const [reel, setReel] = useState(interests[0].id);
   const { digit, run } = useLeader();
@@ -29,14 +65,23 @@ export default function PocketCinema() {
     <section id="cinema" className="pocket-scene pocket-cinema" aria-labelledby="cinema-title">
       <PocketShot
         id="cinema"
-        name="cinema"
-        width={941}
-        height={1672}
         alt="A small projection booth: an old film projector throws a warm beam toward a screen framed by red curtains and empty seats"
         tagline={pocket.taglines.cinema}
         lead={film.cinema.lead}
+        from={<Portal id="cinema" tint />}
       >
+        {REELS.map((r) => (
+          <Reel key={r.id} {...r} />
+        ))}
+        <span className="pocket-glow pocket-glow-booth" style={at(40, -80, 520, 520)} aria-hidden="true" />
         <span className="pocket-beam" aria-hidden="true" />
+        <Fx
+          kind="dust"
+          className="pocket-beam-dust"
+          box={at(...BEAM)}
+          style={{ clipPath: `polygon(${clipOf(BEAM_SHAPE, ART.cinema, BEAM)})` }}
+          opts={{ n: 34, depth: 3, speed: 7, angle: -24, size: [0.6, 1.9], alpha: 0.75, sway: 8, parallax: 16, rgb: "255,226,168" }}
+        />
         <div className={`pocket-projection${digit !== null ? " is-leader" : ""}`} aria-hidden="true">
           {digit !== null ? (
             <span key={`d${digit}`} className="pocket-projection-digit">
@@ -86,16 +131,6 @@ export default function PocketCinema() {
         <p className="pocket-fine">
           Four small original games run on the workshop computer. What I build for a living is in <a href="#archives">the archives</a>.
         </p>
-      </div>
-
-      {/* the way out: the lake is on the booth's screen first, then it is the whole frame below */}
-      <div className="pocket-screen-close" aria-hidden="true">
-        <div className="pocket-closeshot" style={{ "--ratio": "1 / 0.62" }}>
-          <img className="pocket-art" src={`${POCKET_ART}/cinema.webp`} width="941" height="1672" loading="lazy" decoding="async" alt="" style={SCREEN.whole} />
-          <span className="pocket-screen-lake" style={SCREEN.at(220, 415, 510, 286)}>
-            <img src={`${POCKET_ART}/epilogue.webp`} width="992" height="1586" loading="lazy" decoding="async" alt="" />
-          </span>
-        </div>
       </div>
     </section>
   );

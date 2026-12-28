@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { film, pocket, projects, boxNote as BOX_NOTE } from "../../content.js";
 import { sfx } from "../../audio/audioEngine.js";
 import { discover } from "../../lib/discoveries.js";
 import { hashId } from "../../lib/hash.js";
-import { isReduced } from "../../motion/preferences.js";
-import { PocketShot, PocketLink, POCKET_ART, closeShot, Piece } from "./PocketArt.jsx";
+import { PocketShot, PocketLink, POCKET_ART, closeShot, Piece, SHOT } from "./PocketArt.jsx";
+import { ART, SHOTS } from "./geometry.js";
 
 // 04 · The Archives: the most important chapter. After the corridor, every featured project is
 // laid out in the page as a readable dossier: title, what it is, role, a short summary, the
@@ -12,8 +12,15 @@ import { PocketShot, PocketLink, POCKET_ART, closeShot, Piece } from "./PocketAr
 // (problem, what was built, what it taught) is an optional disclosure. The remaining projects
 // follow as a compact list, each fully readable when opened. Every file has the anchor the wide
 // film and shared links use (#file-<slug>). Counts and order come from content.js.
-// Then two optional, physical things from the same corridor: the unlabelled box, which really
-// opens, and the far door, which swings open as the page reaches it and shows the next room.
+// Then one optional, physical thing from the same corridor: the unlabelled box, which really
+// opens. The far door at the end of the aisle is the way into the next chapter (PocketEvolution).
+//
+// The corridor is reached by walking on past the workshop's bench: the room slides away to the
+// left and the near side of a filing cabinet crosses the frame in front of it, hiding where one
+// painting ends and the next begins (Wipe). In the corridor the camera travels down the aisle
+// toward the far door; the cabinets beside the lens (a nearer plane of the same painting, masked
+// to everything away from the vanishing point) come past 1.4 times as fast as the shelves at the
+// far end, and the hanging lamps waver.
 const featured = projects.filter((p) => p.featured);
 const onFile = projects.filter((p) => !p.featured);
 
@@ -174,67 +181,51 @@ function PocketBox() {
   );
 }
 
-// ── the far door: the way into Evolution ──
-// A close shot down the aisle at the double door (measured on archives.webp: opening x 585.5 to
-// 660.5, floor y 849.5, arch springs at y 761, top y 725). The two leaves are the painting's own
-// door, cut at the seam and hung on their outer edges; behind them is the evidence room of the
-// next chapter. As the page scrolls the frame across the screen the camera pushes in and the
-// leaves swing open (a scroll timeline where the browser has them; otherwise they open once the
-// frame is on screen). Nobody has to tap anything to go on: the next chapter follows in the page.
-const DOOR = { left: 585.5, right: 660.5, seam: 623, top: 725, spring: 761, floor: 849.5 };
-const DSHOT = closeShot({ W: 992, H: 1586, zoom: 4.4, cx: DOOR.seam, cy: 790, fx: 50, fy: 55, ratio: 1.1 });
-const DOOR_H = DOOR.floor - DOOR.top;
-const RISE = ((DOOR.spring - DOOR.top) / DOOR_H) * 100;
-const halfArch = (flip) => {
-  const pts = [[0, 100], [0, RISE]];
-  for (let i = 1; i <= 8; i++) {
-    const a = Math.PI + (Math.PI / 2) * (i / 8);
-    pts.push([100 + 100 * Math.cos(a), RISE + RISE * Math.sin(a)]);
-  }
-  pts.push([100, 100]);
-  return `polygon(${pts.map(([x, y]) => `${(flip ? 100 - x : x).toFixed(2)}% ${y.toFixed(2)}%`).join(", ")})`;
-};
-const ARCH = `polygon(${[...Array(17)].map((_, i) => `${(50 - 50 * Math.cos((Math.PI * i) / 16)).toFixed(2)}% ${(RISE - RISE * Math.sin((Math.PI * i) / 16)).toFixed(2)}%`).join(", ")}, 100% 100%, 0% 100%)`;
+// ── the way in from the workshop ──
+const at = SHOT.archives.at;
+const { art: CORRIDOR, ratio: RATIO } = SHOTS.archives;
+// the workshop as it is left: the right of the room, a little closer than the frame is wide
+const ROOM = closeShot({ ...ART.workshop, zoom: 1.3, cx: 0, cy: 150, fx: -30, fy: 0, ratio: RATIO });
+// the cabinet that crosses the lens: the near drawers of the corridor painting (30 % of the frame)
+const POST_W = 215;
+const POST = [0, 400, POST_W, (POST_W / 0.3) * RATIO];
+const postImg = { left: "0%", top: `${(-POST[1] / POST[3]) * 100}%`, width: `${(CORRIDOR.W / POST[2]) * 100}%`, height: `${(CORRIDOR.H / POST[3]) * 100}%` };
 
-function PocketDoor() {
-  const ref = useRef(null);
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || !("IntersectionObserver" in window)) return setOpen(true);
-    if (isReduced()) return setOpen(true); // shown open, nothing moves
-    const io = new IntersectionObserver(([e]) => setOpen(e.intersectionRatio >= 0.6 ? true : e.intersectionRatio <= 0.15 ? false : (v) => v), { threshold: [0, 0.15, 0.6, 1] });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+function Wipe() {
   return (
-    <div ref={ref} className={`pocket-door${open ? " is-open" : ""}`} aria-hidden="true">
-      <div className="pocket-closeshot" style={{ "--ratio": "1 / 1.1" }}>
-        <div className="pocket-door-cam">
-          <img className="pocket-art" src={`${POCKET_ART}/archives.webp`} width="992" height="1586" loading="lazy" decoding="async" alt="" style={DSHOT.whole} />
-          <span className="pocket-door-room" style={{ ...DSHOT.at(DOOR.left, DOOR.top, DOOR.right - DOOR.left, DOOR_H), clipPath: ARCH }}>
-            <img src={`${POCKET_ART}/evolution.webp`} width="992" height="1586" loading="lazy" decoding="async" alt="" />
-          </span>
-          <Piece name="archives" W={992} H={1586} cut={DSHOT.piece(DOOR.left, DOOR.top, DOOR.seam - DOOR.left, DOOR_H)} className="pocket-door-leaf pocket-door-left" clipPath={halfArch(false)} />
-          <Piece name="archives" W={992} H={1586} cut={DSHOT.piece(DOOR.seam, DOOR.top, DOOR.right - DOOR.seam, DOOR_H)} className="pocket-door-leaf pocket-door-right" clipPath={halfArch(true)} />
-        </div>
+    <div className="pm-from pm-wipe" aria-hidden="true">
+      <div className="pm-wipe-room">
+        <img className="pocket-art" src={`${POCKET_ART}/workshop.webp`} width={ART.workshop.W} height={ART.workshop.H} loading="lazy" decoding="async" alt="" draggable="false" style={ROOM.whole} />
       </div>
+      <span className="pm-wipe-post">
+        <img src={`${POCKET_ART}/archives.webp`} width={CORRIDOR.W} height={CORRIDOR.H} loading="lazy" decoding="async" alt="" draggable="false" style={postImg} />
+      </span>
     </div>
   );
 }
+
+const lamp = (x, y, r) => at(x - r, y - r * 0.55, r * 2, r * 2);
 
 export default function PocketArchives() {
   return (
     <section id="archives" className="pocket-scene pocket-archives" aria-labelledby="archives-title">
       <PocketShot
         id="archives"
-        name="archives"
-        width={992}
-        height={1586}
         alt="A long vaulted corridor of olive filing cabinets under a row of hanging lamps, one drawer pulled open"
         tagline={pocket.taglines.archives}
         lead={film.archives.lead}
-      />
+        from={<Wipe />}
+        pass={[0.2, 0.96]}
+        layers={
+          <div className="pm-near" aria-hidden="true">
+            <img className="pocket-art" src={`${POCKET_ART}/archives.webp`} width={CORRIDOR.W} height={CORRIDOR.H} loading="lazy" decoding="async" alt="" draggable="false" style={SHOT.archives.whole} />
+            <span className="pocket-glow pocket-glow-hang is-1" style={lamp(632, 222, 250)} />
+          </div>
+        }
+      >
+        <span className="pocket-glow pocket-glow-hang is-2" style={lamp(624, 458, 130)} aria-hidden="true" />
+        <span className="pocket-glow pocket-glow-hang is-3" style={lamp(621, 572, 80)} aria-hidden="true" />
+      </PocketShot>
       <div className="pocket-inner pocket-files">
         <p className="pocket-cue">
           {featured.length} featured {featured.length === 1 ? "file" : "files"}
@@ -258,7 +249,6 @@ export default function PocketArchives() {
         </p>
       </div>
       <PocketBox />
-      <PocketDoor />
     </section>
   );
 }

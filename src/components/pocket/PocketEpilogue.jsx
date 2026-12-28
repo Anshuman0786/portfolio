@@ -1,13 +1,52 @@
 import { useState } from "react";
 import { contact, credits, film, person, pocket, site, socials } from "../../content.js";
 import { sfx } from "../../audio/audioEngine.js";
-import { PocketShot, PocketLink } from "./PocketArt.jsx";
+import { PocketShot, PocketLink, PocketArt, Portal, Fx, SHOT } from "./PocketArt.jsx";
+import { ART, closeShot } from "./geometry.js";
 
 // 07 · Epilogue. The lake from the bow of the boat, then the letter that was lying on the deck,
 // as paper: a real form in the page (no dialog, so the phone keyboard never fights a fixed box).
 // Without a configured form backend it opens the visitor's own mail app with the draft filled
 // in, and says so; it never claims something was sent. Then the direct ways to reach Anshuman.
 // The compact credits (PocketCredits) close the page as its footer.
+//
+// The lake is first seen on the cinema's screen, and the camera goes into the screen until the
+// picture is the frame (Portal). On the lake the light on the water moves (a warp confined to
+// the water between the far shore and the bow), a little evening haze drifts across, and the
+// camera draws slowly back from the sun. The page ends on the same lake as a last wide shot
+// that keeps pulling back while the film's title comes up over it (Finale): an ending, then the
+// credits.
+const at = SHOT.epilogue.at;
+const { W, H } = ART.epilogue;
+// the open water: below the far shore, above the bow post
+const WATER = [0, 856, W, 150];
+const WATER_FX = { artW: W, src: WATER, axis: "x", amp: 1.5, bands: 30, speed: 0.9, wave: 0.7, grow: 0.75 };
+const HAZE = { n: 22, depth: 3, speed: 6, angle: 6, size: [0.8, 2.4], alpha: 0.3, sway: 6, parallax: 24, rgb: "255,214,170" };
+const FINALE_RATIO = 1.34;
+const FINALE = closeShot({ W, H, zoom: 1, cx: 0, cy: 240, fx: 0, fy: 0, ratio: FINALE_RATIO });
+
+function Finale() {
+  return (
+    <div className="pocket-finale" data-pm="">
+      <div className="pocket-finale-frame">
+        <div className="pocket-finale-cam" data-fx-host="">
+          <PocketArt name="epilogue" width={W} height={H} alt="" style={FINALE.whole} />
+          <Fx kind="warp" className="pocket-water" box={FINALE.at(...WATER)} opts={WATER_FX} />
+        </div>
+        <Fx kind="dust" className="pocket-haze" opts={HAZE} />
+      </div>
+      <p className="pocket-finale-title">
+        <span className="pocket-finale-name">
+          {film.title}
+          <span className="pocket-dot" aria-hidden="true">
+            .
+          </span>
+        </span>
+        <span className="pocket-finale-line">{film.subtitle}</span>
+      </p>
+    </div>
+  );
+}
 export default function PocketEpilogue() {
   const [status, setStatus] = useState("idle"); // idle | sending | sent | error | mailto
   const [errors, setErrors] = useState({});
@@ -92,13 +131,15 @@ export default function PocketEpilogue() {
     <section id="epilogue" className="pocket-scene pocket-epilogue" aria-labelledby="epilogue-title">
       <PocketShot
         id="epilogue"
-        name="epilogue"
-        width={992}
-        height={1586}
         alt="The bow of a small wooden boat on a still lake at sunset, a sealed letter lying on its deck"
         tagline={film.epilogue.heading}
         lead={`${person.name} · ${person.availability}`}
-      />
+        from={<Portal id="epilogue" tint />}
+        layers={<Fx kind="dust" className="pocket-haze" opts={HAZE} />}
+      >
+        <Fx kind="warp" className="pocket-water" box={at(...WATER)} opts={WATER_FX} />
+        <span className="pocket-glow pocket-glow-sun" style={at(478, 600, 400, 400)} aria-hidden="true" />
+      </PocketShot>
 
       <div className="pocket-paper pocket-inner pocket-letter">
         <h3>{pocket.letter}</h3>
@@ -142,6 +183,7 @@ export default function PocketEpilogue() {
         </ul>
       </div>
 
+      <Finale />
     </section>
   );
 }

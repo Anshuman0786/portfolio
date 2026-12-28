@@ -196,11 +196,25 @@ test.describe("activation and camera", () => {
     const closed = await matrix();
     expect(closed.a).toBeCloseTo(0.704225, 4);
     check(await registered());
-    // idle, the whole machine is in frame: the painting spans the stage exactly
-    const stage = await crt(page).boundingBox();
-    const img = await page.locator(".pocket-crt-camera img").boundingBox();
-    expect(Math.abs(img.x - stage.x)).toBeLessThanOrEqual(1);
-    expect(Math.abs(img.width - stage.width)).toBeLessThanOrEqual(1);
+    // idle and just coming into view, the whole machine is in frame: the painting spans the stage
+    // exactly. As the stage rises to the header the camera has come 11 % closer, about the centre
+    // of the monitor, and the painting still covers the stage (no edge shows).
+    const span = async () => {
+      const [stage, img] = await Promise.all([crt(page).boundingBox(), page.locator(".pocket-crt-camera img").boundingBox()]);
+      return { left: img.x - stage.x, right: img.x + img.width - (stage.x + stage.width), scale: img.width / stage.width };
+    };
+    await under(page, ".pocket-crt", 700);
+    await settled(page);
+    const far = await span();
+    expect(Math.abs(far.left)).toBeLessThanOrEqual(1);
+    expect(far.scale).toBeCloseTo(1, 2);
+    await under(page, ".pocket-crt");
+    await settled(page);
+    const near = await span();
+    expect(near.scale).toBeCloseTo(1.11, 2);
+    expect(near.left).toBeLessThanOrEqual(0.5);
+    expect(near.right).toBeGreaterThanOrEqual(-0.5);
+    check(await registered());
     expect(await camera.evaluate((c) => getComputedStyle(c).transitionDuration)).toBe("0.68s");
     // nothing else between the glass and the page is transformed (hit-testing stays exact)
     const transformed = await page.locator(".pocket-crt-glass").evaluate((g) => {
@@ -314,7 +328,7 @@ test.describe("arcade", () => {
     for (const g of GAMES) {
       await openGame(page, g.title);
       await expect(page.locator(".pocket-crt-glass > canvas")).toHaveCount(1);
-      await expect(page.locator("canvas")).toHaveCount(1);
+      await expect(page.locator("canvas:not([data-fx])")).toHaveCount(1); // (the page's other canvases are atmosphere, not games)
       await expect(page.locator(".pocket-crt-canvas")).toHaveAttribute("aria-label", new RegExp(`^${g.title} playfield`));
     }
     await expect(page).toHaveURL(/\/#workshop$/); // never another page

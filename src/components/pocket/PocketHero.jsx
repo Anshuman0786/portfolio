@@ -2,7 +2,8 @@ import { useState } from "react";
 import { person, film, site } from "../../content.js";
 import { useStore } from "../../lib/store.js";
 import { audioStore, enableSound } from "../../audio/audioEngine.js";
-import { PocketArt } from "./PocketArt.jsx";
+import { PocketArt, POCKET_ART, Fx } from "./PocketArt.jsx";
+import { ART } from "./geometry.js";
 import { useLeader } from "./useLeader.js";
 
 // 01 · The Wanderer. Who Anshuman is, what he does, and the three things a visitor most often
@@ -10,6 +11,15 @@ import { useLeader } from "./useLeader.js";
 // interaction. The title sits high in the dark sky; the figure and the observatory stay clear
 // below it. The text is here from the first byte and is never clipped: the painting is cropped to
 // fit the words, not the other way round. The opening with sound is optional and never a gate.
+//
+// The shot is alive before anything is touched, and none of it is needed to read the page: dust
+// drifts across in three depths, the air shimmers over the horizon, the loose end of the scarf
+// moves in the wind. As the page is scrolled the camera closes in on the observatory, and the
+// ground the figure stands on (a second plane of the same painting, masked to everything this
+// side of the far hills) comes forward 1.4 times as fast as the hills and the sky behind it.
+const { W, H } = ART.wanderer;
+const pc = (x, y, w, h) => ({ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`, width: `${(w / W) * 100}%`, height: `${(h / H) * 100}%` });
+const HEAT = { artW: W, axis: "x", amp: 0.7, bands: 26, speed: 2.4, wave: 1.15 };
 export default function PocketHero() {
   const sound = useStore(audioStore);
   const { digit, run } = useLeader();
@@ -26,15 +36,33 @@ export default function PocketHero() {
   };
 
   return (
-    <section id="wanderer" className="pocket-scene pocket-hero" aria-labelledby="film-title">
-      <PocketArt
-        name="wanderer"
-        width={992}
-        height={1586}
-        priority
-        className="pocket-hero-art"
-        alt="Illustrated Anshuman seen from behind, scarf in the wind, looking across a dusty desert toward a domed observatory under a low sun"
-      />
+    <section id="wanderer" className="pocket-scene pocket-hero" aria-labelledby="film-title" data-pm="">
+      <div className="pocket-hero-stage">
+        <div className="pocket-hero-cam pocket-hero-far" data-fx-host="">
+          <PocketArt
+            name="wanderer"
+            width={W}
+            height={H}
+            priority
+            className="pocket-hero-art"
+            alt="Illustrated Anshuman seen from behind, scarf in the wind, looking across a dusty desert toward a domed observatory under a low sun"
+          />
+          {/* heat over the far hills, either side of the figure's head */}
+          <Fx kind="warp" className="pocket-heat is-left" box={pc(0, 772, 428, 112)} opts={{ ...HEAT, src: [0, 772, 428, 112] }} />
+          <Fx kind="warp" className="pocket-heat is-right" box={pc(548, 772, 444, 112)} opts={{ ...HEAT, src: [548, 772, 444, 112] }} />
+          {/* the loose end of the scarf */}
+          <Fx
+            kind="warp"
+            className="pocket-scarf"
+            box={pc(206, 872, 270, 172)}
+            opts={{ artW: W, src: [206, 872, 270, 172], axis: "y", amp: 1.5, bands: 30, speed: 3.1, wave: 0.42, grow: 0.92, flip: true }}
+          />
+        </div>
+        <div className="pocket-hero-cam pocket-hero-near" aria-hidden="true">
+          <img className="pocket-art" src={`${POCKET_ART}/wanderer.webp`} width={W} height={H} alt="" decoding="async" draggable="false" />
+        </div>
+        <Fx kind="dust" className="pocket-hero-dust" opts={{ n: 36, depth: 3, speed: 15, angle: 174, size: [0.7, 2.4], alpha: 0.42, sway: 9, parallax: 70, rgb: "255,224,170" }} />
+      </div>
       <div className="pocket-hero-title">
         <h1 id="film-title" className="pocket-h1">
           <span className="pocket-h1-title">

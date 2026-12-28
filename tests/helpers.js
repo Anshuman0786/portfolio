@@ -237,3 +237,30 @@ export const framesIn = (page, ms = 400) =>
       }),
     ms,
   );
+
+// ─── Pocket Cut camera (tests/pocket-motion*.spec.js) ───────────────────────────────────────
+/** Put the top of `selector` a fraction `rise` of the way from the bottom of the screen (0) to the header (1). */
+export const rise = async (page, selector, r) => {
+  await page.evaluate(
+    ([sel, r]) => {
+      const el = document.querySelector(sel);
+      const top = document.querySelector(".pocket-top").getBoundingClientRect().bottom;
+      scrollTo({ top: scrollY + el.getBoundingClientRect().top - (innerHeight - r * (innerHeight - top)), behavior: "instant" });
+    },
+    [selector, r],
+  );
+  await page.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))));
+};
+/** Open the story and wait for the camera (pocketMotion.js) to be running. */
+export const pocketCamera = async (page) => {
+  await page.goto("/");
+  await page.waitForSelector("html.pm-on", { state: "attached" });
+};
+export const matrix = (page, selector) =>
+  page.locator(selector).evaluate((el) => {
+    const m = new DOMMatrix(getComputedStyle(el).transform);
+    return { a: +m.a.toFixed(4), d: +m.d.toFixed(4), e: +m.e.toFixed(2), f: +m.f.toFixed(2) };
+  });
+export const pmVars = (page, selector) =>
+  page.locator(selector).evaluate((el) => Object.fromEntries(["--pm", "--pm-in", "--pm-pass", "--pm-z", "--pm-u", "--pm-d"].map((n) => [n, Number(el.style.getPropertyValue(n) || NaN)])));
+

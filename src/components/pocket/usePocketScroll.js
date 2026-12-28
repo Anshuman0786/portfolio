@@ -3,6 +3,7 @@ import { film } from "../../content.js";
 import { chapterStore } from "../../lib/chapter.js";
 import { requestFrame } from "../../motion/frame.js";
 import { hashId } from "../../lib/hash.js";
+import { createPocketMotion } from "./pocketMotion.js";
 
 // The Pocket Cut reads like a document: native vertical scroll, nothing intercepted. This hook
 // only *follows* the scroll:
@@ -11,7 +12,8 @@ import { hashId } from "../../lib/hash.js";
 //     no React render and no style recalculation of the page per scroll frame)
 //   · deep links: a hash naming a project file opens that file
 //   · the next shots' paintings start loading 1.5 screens ahead, so no scene arrives blank
-//   · headings lift a few pixels as they enter (transform only; they are never hidden)
+//   · the camera: how far each frame has travelled up the screen, handed to pocketMotion.js in
+//     this same per-frame job (one scroll listener, one scheduler for the whole page)
 const IDS = film.chapters.map((c) => c.id);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
@@ -39,6 +41,7 @@ export function usePocketScroll(rootRef) {
       history.replaceState(history.state, "", url);
     };
 
+    let motion = null;
     const update = () => {
       const top = header?.getBoundingClientRect().bottom ?? 56;
       const line = top + (innerHeight - top) * 0.42;
@@ -60,8 +63,10 @@ export function usePocketScroll(rootRef) {
       if (prev.id !== id || Math.abs(prev.progress - progress) > 0.02) chapterStore.set({ id, progress });
       if (active !== -1 && idx !== active) syncHash(id);
       active = idx;
+      motion?.frame(top); // last: it writes styles, everything above only reads
     };
     const schedule = () => requestFrame(update);
+    motion = createPocketMotion(root, schedule);
 
     // #file-<slug> (shared project links, back/forward): open that file where it stands
     const reveal = () => {
@@ -102,24 +107,6 @@ export function usePocketScroll(rootRef) {
         : null;
     if (ahead) lazy.forEach((img) => ahead.observe(img));
 
-    // headings lift in as they enter. Whatever is on screen at load is left alone.
-    let first = true;
-    const lift =
-      "IntersectionObserver" in window
-        ? new IntersectionObserver(
-            (entries) => {
-              for (const e of entries) {
-                if (!e.isIntersecting) continue;
-                if (!first) e.target.classList.add("is-in");
-                lift.unobserve(e.target);
-              }
-              first = false;
-            },
-            { threshold: 0.18 },
-          )
-        : null;
-    if (lift) root.querySelectorAll("[data-lift]").forEach((el) => lift.observe(el));
-
     // chapter links glide; the first load and deep links land at once (class added on first input)
     const smooth = () => document.documentElement.classList.add("pocket-smooth");
 
@@ -150,7 +137,7 @@ export function usePocketScroll(rootRef) {
       }
       ro?.disconnect();
       ahead?.disconnect();
-      lift?.disconnect();
+      motion.stop();
       document.documentElement.classList.remove("pocket-smooth");
     };
   }, [rootRef]);

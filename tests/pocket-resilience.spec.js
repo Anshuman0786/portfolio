@@ -184,7 +184,7 @@ test.describe("when things fail", () => {
       await expect(page.locator(".pocket-hero-role")).toBeVisible();
       // unloaded scenes are a quiet hue at the right size: never white, never collapsed, no shimmer
       const frames = await page.evaluate(() =>
-        [...document.querySelectorAll(".pocket-hero, .pocket-doorway, .pocket-shot-frame, .pocket-crt")].map((f) => {
+        [...document.querySelectorAll(".pocket-hero, .pocket-pan, .pocket-shot-frame, .pocket-crt")].map((f) => {
           const s = getComputedStyle(f);
           const [r, g, b] = s.backgroundColor.match(/\d+/g).map(Number);
           return { cls: f.className, h: f.getBoundingClientRect().height, lum: (r * 299 + g * 587 + b * 114) / 1000, anim: s.animationName };
