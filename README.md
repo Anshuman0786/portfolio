@@ -101,7 +101,7 @@ cut and swaps it in at the same chapter: the sound, the chapter and the URL hash
 opening overlay is shown again.
 
 **Scenes.** Hero → a doorway shot (scenery, not a chapter) → journal on real paper with "Talk to me"
-(prepared answers, matched locally, nothing sent) → the computer → nine project dossiers as native
+(prepared answers, matched locally, nothing sent) → the computer → the project dossiers (featured ones open, the rest a list) as native
 `<details>` that open in place (`#file-<slug>` opens one) → a red-thread timeline → the projection room →
 a letter that opens the visitor's own mail app. Shots drift 16px and push in 3.5% with the scroll (CSS
 scroll timelines where supported, otherwise still); headings lift a few pixels but are never hidden.
@@ -219,6 +219,44 @@ Run with `npm run build && npm test`. Sizes covered: 320×568, 360×800, 390×84
 These are emulated measurements in headless Chromium. **Not yet verified:** a real Android phone (the owner's
 Samsung), Safari on iOS (safe areas, the dynamic toolbar, CSS scroll timelines fall back to still shots
 where unsupported), a real mail app hand-off, and a screen reader pass by a person.
+
+## The continuity repair (V3)
+
+What changed on `feature/continuity-repair`, in the order it was done:
+
+- **Stability.** The freeze during transitions was `overscroll-behavior: contain` on boxes under
+  the pointer swallowing wheel and touch scroll; it is gone. The single frame loop (`motion/frame.js`)
+  isolates every callback, never runs two loops, and recovers after a hidden tab. If the film's
+  render ever throws, the page drops to its plain readable layout with a notice instead of sticking.
+- **Painted geometry.** The CRT glass and the cabinet screen are traced from the paintings
+  (`motion/glass.js`, `scenes/CinemaRoom.jsx`); live content is clipped to those shapes. The notebook
+  is a measured curved surface (`motion/notebook.js`): words are set per word on the page's curve
+  and the page turn is a canvas mesh of the painted leaf.
+- **Seams.** Origins to Workshop is one camera move along the desk; the archive doors are the
+  painting's own door, opening onto Evolution; the unlabelled box opens and holds a note
+  (`boxNote` in `content.js`).
+- **Arcade.** One controller (`arcade/useArcade.js`) drives all four games in both cuts; engines emit
+  events and `audio/arcadeAudio.js` plays original synthesized sounds for them, only when sound is on.
+  Retro Grand Prix has three circuits, gears, opponents, laps and best-lap records.
+- **Pocket Cut.** Name, role, pitch and View projects / Résumé / Contact are on the first screen;
+  skills come before the computer; featured projects are open dossiers and the rest a list; the box
+  and the far door are close shots cut from the corridor painting; each scene has a plain-text
+  fallback with retry. Notebook entries and reel notes collapse only under `html.enhanced`, which
+  the boot script sets before first paint and removes if the app never starts.
+
+| Check (production build, headless Chromium) | Result |
+| --- | --- |
+| Unit (`node --test`) | 162 pass |
+| Playwright | 205 pass, twice in a row. One desktop arcade test failed once in an earlier full run and passed 6/6 alone; not reproduced since |
+| Freeze | wheel sweep through every seam at 1366×768 and 1536×864; 60 s idle on each seam at 1366×768; hidden tab, blur, resize, history, forced render failure |
+| Looked at, not only tested | every desktop chapter and seam at 1366×768 and 1536×864, chapters at 1920×1080; the Pocket Cut full length at 320×568, 360×800, 390×844, 412×915, 430×932, 768×1024, 844×390 |
+
+**Not verified:** Firefox and WebKit (not installed here), any real phone or tablet, real speakers
+(game sound levels were set from the graph, not by ear), a screen reader pass by a person.
+
+**Known rough edges:** the cabinet close-up is soft at about 5× zoom (a higher-resolution cabinet
+painting would fix it); the door jambs blur as the camera passes through; Evolution on the wide film
+has no painted plate behind the door; racer difficulty was balanced with a scripted driver only.
 
 ## Deploying
 
