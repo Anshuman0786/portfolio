@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { GAMES } from "../../arcade/games/index.js";
-import { readBest, commitBest } from "../../arcade/best.js";
-import { createHolds, swipeDir, toLogical } from "../../arcade/pointer.js";
-import { addLoop } from "../../motion/frame.js";
+import { useArcade, arcadeLoops, padGlyph, padName } from "../../arcade/useArcade.js";
 import { isReduced } from "../../motion/preferences.js";
 import { sfx } from "../../audio/audioEngine.js";
-import { person } from "../../content.js";
+import { about, person, projects, site } from "../../content.js";
 import { COMMANDS } from "../interaction/Terminal.jsx";
-import { PocketArt } from "./PocketArt.jsx";
+import { PocketArt, PocketLink } from "./PocketArt.jsx";
 
 // The workshop computer on a phone: one painted machine and one live screen. Not a modal, not a
 // second page.
@@ -21,36 +18,31 @@ import { PocketArt } from "./PocketArt.jsx";
 // camera arrives (immediately with reduced motion). The stage keeps its height, so the page
 // below never jumps; the controls rise over the lower part of the painting, on the bench.
 //
-// Games. The same four engines as the wide film (arcade/games), stepped at a fixed 1/60 s from
-// the page's single animation loop. The loop is registered only while a game is actually
-// running: paused, finished, in a menu, powered off, scrolled away or in a hidden tab, there is
-// no loop at all. Best scores use the shared keys (arcade/best.js).
-const STEP = 1 / 60;
+// Programs. The same four as the wide film's machine: Terminal, Arcade, Case Files and Read Me.
+// Games run on the shared controller (arcade/useArcade.js): the same four engines, sounds and
+// scores as the film; this file is only the phone's skin (the glass and the bench controls). The
+// loop exists only while a game is actually running: paused, finished, in a menu, powered off,
+// scrolled away or in a hidden tab, there is no loop at all.
 const CAMERA_MS = 680;
-const LABEL_MS = 400; // the status line follows the game a few times a second, not every frame
-const KEYS = { arrowup: "up", w: "up", arrowdown: "down", s: "down", arrowleft: "left", a: "left", arrowright: "right", d: "right" };
-const PAD = {
-  up: { glyph: "▲", label: "Up" },
-  down: { glyph: "▼", label: "Down" },
-  left: { glyph: "◀", label: "Left" },
-  right: { glyph: "▶", label: "Right" },
-  fire: { glyph: "Fire", label: "Fire" },
-};
 // how to play with thumbs (the engines' own help text describes the keyboard)
 const TOUCH_HELP = {
   snake: "Swipe on the screen, or use the arrows. An arrow also starts the game.",
   "twin-signal": "Drag on the screen, or hold ▲ ▼.",
-  "reel-breaker": "Drag to move the paddle. Fire serves.",
-  "retro-grand-prix": "Drag or hold ◀ ▶ to steer. Hold Brake to slow. Throttle is automatic.",
+  "reel-breaker": "Drag to move the paddle. Serve starts the ball.",
+  "retro-grand-prix": "◀ ▶ pick a circuit and steer. Gas starts and accelerates, Brake slows. Auto gas does the throttle for you.",
 };
 const COMMAND_CHIPS = ["whoami", "skills", "projects", "contact", "github"];
 const POST = ["WKS-286 SYSTEM BIOS  v1.02", "Memory test: 640K OK", "Starting WORKSHOP/OS . . ."];
+const PROGRAMS = [
+  { id: "terminal", label: "Terminal", glyph: ">_" },
+  { id: "arcade", label: "Arcade", glyph: "▦" },
+  { id: "files", label: "Case Files", glyph: "▤" },
+  { id: "readme", label: "Read Me", glyph: "≡" },
+];
+const fileName = (slug) => slug.replace(/-/g, "_").toUpperCase().slice(0, 12);
 
-const padLabel = (game, name) => (name === "down" && game.id === "retro-grand-prix" ? { glyph: "Brake", label: "Brake" } : PAD[name]);
-const bestOf = () => Object.fromEntries(GAMES.map((g) => [g.id, readBest(g.id)]));
 let lineId = 0;
 const line = (content, kind = "out") => ({ id: ++lineId, kind, content });
-let liveLoops = 0; // for the test probe: never more than one
 
 export default function PocketCRT() {
   const root = useRef(null);
@@ -59,177 +51,46 @@ export default function PocketCRT() {
   const powerBtn = useRef(null);
   const termLog = useRef(null);
   const bootTimer = useRef(0);
-  const stopLoop = useRef(null);
-  const game = useRef(null); // engine
-  const state = useRef(null); // engine state
-  const input = useRef(null);
-  if (!input.current) {
-    const held = new Set();
-    const pressed = new Set();
-    input.current = { held, pressed, pointer: { active: false, x: 0, y: 0 }, holds: createHolds(held, pressed), drag: null, swipe: null };
-  }
 
   const [power, setPower] = useState("off"); // off | boot | on
-  const [view, setView] = useState("home"); // home | terminal | arcade | game
-  const [gameId, setGameId] = useState(null);
-  const [status, setStatus] = useState("ready"); // ready | playing | paused | won | lost
-  const [label, setLabel] = useState("");
+  const [view, setView] = useState("home"); // home | terminal | arcade | game | files | readme
+  const [file, setFile] = useState(0);
+  const [assist, setAssist] = useState(true); // the racer's automatic throttle (kind to thumbs)
   const [announce, setAnnounce] = useState("");
-  const [best, setBest] = useState(() => Object.fromEntries(GAMES.map((g) => [g.id, 0])));
   const [lines, setLines] = useState(() => [line("WORKSHOP/OS terminal. Pick a command below.", "sys")]);
-  const statusRef = useRef(status);
-  statusRef.current = status;
+  const assistRef = useRef(assist);
+  assistRef.current = assist;
+  const a = useArcade({ hostId: "pocket", canvas, options: (g) => (g.id === "retro-grand-prix" ? { assist: assistRef.current } : undefined) });
+  const { game: current, status, label } = a;
   const viewRef = useRef(view);
   viewRef.current = view;
   const powerRef = useRef(power);
   powerRef.current = power;
-  const current = GAMES.find((g) => g.id === gameId) ?? null;
-  game.current = current;
 
-  useEffect(() => setBest(bestOf()), []);
-
-  // ── game loop ────────────────────────────────────────────────────────────────────────────
-  const clearInput = useCallback(() => {
-    const i = input.current;
-    i.holds.clear();
-    i.pointer.active = false;
-    i.drag = null;
-    i.swipe = null;
-  }, []);
-
-  const halt = useCallback(() => {
-    if (stopLoop.current) {
-      stopLoop.current();
-      stopLoop.current = null;
-      liveLoops--;
-    }
-    clearInput();
-  }, [clearInput]);
-
-  const saveBest = useCallback(() => {
-    const g = game.current;
-    if (!g || !state.current) return;
-    const b = commitBest(g.id, g.score(state.current));
-    setBest((prev) => (prev[g.id] === b ? prev : { ...prev, [g.id]: b }));
-  }, []);
-
-  // canvas backing store follows the size the picture is actually drawn at (letterboxed), DPR ≤ 2
-  const fit = useCallback(() => {
-    const c = canvas.current;
-    const g = game.current;
-    if (!c || !g) return null;
-    const r = c.getBoundingClientRect();
-    const shown = Math.min(r.width, (r.height * g.W) / g.H);
-    const w = Math.max(g.W, Math.round(shown * Math.min(devicePixelRatio || 1, 2)));
-    const h = Math.round((w * g.H) / g.W);
-    if (c.width !== w || c.height !== h) {
-      c.width = w;
-      c.height = h;
-    }
-    const ctx = c.getContext("2d");
-    ctx.setTransform(w / g.W, 0, 0, h / g.H, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-    return ctx;
-  }, []);
-
-  const draw = useCallback(() => {
-    const g = game.current;
-    const ctx = fit();
-    if (!ctx || !g) return;
-    if (state.current) return g.render(ctx, state.current);
-    // attract frame: the game's own opening layout (fixed seed), dimmed, waiting for Start
-    g.render(ctx, g.create(7));
-    ctx.save();
-    ctx.fillStyle = "rgba(10, 12, 8, 0.62)";
-    ctx.fillRect(0, 0, g.W, g.H);
-    ctx.fillStyle = "#f0d29e";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = '500 30px "IBM Plex Mono", monospace';
-    ctx.fillText(g.title.toUpperCase(), g.W / 2, g.H / 2 - 20);
-    ctx.font = '400 18px "IBM Plex Mono", monospace';
-    ctx.fillText("TAP TO START", g.W / 2, g.H / 2 + 20);
-    ctx.restore();
-  }, [fit]);
-
-  const run = useCallback(() => {
-    const g = game.current;
-    if (!g || !state.current) return;
-    halt(); // also clears inputs: nothing held before a pause carries into the resume
-    const ctx = fit();
-    let acc = 0; // a fresh accumulator: time spent paused is never simulated
-    let since = 0;
-    let shown = g.label(state.current);
-    setLabel(shown);
-    liveLoops++;
-    stopLoop.current = addLoop((_, dt) => {
-      const s = state.current;
-      const i = input.current;
-      acc = Math.min(acc + dt, STEP * 5);
-      while (acc >= STEP) {
-        acc -= STEP;
-        g.update(s, STEP, i);
-        i.pressed.clear();
-      }
-      g.render(ctx, s);
-      const st = g.status(s);
-      since += dt * 1000;
-      if (since >= LABEL_MS || st !== "playing") {
-        since = 0;
-        const l = g.label(s);
-        if (l !== shown) setLabel((shown = l));
-      }
-      if (st !== "playing") {
-        halt();
-        saveBest();
-        sfx(st === "won" ? "blip" : "thud");
-        setStatus(st);
-        setAnnounce(`${g.title}: ${g.label(s)}`);
-      }
-    });
-    setStatus("playing");
-  }, [fit, halt, saveBest]);
-
-  const start = useCallback(() => {
-    const g = game.current;
-    if (!g) return;
-    saveBest(); // a restart keeps the score the last run reached
-    state.current = g.create((Math.random() * 2 ** 31) | 0);
-    run();
-    setAnnounce(`${g.title} started.`);
-  }, [run, saveBest]);
-
-  const pause = useCallback(() => {
-    if (statusRef.current !== "playing") return;
-    halt();
-    setStatus("paused");
-    setAnnounce("Paused.");
-  }, [halt]);
-
-  const resume = useCallback(() => {
-    if (statusRef.current !== "paused") return;
-    run();
-    setAnnounce("Resumed.");
-  }, [run]);
+  // spoken once per event (started, paused, finished), never per frame
+  useEffect(() => {
+    if (!current) return;
+    if (status === "playing") setAnnounce(`${current.title} started.`);
+    else if (status === "paused") setAnnounce("Paused.");
+    else if (status === "won" || status === "lost") setAnnounce(`${current.title}: ${label} ${a.note}`.trim());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
 
   const openGame = (g) => {
-    sfx("click");
-    halt();
-    state.current = null;
-    setGameId(g.id);
-    setStatus("ready");
-    setLabel("");
+    a.open(g);
     setAnnounce(`${g.title}. ${TOUCH_HELP[g.id] ?? g.help}`);
     setView("game");
   };
-
   const leaveGame = useCallback(() => {
-    saveBest();
-    halt();
-    state.current = null;
-    setStatus("ready");
+    a.leave();
     setView("arcade");
-  }, [halt, saveBest]);
+  }, [a.leave]);
+  // the racer's throttle assist can be switched while driving
+  const toggleAssist = () => {
+    const next = !assist;
+    setAssist(next);
+    if (a.state.current && "assist" in a.state.current) a.state.current.assist = next;
+  };
 
   // ── power ────────────────────────────────────────────────────────────────────────────────
   const powerOn = () => {
@@ -255,80 +116,48 @@ export default function PocketCRT() {
     if (powerRef.current === "off") return;
     sfx("power");
     clearTimeout(bootTimer.current);
-    saveBest();
-    halt();
-    state.current = null;
-    setGameId(null);
-    setStatus("ready");
+    a.leave();
     setView("home");
     setPower("off");
     setAnnounce("");
     // the screen control gets the focus back (it is the only thing left on the glass)
     requestAnimationFrame(() => powerBtn.current?.focus({ preventScroll: true }));
-  }, [halt, saveBest]);
+  }, [a.leave]);
 
   // the screen takes the focus when it changes (the control that was tapped has usually gone)
   useEffect(() => {
     if (power !== "on") return;
     const g = glass.current;
-    const target = view === "game" ? canvas.current : view === "terminal" ? termLog.current : g?.querySelector("button");
+    const target = view === "game" ? canvas.current : view === "terminal" ? termLog.current : g?.querySelector("button, [tabindex]");
     target?.focus({ preventScroll: true });
-  }, [power, view, gameId]);
+  }, [power, view, a.gameId]);
 
   // the idle or paused frame: when a game opens, when it stops, and whenever the glass resizes
   useEffect(() => {
     if (view !== "game" || !current) return undefined;
-    draw();
+    a.draw("TAP TO START");
     // a running game keeps drawing itself: it only needs its backing store refitted
-    const ro = new ResizeObserver(() => (statusRef.current === "playing" ? fit() : draw()));
+    const ro = new ResizeObserver(() => (a.statusRef.current === "playing" ? a.fit() : a.draw("TAP TO START")));
     if (canvas.current) ro.observe(canvas.current);
-    document.fonts?.ready.then(() => statusRef.current === "ready" && viewRef.current === "game" && draw());
+    document.fonts?.ready.then(() => a.statusRef.current === "ready" && viewRef.current === "game" && a.draw("TAP TO START"));
     return () => ro.disconnect();
-  }, [view, current, draw, status]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, current, status]);
 
-  // nothing runs unseen: a hidden tab, a blurred window or the machine scrolled away pauses it;
-  // unmounting (a change of cut, a failed scene) stops everything
+  // a machine scrolled out of sight pauses its game (hidden tab and blur are the controller's)
   useEffect(() => {
-    const onHide = () => document.hidden && pause();
-    const onBlur = () => {
-      clearInput();
-      pause();
-    };
-    document.addEventListener("visibilitychange", onHide);
-    addEventListener("blur", onBlur);
-    addEventListener("pagehide", onBlur);
-    const io = new IntersectionObserver(([e]) => !e.isIntersecting && pause(), { threshold: 0.05 });
+    const io = new IntersectionObserver(([e]) => !e.isIntersecting && a.pause(), { threshold: 0.05 });
     if (root.current) io.observe(root.current);
-    return () => {
-      document.removeEventListener("visibilitychange", onHide);
-      removeEventListener("blur", onBlur);
-      removeEventListener("pagehide", onBlur);
-      io.disconnect();
-    };
-  }, [pause, clearInput]);
-  useEffect(
-    () => () => {
-      clearTimeout(bootTimer.current);
-      saveBest();
-      halt();
-    },
-    [halt, saveBest],
-  );
+    return () => io.disconnect();
+  }, [a.pause]);
+  useEffect(() => () => clearTimeout(bootTimer.current), []);
 
   // read-only probe for automated tests; nothing here can change state
+  const probeRef = useRef(a.probe);
+  probeRef.current = a.probe;
   useEffect(() => {
     if (!navigator.webdriver) return undefined;
-    window.__pocketArcade = () => ({
-      power: powerRef.current,
-      view: viewRef.current,
-      game: game.current?.id ?? null,
-      status: statusRef.current,
-      loops: liveLoops,
-      score: game.current && state.current ? game.current.score(state.current) : null,
-      held: [...input.current.held].sort(),
-      pointer: { ...input.current.pointer },
-      state: state.current ? JSON.parse(JSON.stringify(state.current)) : null,
-    });
+    window.__pocketArcade = () => ({ power: powerRef.current, view: viewRef.current, ...probeRef.current(), loops: arcadeLoops() });
     return () => delete window.__pocketArcade;
   }, []);
 
@@ -343,96 +172,8 @@ export default function PocketCRT() {
       else powerOff();
       return;
     }
-    if (view !== "game" || !current) return;
-    const k = e.key.toLowerCase();
-    const onControl = e.target.closest("button");
-    if (onControl && (k === "enter" || k === " ")) return; // the button's own activation
-    if (k === "p" || (k === " " && !current.touch.includes("fire"))) {
-      e.preventDefault();
-      if (e.repeat) return;
-      if (status === "playing") pause();
-      else if (status === "paused") resume();
-      else if (status === "ready") start();
-      return;
-    }
-    if (status === "ready" && (k === "enter" || k === " ")) {
-      e.preventDefault();
-      return start();
-    }
-    const name = k === " " ? "fire" : KEYS[k];
-    if (!name || status !== "playing") return;
-    e.preventDefault();
-    if (!e.repeat) input.current.holds.press(name, `key:${k}`);
+    if (view === "game") a.keyDown(e);
   };
-  const onKeyUp = (e) => {
-    const k = e.key.toLowerCase();
-    const name = k === " " ? "fire" : KEYS[k];
-    if (name) input.current.holds.release(name, `key:${k}`);
-  };
-
-  // ── pointer on the glass: drag to steer (flicks for the four-way game) ───────────────────
-  const onCanvasPointer = (e) => {
-    const g = current;
-    const i = input.current;
-    if (!g) return;
-    if (e.type === "pointerdown") {
-      if (status === "ready") return start();
-      if (status !== "playing" || i.drag !== null) return;
-      e.preventDefault();
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch {
-        /* a synthetic or already-released pointer: steering still works without capture */
-      }
-      i.drag = e.pointerId;
-      if (g.touch.length === 4 && e.pointerType !== "mouse") i.swipe = { x: e.clientX, y: e.clientY };
-      else Object.assign(i.pointer, toLogical(e.currentTarget.getBoundingClientRect(), g.W, g.H, e.clientX, e.clientY), { active: true });
-      return;
-    }
-    if (e.pointerId !== i.drag) return;
-    if (e.type === "pointermove") {
-      if (i.swipe) {
-        const dir = swipeDir(e.clientX - i.swipe.x, e.clientY - i.swipe.y);
-        if (dir) {
-          i.pressed.add(dir);
-          i.swipe = { x: e.clientX, y: e.clientY };
-        }
-      } else if (i.pointer.active) Object.assign(i.pointer, toLogical(e.currentTarget.getBoundingClientRect(), g.W, g.H, e.clientX, e.clientY));
-      return;
-    }
-    // pointerup, pointercancel, lostpointercapture
-    i.drag = null;
-    i.swipe = null;
-    i.pointer.active = false;
-  };
-
-  // ── the pad: hold to keep steering; every finger and key owns its own press ─────────────
-  const hold = (name) => ({
-    onPointerDown: (e) => {
-      e.preventDefault();
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch {
-        /* see above */
-      }
-      if (statusRef.current === "ready") start();
-      if (statusRef.current === "paused") return;
-      input.current.holds.press(name, e.pointerId);
-    },
-    onPointerUp: (e) => input.current.holds.release(name, e.pointerId),
-    onPointerCancel: (e) => input.current.holds.release(name, e.pointerId),
-    onLostPointerCapture: (e) => input.current.holds.release(name, e.pointerId),
-    onKeyDown: (e) => {
-      if (e.key !== "Enter" && e.key !== " ") return;
-      e.preventDefault();
-      if (e.repeat) return;
-      if (statusRef.current === "ready") start();
-      input.current.holds.press(name, "key:button");
-    },
-    onKeyUp: (e) => (e.key === "Enter" || e.key === " ") && input.current.holds.release(name, "key:button"),
-    onBlur: () => input.current.holds.release(name, "key:button"),
-    onContextMenu: (e) => e.preventDefault(),
-  });
 
   // ── terminal ─────────────────────────────────────────────────────────────────────────────
   const command = (cmd) => {
@@ -454,6 +195,7 @@ export default function PocketCRT() {
   const open = power !== "off";
   const on = power === "on";
   const playing = status === "playing";
+  const sel = projects[file] ?? projects[0];
 
   return (
     <div
@@ -462,7 +204,7 @@ export default function PocketCRT() {
       data-power={power}
       data-view={on ? view : undefined}
       onKeyDown={onKeyDown}
-      onKeyUp={onKeyUp}
+      onKeyUp={a.keyUp}
     >
       <div className="pocket-crt-view">
         <div className="pocket-crt-camera">
@@ -497,21 +239,16 @@ export default function PocketCRT() {
                   <span>WORKSHOP/OS</span>
                   <span>{person.firstName.toUpperCase()}</span>
                 </p>
-                <div className="pocket-os-grid" role="group" aria-label="Programs">
-                  <button type="button" onClick={() => go("terminal")}>
-                    <span className="pocket-os-glyph" aria-hidden="true">
-                      &gt;_
-                    </span>
-                    Terminal
-                  </button>
-                  <button type="button" onClick={() => go("arcade")}>
-                    <span className="pocket-os-glyph" aria-hidden="true">
-                      ▦
-                    </span>
-                    Arcade
-                  </button>
+                <div className="pocket-os-grid is-programs" role="group" aria-label="Programs">
+                  {PROGRAMS.map((pr) => (
+                    <button key={pr.id} type="button" data-program={pr.id} onClick={() => go(pr.id)}>
+                      <span className="pocket-os-glyph" aria-hidden="true">
+                        {pr.glyph}
+                      </span>
+                      {pr.label}
+                    </button>
+                  ))}
                 </div>
-                <p className="pocket-os-foot">640K OK · 2 programs</p>
               </div>
             )}
 
@@ -519,13 +256,13 @@ export default function PocketCRT() {
               <div className="pocket-os">
                 <p className="pocket-os-bar">
                   <span>ARCADE</span>
-                  <span>{GAMES.length} games</span>
+                  <span>{a.games.length} games</span>
                 </p>
                 <div className="pocket-os-grid is-games" role="group" aria-label="Games">
-                  {GAMES.map((g) => (
+                  {a.games.map((g) => (
                     <button key={g.id} type="button" data-game={g.id} onClick={() => openGame(g)}>
                       {g.title}
-                      <small>Best {best[g.id] ?? 0}</small>
+                      <small>Best {a.best[g.id] ?? 0}</small>
                     </button>
                   ))}
                 </div>
@@ -551,6 +288,39 @@ export default function PocketCRT() {
               </div>
             )}
 
+            {/* C:\CASEFILES: every real project as a directory entry; the bench shows the chosen one */}
+            {on && view === "files" && (
+              <div className="pocket-os">
+                <p className="pocket-os-bar">
+                  <span>C:\CASEFILES</span>
+                  <span>{projects.length} files</span>
+                </p>
+                <ul className="pocket-dir" aria-label="Case files">
+                  {projects.map((f, i) => (
+                    <li key={f.slug}>
+                      <button type="button" aria-pressed={i === file} onClick={() => setFile(i)}>
+                        <span>{fileName(f.slug)}</span>
+                        <span>{f.featured ? "DOC" : "TXT"}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {on && view === "readme" && (
+              <div className="pocket-term pocket-readme" tabIndex={0} role="document" aria-label="README.TXT">
+                <p className="pocket-tl pocket-tl-cmd">README.TXT</p>
+                <p className="pocket-tl">
+                  This machine belongs to {person.name}, {person.role.toLowerCase()}, {person.location}.
+                </p>
+                <p className="pocket-tl">{about.body[1]}</p>
+                <p className="pocket-tl">TERMINAL answers a few plain commands. ARCADE holds four small original games. CASE FILES lists the real projects.</p>
+                <p className="pocket-tl">{person.availability}.</p>
+                <p className="pocket-tl pocket-tl-sys">-- end of file --</p>
+              </div>
+            )}
+
             {on && view === "game" && current && (
               <canvas
                 ref={canvas}
@@ -560,12 +330,7 @@ export default function PocketCRT() {
                 tabIndex={0}
                 role="img"
                 aria-label={`${current.title} playfield. ${current.help}`}
-                onPointerDown={onCanvasPointer}
-                onPointerMove={onCanvasPointer}
-                onPointerUp={onCanvasPointer}
-                onPointerCancel={onCanvasPointer}
-                onLostPointerCapture={onCanvasPointer}
-                onContextMenu={(e) => e.preventDefault()}
+                {...a.canvasPointer}
               />
             )}
           </div>
@@ -577,77 +342,105 @@ export default function PocketCRT() {
       {/* the controls sit on the bench under the monitor; the rest of the painting shows below them */}
       {open && (
         <div className="pocket-crt-under">
-        <div className="pocket-crt-deck" role="group" aria-label="Computer controls">
-          {on && view === "game" && current && (
-            <>
-              <p className="pocket-deck-status">
-                <span className="pocket-deck-label">
-                  {status === "ready" ? current.blurb : status === "paused" ? `Paused. ${label}` : label}
-                </span>
-                <span className="pocket-deck-best">Best {best[current.id] ?? 0}</span>
-              </p>
-              <div className={`pocket-pad pocket-pad-${current.touch.length}`} role="group" aria-label="Game controls">
-                {current.touch.map((name) => {
-                  const p = padLabel(current, name);
-                  return (
-                    <button key={name} type="button" className="pocket-pad-btn" data-control={name} aria-label={`Hold: ${p.label}`} {...hold(name)}>
-                      {p.glyph}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
-
-          {on && view === "terminal" && (
-            <div className="pocket-deck-row is-chips" role="group" aria-label="Commands">
-              {COMMAND_CHIPS.map((c) => (
-                <button key={c} type="button" onClick={() => command(c)}>
-                  {c}
-                </button>
-              ))}
-              <button type="button" onClick={() => command("clear")}>
-                clear
-              </button>
-            </div>
-          )}
-
-          <div className="pocket-deck-row">
+          <div className="pocket-crt-deck" role="group" aria-label="Computer controls">
             {on && view === "game" && current && (
               <>
-                {/* one button for the whole life of a game (Start → Pause ⇄ Resume → Restart), so
-                    the keyboard focus that pressed it is never left on a control that vanished */}
-                <button type="button" className="is-primary" onClick={playing ? pause : status === "paused" ? resume : start}>
-                  {status === "ready" ? "Start" : playing ? "Pause" : status === "paused" ? "Resume" : "Restart"}
-                </button>
-                {(playing || status === "paused") && (
-                  <button type="button" onClick={start}>
-                    Restart
-                  </button>
-                )}
-                <button type="button" onClick={leaveGame}>
-                  Games
-                </button>
+                <p className="pocket-deck-status">
+                  <span className="pocket-deck-label">
+                    {status === "ready" ? current.blurb : status === "paused" ? `Paused. ${label}` : `${label} ${a.note}`.trim()}
+                  </span>
+                  <span className="pocket-deck-best">Best {a.best[current.id] ?? 0}</span>
+                </p>
+                <div className={`pocket-pad pocket-pad-${current.touch.length}`} role="group" aria-label="Game controls">
+                  {current.touch.map((name) => (
+                    <button key={name} type="button" className="pocket-pad-btn" data-control={name} aria-label={`Hold: ${padName(current, name)}`} {...a.hold(name)}>
+                      {padGlyph(current, name) === "●" ? "Fire" : padGlyph(current, name)}
+                    </button>
+                  ))}
+                </div>
               </>
             )}
-            {on && (view === "terminal" || view === "arcade") && (
-              <button type="button" onClick={() => go("home")}>
-                Home
-              </button>
-            )}
-            <button type="button" className="pocket-deck-off" onClick={powerOff}>
-              Power off
-            </button>
-          </div>
 
-          {on && view === "game" && current && <p className="pocket-deck-help">{TOUCH_HELP[current.id] ?? current.help}</p>}
-          {on && view === "home" && <p className="pocket-deck-help">Terminal answers a few plain commands. Arcade holds four small original games.</p>}
-          {on && view === "arcade" && <p className="pocket-deck-help">Pick a game on the screen. Best scores stay in this browser.</p>}
-          {on && view === "terminal" && <p className="pocket-deck-help">Tap a command. The answers come from this site's own data.</p>}
-          <p className="sr-only" role="status">
-            {announce}
-          </p>
-        </div>
+            {on && view === "terminal" && (
+              <div className="pocket-deck-row is-chips" role="group" aria-label="Commands">
+                {COMMAND_CHIPS.map((c) => (
+                  <button key={c} type="button" onClick={() => command(c)}>
+                    {c}
+                  </button>
+                ))}
+                <button type="button" onClick={() => command("clear")}>
+                  clear
+                </button>
+              </div>
+            )}
+
+            {on && view === "files" && (
+              <div className="pocket-deck-file" aria-live="polite">
+                <p className="pocket-deck-file-title">{sel.title}</p>
+                <p className="pocket-deck-file-meta">
+                  {sel.kind}
+                  {sel.status ? ` · ${sel.status}` : ""}
+                </p>
+                <p>{sel.summary}</p>
+                <p className="pocket-deck-file-links">
+                  <a href={`#file-${sel.slug}`}>Open in the archives</a>
+                  {sel.live && <PocketLink href={sel.live}>Live site</PocketLink>}
+                  {sel.github && <PocketLink href={sel.github}>Source</PocketLink>}
+                </p>
+              </div>
+            )}
+
+            {on && view === "readme" && (
+              <p className="pocket-deck-file-links">
+                <a href={site.resume} download>
+                  RESUME.PDF
+                </a>
+                <a href="#archives">The archives</a>
+                <a href="#epilogue">Contact</a>
+              </p>
+            )}
+
+            <div className="pocket-deck-row">
+              {on && view === "game" && current && (
+                <>
+                  {/* one button for the whole life of a game (Start → Pause ⇄ Resume → Restart), so
+                      the keyboard focus that pressed it is never left on a control that vanished */}
+                  <button type="button" className="is-primary" onClick={a.toggle}>
+                    {status === "ready" ? "Start" : playing ? "Pause" : status === "paused" ? "Resume" : "Restart"}
+                  </button>
+                  {(playing || status === "paused") && (
+                    <button type="button" onClick={a.start}>
+                      Restart
+                    </button>
+                  )}
+                  {current.id === "retro-grand-prix" && (
+                    <button type="button" aria-pressed={assist} onClick={toggleAssist}>
+                      Auto gas
+                    </button>
+                  )}
+                  <button type="button" onClick={leaveGame}>
+                    Games
+                  </button>
+                </>
+              )}
+              {on && view !== "home" && view !== "game" && (
+                <button type="button" onClick={() => go("home")}>
+                  Home
+                </button>
+              )}
+              <button type="button" className="pocket-deck-off" onClick={powerOff}>
+                Power off
+              </button>
+            </div>
+
+            {on && view === "game" && current && <p className="pocket-deck-help">{TOUCH_HELP[current.id] ?? current.help}</p>}
+            {on && view === "home" && <p className="pocket-deck-help">Four programs, as on the big screen: a terminal, four small original games, the case files and a read-me.</p>}
+            {on && view === "arcade" && <p className="pocket-deck-help">Pick a game on the screen. Best scores stay in this browser. Sounds play only if sound is on.</p>}
+            {on && view === "terminal" && <p className="pocket-deck-help">Tap a command. The answers come from this site's own data.</p>}
+            <p className="sr-only" role="status">
+              {announce}
+            </p>
+          </div>
         </div>
       )}
     </div>

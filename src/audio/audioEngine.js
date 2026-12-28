@@ -11,6 +11,7 @@
 //
 // Graph: sources → [music: loop → lowpass → ambience → duck] / [sfx] → master (volume) → limiter.
 import { createStore, storage, KEYS } from "../lib/store.js";
+import { createArcadeAudio } from "./arcadeAudio.js";
 
 const BASE = "/the-unfinished/audio";
 const SRC = { leader: `${BASE}/film-leader.mp3`, score: `${BASE}/unfinished-score.mp3` };
@@ -95,12 +96,17 @@ function graph() {
   const ambience = ctx.createGain();
   ambience.gain.value = SCENES[scene].gain;
   const duck = ctx.createGain();
-  musicBus.connect(lowpass).connect(ambience).connect(duck).connect(master);
+  const gameDuck = ctx.createGain(); // the score steps back while a game is being played
+  musicBus.connect(lowpass).connect(ambience).connect(duck).connect(gameDuck).connect(master);
 
   const sfxBus = ctx.createGain();
   sfxBus.gain.value = SFX_GAIN;
   sfxBus.connect(master);
-  return { master, musicBus, lowpass, ambience, duck, sfxBus };
+  // arcade effects are short and quiet by design: their own trim, then the shared SFX bus
+  const arcadeBus = ctx.createGain();
+  arcadeBus.gain.value = 1.8;
+  arcadeBus.connect(sfxBus);
+  return { master, musicBus, lowpass, ambience, duck, gameDuck, sfxBus, arcadeBus };
 }
 
 function load(name) {
@@ -257,6 +263,7 @@ export async function enableSound({ music: withMusic = true } = {}) {
 export function disableSound() {
   if (audioStore.get().on) audioStore.set((s) => ({ ...s, on: false }));
   if (!ctx) return;
+  arcade?.stopAll();
   stopLeader();
   stopMusic(0.3);
   ramp(nodes.master.gain, 0, 0.25);
@@ -339,6 +346,22 @@ export function sfx(name) {
   d.linearRampToValueAtTime(1, now + 0.45);
 }
 
+// ── arcade ────────────────────────────────────────────────────────────────────────────────
+// Reactive effects for the four games (arcadeAudio.js): procedural, on this same context and
+// SFX bus, only once the visitor has turned sound on. Never a second soundtrack or context.
+let arcade = null;
+/** The arcade effects instance, or null until sound has been enabled. */
+export function arcadeAudio() {
+  if (!ctx || !nodes) return null;
+  if (!arcade) arcade = createArcadeAudio(ctx, nodes.arcadeBus, () => audioStore.get().on && !document.hidden);
+  return arcade;
+}
+/** Lower the score about 5 dB while a game is actually running; restore it when it stops. */
+export function duckForGame(on) {
+  if (!ctx || !nodes) return;
+  ramp(nodes.gameDuck.gain, on ? 10 ** (-5 / 20) : 1, 0.4);
+}
+
 /** Chapter ambience: reshape the score for the room the story is in. */
 export function setScene(id) {
   if (!SCENES[id] || id === scene) return;
@@ -352,8 +375,10 @@ export function setScene(id) {
 if (isBrowser) {
   document.addEventListener("visibilitychange", () => {
     if (!ctx) return;
-    if (document.hidden) ctx.suspend();
-    else if (audioStore.get().on) ctx.resume();
+    if (document.hidden) {
+      arcade?.stopAll(); // no engine note or effect is left hanging in a background tab
+      ctx.suspend();
+    } else if (audioStore.get().on) ctx.resume();
   });
   loadVolume();
   // read-only probe for automated tests; nothing here can change state
@@ -364,6 +389,8 @@ if (isBrowser) {
       scene,
       music: music.playing && !!ctx && ctx.currentTime >= music.startAt, // audible, not just scheduled
       voices: ctx ? music.sources.filter((s) => s.end > ctx.currentTime).length : 0, // 1, or 2 during the loop crossfade
+      arcade: arcade ? { voices: arcade.voiceCount(), engine: arcade.engineOn(), cues: arcade.played?.() ?? null } : null,
+      gameDuck: nodes ? Number(nodes.gameDuck.gain.value.toFixed(3)) : null,
       leaderCues: leader.sources.length,
       lowpass: nodes ? Math.round(nodes.lowpass.frequency.value) : null,
       master: nodes ? Number(nodes.master.gain.value.toFixed(3)) : null,

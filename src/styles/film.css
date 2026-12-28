@@ -523,3 +523,12 @@ html.cine body {
   border-bottom: 1px solid rgba(232, 221, 197, 0.25);
   font-size: 0.9rem;
 }
+
+/* The film's document is driven by its scroll position: stages are pinned and their contents
+   change in place (a game ends, a window opens, a page turns). Browser scroll anchoring reads
+   those changes as content moving and "corrects" the scroll position by hundreds of pixels, which
+   walks the camera away from whatever is being used. The film opts out; nothing in it relies on it. */
+html.cine,
+html.cine body {
+  overflow-anchor: none;
+}

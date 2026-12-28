@@ -684,7 +684,9 @@ html.cine .journal-open .hotspot-label {
   --tube: #0d0e09;
   position: absolute;
   inset: 0;
-  padding: 26px 28px 22px;
+  /* the tube face has round corners: the picture is laid out well inside them, so no window
+     corner or button is ever shaved by the curve of the glass */
+  padding: 32px 36px 31px;
   display: flex;
   flex-direction: column;
   background: radial-gradient(ellipse at 50% 45%, #17170f, var(--tube) 82%);
@@ -1345,7 +1347,11 @@ html:not(.cine) .os-title {
 }
 
 .arcade-status {
-  min-height: 2.6em;
+  /* always two lines tall, whatever the game has to say: the buttons under it never move
+     or get pushed past the edge of the glass */
+  flex: none;
+  height: 2.9em;
+  overflow: hidden;
   margin: 4px 0 0;
   font-size: 11px;
   color: #c9a877;

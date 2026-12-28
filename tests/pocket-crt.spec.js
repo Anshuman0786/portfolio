@@ -2,7 +2,7 @@
 // that moves into the glass on a single tap, a terminal, and the four real games on touch
 // controls. Read-only state comes from window.__pocketArcade (webdriver only).
 import { test, expect } from "@playwright/test";
-import { POCKET_SIZES, phone, watchErrors, under, settled, arcade, powerOn, openGame, touches, centre } from "./helpers.js";
+import { POCKET_SIZES, phone, watchErrors, under, settled, arcade, powerOn, openGame, touches, centre, skipIntro, sceneAt } from "./helpers.js";
 import { person, skills, projects, socials } from "../src/content.js";
 import { GAMES } from "../src/arcade/games/index.js";
 
@@ -54,7 +54,7 @@ for (const [width, height] of POCKET_SIZES) {
       await expect(crt(page)).toHaveClass(/is-open/);
       await expect(crt(page)).toHaveAttribute("data-power", "on", { timeout: 1500 });
       await settled(page);
-      await expect(page.locator(".pocket-os-grid button")).toHaveText([/Terminal/, /Arcade/]);
+      await expect(page.locator(".pocket-os-grid button")).toHaveText([/Terminal/, /Arcade/, /Case Files/, /Read Me/]);
       await expect(page.locator(".pocket-os-grid button").first()).toBeFocused();
       // the page below did not move when the machine opened (upright: the stage keeps its height)
       if (!landscape) expect(Math.abs((await docTop(".pocket-skills")) - skillsBefore)).toBeLessThanOrEqual(1);
@@ -135,7 +135,7 @@ test.describe("activation and camera", () => {
     const on = async () => {
       await expect(crt(page)).toHaveAttribute("data-power", /boot|on/, { timeout: 250 });
       await expect(crt(page)).toHaveAttribute("data-power", "on", { timeout: 1500 });
-      await expect(page.locator(".pocket-os-grid button")).toHaveCount(2);
+      await expect(page.locator(".pocket-os-grid button")).toHaveCount(4);
     };
     const off = async () => {
       await btn(page, "Power off").tap();
@@ -173,7 +173,7 @@ test.describe("activation and camera", () => {
     await page.waitForTimeout(150);
     await page.touchscreen.tap(c.x, c.y); // an impatient second tap, mid-move
     await expect(crt(page)).toHaveAttribute("data-power", "on", { timeout: 1500 });
-    await expect(page.locator(".pocket-os-grid button")).toHaveCount(2);
+    await expect(page.locator(".pocket-os-grid button")).toHaveCount(4);
     expect((await arcade(page)).view).toBe("home");
   });
 
@@ -424,45 +424,85 @@ test.describe("arcade", () => {
   });
 });
 
+// take the racer from its Start screen through the circuit menu and the lights to the race
+async function startRace(page, { circuit = 0 } = {}) {
+  await openGame(page, "Retro Grand Prix");
+  await btn(page, "Start").tap();
+  await expect.poll(async () => (await arcade(page)).state?.phase).toBe("select");
+  for (let i = 0; i < circuit; i++) await pad(page, "right").tap();
+  await pad(page, "up").tap(); // Gas starts
+  await expect.poll(async () => (await arcade(page)).state.phase, { timeout: 8000 }).toBe("race");
+}
+
 test.describe("Retro Grand Prix", () => {
   test.use(phone(390, 844));
 
-  test("position, lap, damage and score are shown; steering holds; brake and steering work together", async ({ page }) => {
+  test("circuit menu in the glass, lights, then a real race: gas, brake, steering, gears, HUD", async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = watchErrors(page);
     await page.goto("/#workshop");
     await openGame(page, "Retro Grand Prix");
-    await expect(pad(page, "down")).toHaveText("Brake");
+    await expect(page.locator(".pocket-pad-btn")).toHaveText(["◀", "▶", "Brake", "Gas"]);
     await expect(pad(page, "down")).toHaveAttribute("aria-label", "Hold: Brake");
+    await expect(pad(page, "up")).toHaveAttribute("aria-label", "Hold: Gas");
     await expect(pad(page, "left")).toHaveAttribute("aria-label", "Hold: Left");
     await btn(page, "Start").tap();
-    await expect(page.locator(".pocket-deck-label")).toHaveText(/^Position \d of 8\. Lap 1 of 3\. Damage \d of 3\. Score \d+\.$/);
-    // throttle is automatic
-    await expect.poll(async () => (await arcade(page)).state.speed).toBeGreaterThan(120);
-    const t = await touches(page);
-    const left = await centre(pad(page, "left"));
-    const brake = await centre(pad(page, "down"));
-    const right = await centre(pad(page, "right"));
+    // the menu is drawn by the game itself, inside the glass: three original circuits, two modes
+    await expect.poll(async () => (await arcade(page)).state?.phase).toBe("select");
+    await expect(page.locator(".pocket-deck-label")).toHaveText(/^Choose a circuit: Dustline, 1 of 3\./);
+    await pad(page, "right").tap();
+    await expect(page.locator(".pocket-deck-label")).toHaveText(/Raincross, 2 of 3/);
+    await pad(page, "right").tap();
+    await expect(page.locator(".pocket-deck-label")).toHaveText(/Signal Ridge, 3 of 3/);
+    await pad(page, "down").tap();
+    await expect(page.locator(".pocket-deck-label")).toHaveText(/Mode: (time )?trial/i);
+    await pad(page, "down").tap();
+    await pad(page, "left").tap();
+    await pad(page, "left").tap();
+    await expect(page.locator(".pocket-deck-label")).toHaveText(/Dustline, 1 of 3.*Mode: race/);
+    // Gas starts: a grid, three lights, then go
+    await pad(page, "up").tap();
+    await expect.poll(async () => (await arcade(page)).state.phase).toBe("grid");
+    expect((await arcade(page)).state.rivals).toHaveLength(7);
+    await expect(page.locator(".pocket-deck-label")).toHaveText(/^On the grid at Dustline, position 8 of 8\./);
+    await expect.poll(async () => (await arcade(page)).state.phase, { timeout: 8000 }).toBe("race");
+    await expect(page.locator(".pocket-deck-label")).toHaveText(/^Position \d of 8\. Lap 1 of 3\. Gear \d\. Damage \d of 3\. Score \d+\.$/);
 
-    // hold left: the car keeps moving left for as long as the finger is down
+    // manual throttle: with Auto gas off the car only accelerates while Gas is held
+    await deck(page).getByRole("button", { name: "Auto gas" }).tap();
+    await expect(deck(page).getByRole("button", { name: "Auto gas" })).toHaveAttribute("aria-pressed", "false");
+    const t = await touches(page);
+    const gas = await centre(pad(page, "up"));
+    const brake = await centre(pad(page, "down"));
+    const left = await centre(pad(page, "left"));
+    const right = await centre(pad(page, "right"));
+    await t.start({ ...gas, id: 1 });
+    await expect.poll(async () => (await arcade(page)).held).toEqual(["up"]);
+    await expect.poll(async () => (await arcade(page)).state.speed, { timeout: 8000 }).toBeGreaterThan(150);
+    // gears shift up with speed, on their own
+    expect((await arcade(page)).state.gear).toBeGreaterThanOrEqual(2);
+    // steer while accelerating: two fingers, each on its own control
     const x0 = (await arcade(page)).state.x;
-    await t.start({ ...left, id: 1 });
-    await expect.poll(async () => (await arcade(page)).held).toEqual(["left"]);
-    await expect.poll(async () => (await arcade(page)).state.x).toBeLessThan(x0 - 25);
-    // a second finger brakes while the first still steers
-    await t.start({ ...left, id: 1 }, { ...brake, id: 2 });
-    await expect.poll(async () => (await arcade(page)).held).toEqual(["down", "left"]);
-    await expect.poll(async () => (await arcade(page)).state.speed).toBeLessThan(100);
-    // lifting the steering finger keeps the brake
-    await t.end({ ...left, id: 1 });
-    await expect.poll(async () => (await arcade(page)).held).toEqual(["down"]);
+    await t.start({ ...gas, id: 1 }, { ...left, id: 2 });
+    await expect.poll(async () => (await arcade(page)).held).toEqual(["left", "up"]);
+    await expect.poll(async () => (await arcade(page)).state.x).toBeLessThan(x0 - 12);
+    await t.end({ ...left, id: 2 });
+    await expect.poll(async () => (await arcade(page)).held).toEqual(["up"]);
+    const x1 = (await arcade(page)).state.x;
+    await t.start({ ...gas, id: 1 }, { ...right, id: 2 });
+    await expect.poll(async () => (await arcade(page)).state.x).toBeGreaterThan(x1 + 12);
+    await t.end();
+    // the brake is much stronger than lifting off
+    const v = (await arcade(page)).state.speed;
+    await t.start({ ...brake, id: 1 });
+    await expect.poll(async () => (await arcade(page)).state.speed).toBeLessThan(v * 0.5);
     await t.end();
     await expect.poll(async () => (await arcade(page)).held).toEqual([]);
-    // and the other way
-    const x1 = (await arcade(page)).state.x;
-    await t.start({ ...right, id: 1 });
-    await expect.poll(async () => (await arcade(page)).state.x).toBeGreaterThan(x1 + 25);
-    await t.end();
-
-    // steering by dragging on the glass while braking with a button
+    // Auto gas back on: the throttle is done for you, only steering is needed
+    await deck(page).getByRole("button", { name: "Auto gas" }).tap();
+    await expect(deck(page).getByRole("button", { name: "Auto gas" })).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(async () => (await arcade(page)).state.speed, { timeout: 8000 }).toBeGreaterThan(150);
+    // dragging on the glass steers toward the finger while a button is held
     const box = await page.locator(".pocket-crt-canvas").boundingBox();
     await t.start({ x: box.x + box.width * 0.5, y: box.y + box.height * 0.7, id: 1 });
     await expect.poll(async () => (await arcade(page)).pointer.active).toBe(true);
@@ -473,13 +513,12 @@ test.describe("Retro Grand Prix", () => {
     const a = await arcade(page);
     expect(a.held).toEqual([]);
     expect(a.pointer.active).toBe(false);
+    expect(errors).toEqual([]);
   });
 
   test("every way a press can end releases it: cancel, lost capture, blur, hidden tab", async ({ page }) => {
     await page.goto("/#workshop");
-    await openGame(page, "Retro Grand Prix");
-    await btn(page, "Start").tap();
-    await expect.poll(async () => (await arcade(page)).status).toBe("playing");
+    await startRace(page);
     const t = await touches(page);
     const left = pad(page, "left");
 
@@ -537,34 +576,39 @@ test.describe("Retro Grand Prix", () => {
     await expect(page.locator(".pocket-deck-label")).toHaveText(/^Paused\. Position/);
   });
 
-  test("a race is a race: laps count up or contact costs damage, and the result is announced once", async ({ page }) => {
-    test.setTimeout(120_000);
+  test("a race is a race: the car laps the circuit among moving rivals, and the result is announced once", async ({ page }) => {
+    test.setTimeout(150_000);
     await page.goto("/#workshop");
-    await openGame(page, "Retro Grand Prix");
-    await btn(page, "Start").tap();
-    // drive the centre line by dragging; rival traffic is real, so either the lap counter moves
-    // or a touch of wheels costs a damage pip
+    await startRace(page);
+    // steer by dragging toward the middle of the road; Auto gas does the throttle
     const box = await page.locator(".pocket-crt-canvas").boundingBox();
     const t = await touches(page);
     await t.start({ x: box.x + box.width * 0.5, y: box.y + box.height * 0.75 });
     const announced = new Set();
+    const first = await arcade(page);
     await expect
       .poll(
         async () => {
           const a = await arcade(page);
           announced.add(await deck(page).getByRole("status").textContent());
-          return a.status !== "playing" || a.state.lap >= 2 || a.state.damage >= 1;
+          return a.status !== "playing" || a.state.lap >= 2;
         },
-        { timeout: 60_000, intervals: [500] },
+        { timeout: 110_000, intervals: [1000] },
       )
       .toBe(true);
     const a = await arcade(page);
-    expect(a.state.dist).toBeGreaterThan(500);
-    expect(a.state.time).toBeGreaterThan(2);
+    expect(a.state.dist).toBeGreaterThan(first.state.dist + 2000);
+    expect(a.state.time).toBeGreaterThan(10);
     expect(a.state.rivals).toHaveLength(7);
+    // the rivals are racing too: every one of them has moved down the road
+    for (const [i, r] of a.state.rivals.entries()) expect(r.dist, `rival ${i}`).toBeGreaterThan(first.state.rivals[i].dist + 1000);
     expect(a.state.pos).toBeGreaterThanOrEqual(1);
     expect(a.state.pos).toBeLessThanOrEqual(8);
-    await expect(page.locator(".pocket-deck-label")).toHaveText(/(Position \d of 8\. Lap \d of 3\. Damage \d of 3\. Score \d+\.|Retired on lap|Chequered flag)/);
+    expect(a.state.gear).toBeGreaterThanOrEqual(1);
+    if (a.status === "playing") {
+      expect(a.state.lapTimes.length).toBeGreaterThanOrEqual(1); // a timed lap is on the board
+      await expect(page.locator(".pocket-deck-label")).toHaveText(/^Position \d of 8\. Lap 2 of 3\./);
+    }
     // the live region speaks on events (started, paused, finished), not every frame
     expect(announced.size).toBeLessThanOrEqual(2);
     expect(await page.locator(".pocket-deck-status").evaluate((el) => el.closest("[aria-live]")?.getAttribute("aria-live") ?? "none")).toBe("none");
@@ -773,7 +817,7 @@ test.describe("a phone on its side", () => {
     await settled(page);
     const glass = await viewportBox(page, page.locator(".pocket-crt-glass"));
     expect(glass.inside).toBe(true);
-    for (const control of ["left", "down", "right"]) {
+    for (const control of ["left", "right", "down", "up"]) {
       const v = await viewportBox(page, pad(page, control));
       expect(v.inside, control).toBe(true);
       expect(v.box.x).toBeGreaterThan(glass.box.x + glass.box.width); // beside the glass, not under it
@@ -781,10 +825,13 @@ test.describe("a phone on its side", () => {
     }
     await expect(btn(page, "Start")).toBeInViewport({ ratio: 1 });
     await btn(page, "Start").tap();
+    await pad(page, "up").tap();
+    await expect.poll(async () => (await arcade(page)).state.phase, { timeout: 8000 }).toBe("race");
     const t = await touches(page);
+    await expect.poll(async () => (await arcade(page)).state.speed, { timeout: 8000 }).toBeGreaterThan(80);
     const x0 = (await arcade(page)).state.x;
     await t.start({ ...(await centre(pad(page, "right"))), id: 1 });
-    await expect.poll(async () => (await arcade(page)).state.x).toBeGreaterThan(x0 + 20);
+    await expect.poll(async () => (await arcade(page)).state.x).toBeGreaterThan(x0 + 12);
     await t.end();
     // rotating upright mid-game keeps the machine on and the game paused or playing, never lost
     await page.setViewportSize({ width: 390, height: 844 });
@@ -794,5 +841,142 @@ test.describe("a phone on its side", () => {
     expect(a.game).toBe("retro-grand-prix");
     expect(a.loops).toBeLessThanOrEqual(1);
     await expect(page.locator(".pocket-crt-canvas")).toBeVisible();
+  });
+});
+
+test.describe("arcade sound", () => {
+  test.use(phone(390, 844));
+  const audio = (page) => page.evaluate(() => window.__unfinishedAudio?.());
+  const families = (cues) => [...new Set(Object.keys(cues ?? {}).map((k) => k.split(".")[0]))].sort();
+
+  test("sound off: games are silent and never create an audio context", async ({ page }) => {
+    const reqs = [];
+    page.on("request", (r) => /\.mp3$/.test(r.url()) && reqs.push(r.url()));
+    await page.goto("/#workshop");
+    for (const title of ["Snake", "Twin Signal"]) {
+      await openGame(page, title);
+      await btn(page, "Start").tap();
+      await page.waitForTimeout(1500);
+    }
+    const a = await audio(page);
+    expect(a.state).toBe("none");
+    expect(a.arcade).toBeNull();
+    expect(reqs).toEqual([]);
+  });
+
+  test("sound on: each of the four games has its own reactive cues; nothing is left sounding after a pause or an exit", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page);
+    await page.goto("/#workshop");
+    await page.getByRole("button", { name: "Sound off" }).tap();
+    await expect.poll(async () => (await audio(page)).state).toBe("running");
+    const cues = async () => (await audio(page)).arcade?.cues ?? {};
+    const t = await touches(page);
+
+    // Snake: a turn ticks, the wall thuds
+    await openGame(page, "Snake");
+    await t.start({ ...(await centre(pad(page, "up"))), id: 1 });
+    await t.end();
+    await expect.poll(async () => Object.keys(await cues())).toContain("snake.turn");
+    await expect.poll(async () => (await arcade(page)).status, { timeout: 8000 }).toBe("lost");
+    expect(Object.keys(await cues())).toEqual(expect.arrayContaining(["snake.hit", "snake.over"]));
+
+    // Twin Signal: the pulse clicks off the towers and walls
+    await openGame(page, "Twin Signal");
+    await btn(page, "Start").tap();
+    await expect.poll(async () => Object.keys(await cues()).filter((k) => k.startsWith("signal.")).length, { timeout: 15000 }).toBeGreaterThanOrEqual(1);
+
+    // Reel Breaker: the serve, then capsules breaking
+    await openGame(page, "Reel Breaker");
+    await pad(page, "fire").tap();
+    await expect.poll(async () => Object.keys(await cues())).toContain("breaker.serve");
+    await expect.poll(async () => Object.keys(await cues()).filter((k) => /^breaker\.(brick|bonus)$/.test(k)).length, { timeout: 15000 }).toBeGreaterThanOrEqual(1);
+
+    // Retro Grand Prix: the lights, go, then an engine note that exists only while racing
+    await openGame(page, "Retro Grand Prix");
+    await btn(page, "Start").tap();
+    await pad(page, "up").tap();
+    await expect.poll(async () => (await cues())["race.light"] ?? 0, { timeout: 8000 }).toBeGreaterThanOrEqual(3);
+    await expect.poll(async () => Object.keys(await cues()), { timeout: 8000 }).toContain("race.go");
+    await expect.poll(async () => (await audio(page)).arcade.engine, { timeout: 8000 }).toBe(true);
+    await expect.poll(async () => Object.keys(await cues()), { timeout: 15000 }).toContain("race.shift"); // gears, as the speed builds
+    // the score steps back while a game runs
+    await expect.poll(async () => (await audio(page)).gameDuck).toBeLessThan(0.7);
+    expect((await audio(page)).arcade.voices).toBeLessThanOrEqual(7);
+    // four distinct families of sound, not one beep everywhere
+    expect(families(await cues())).toEqual(["breaker", "race", "signal", "snake"]);
+
+    // pause: the engine note stops and the score comes back up; resume brings it back only then
+    await btn(page, "Pause").tap();
+    await expect.poll(async () => (await audio(page)).arcade.engine).toBe(false);
+    await expect.poll(async () => (await audio(page)).gameDuck).toBeGreaterThan(0.95);
+    await btn(page, "Resume").tap();
+    await expect.poll(async () => (await audio(page)).arcade.engine, { timeout: 8000 }).toBe(true);
+    // a hidden tab silences it
+    await setHidden(page, true);
+    expect((await audio(page)).arcade.engine).toBe(false);
+    await setHidden(page, false);
+    await page.waitForTimeout(300);
+    expect((await audio(page)).arcade.engine).toBe(false); // paused: nothing restarts by itself
+    // leaving the game, and muting, leave nothing behind
+    await btn(page, "Resume").tap();
+    await expect.poll(async () => (await audio(page)).arcade.engine, { timeout: 8000 }).toBe(true);
+    await btn(page, "Games").tap();
+    await expect.poll(async () => (await audio(page)).arcade.engine).toBe(false);
+    expect((await arcade(page)).loops).toBe(0);
+    await openGame(page, "Retro Grand Prix");
+    await btn(page, "Start").tap();
+    await pad(page, "up").tap();
+    await expect.poll(async () => (await audio(page)).arcade.engine, { timeout: 10000 }).toBe(true);
+    await page.getByRole("button", { name: "Sound on" }).tap();
+    await expect.poll(async () => (await audio(page)).arcade.engine).toBe(false);
+    const before = await cues();
+    await page.waitForTimeout(1500);
+    expect(await cues()).toEqual(before); // muted: the game plays on in silence
+    expect((await arcade(page)).status).toBe("playing");
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe("the wide film's arcade", () => {
+  test.use({ viewport: { width: 1366, height: 768 }, hasTouch: false, isMobile: false });
+
+  test("same controller, same sounds and the same race on the workshop CRT (keyboard)", async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = watchErrors(page);
+    await skipIntro(page);
+    await page.goto("/#workshop");
+    await page.locator(".topbar .sound-btn").click();
+    await expect.poll(() => page.evaluate(() => window.__unfinishedAudio().state)).toBe("running");
+    await sceneAt(page, "workshop", 0.3);
+    await page.getByRole("button", { name: "Use the computer" }).click();
+    await page.locator(".os-icon", { hasText: "Arcade" }).click();
+    await page.locator('.os .arcade-pick[data-game="retro-grand-prix"]').click();
+    await page.locator(".os").getByRole("button", { name: "Start", exact: true }).click();
+    const status = page.locator(".os .arcade-status");
+    await expect(status).toContainText("Choose a circuit: Dustline");
+    await page.keyboard.press("ArrowRight");
+    await expect(status).toContainText("Raincross");
+    await page.keyboard.press("ArrowUp"); // start
+    await expect(status).toContainText(/Position \d of 8\. Lap 1 of 3\. Gear \d/, { timeout: 10000 });
+    // manual throttle on the keyboard: W/Up accelerates, S/Down brakes
+    await page.keyboard.down("w");
+    await expect.poll(() => page.evaluate(() => window.__unfinishedAudio().arcade.engine), { timeout: 8000 }).toBe(true);
+    await expect.poll(() => page.evaluate(() => Object.keys(window.__unfinishedAudio().arcade.cues)), { timeout: 15000 }).toEqual(expect.arrayContaining(["race.light", "race.go", "race.shift"]));
+    await page.keyboard.up("w");
+    // the HUD text and the buttons stay inside the glass while the long status line is showing
+    const fit = await page.evaluate(() => {
+      const g = document.querySelector(".crt-screen").getBoundingClientRect();
+      return [...document.querySelectorAll(".os .arcade-row button, .os .arcade-canvas")].every((el) => {
+        const r = el.getBoundingClientRect();
+        return r.top >= g.top && r.bottom <= g.bottom - 4 && r.left >= g.left && r.right <= g.right;
+      });
+    });
+    expect(fit).toBe(true);
+    // Escape: game → arcade (paused for later) → desktop → room; the engine note is gone at once
+    await page.keyboard.press("Escape");
+    await expect(page.locator('.os .arcade-pick[data-game="retro-grand-prix"]')).toContainText("paused");
+    expect(await page.evaluate(() => window.__unfinishedAudio().arcade.engine)).toBe(false);
+    expect(errors).toEqual([]);
   });
 });

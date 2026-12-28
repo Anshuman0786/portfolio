@@ -57,32 +57,60 @@ for (const [width, height] of [
           }
           return [...new Set(out)];
         });
+      // and no control is shaved by the curve of the glass: each corner of each button is its own
+      const shaved = () =>
+        page.evaluate(() => {
+          const out = [];
+          for (const el of document.querySelectorAll(".crt-screen .os button, .crt-screen .os canvas")) {
+            const r = el.getBoundingClientRect();
+            if (!r.width || !r.height) continue;
+            const scroller = el.closest(".terminal-log, .os-readme-text, .os-dir, .os-preview");
+            if (scroller) continue;
+            for (const [x, y] of [[r.left + 1.5, r.top + 1.5], [r.right - 1.5, r.top + 1.5], [r.right - 1.5, r.bottom - 1.5], [r.left + 1.5, r.bottom - 1.5]]) {
+              const hit = document.elementFromPoint(x, y);
+              if (!hit || !(el === hit || el.contains(hit) || hit.closest(".os"))) out.push(el.textContent.trim().slice(0, 20) || el.className);
+            }
+          }
+          return [...new Set(out)];
+        });
       const check = async (label) => {
         expect(await cornerHit(), `${label}: corners`).toEqual([false, false, false, false]);
         expect(await inside(), `${label}: overflow`).toEqual([]);
+        expect(await shaved(), `${label}: shaved by the glass`).toEqual([]);
       };
       await check("desktop");
+      // this test is about where things are drawn, so its controls are activated directly
+      // (pointer and keyboard activation have their own tests in crt-activation and phase 3)
+      const press = (locator) => locator.dispatchEvent("click");
       for (const app of ["Terminal", "Case Files", "Read Me", "Arcade"]) {
-        await page.locator(".os-icon", { hasText: app }).click();
+        await press(page.locator(".os-icon", { hasText: app }));
+        await expect(page.locator(".os-window")).toBeVisible();
         await check(app);
         if (app === "Arcade") {
           for (const id of ["snake", "twin-signal", "reel-breaker", "retro-grand-prix"]) {
-            await page.locator(`.os .arcade-pick[data-game="${id}"]`).click();
+            await press(page.locator(`.os .arcade-pick[data-game="${id}"]`));
+            await expect(page.locator(".os .arcade-canvas")).toBeVisible();
             await check(`${id} ready`);
-            await page.locator(".os").getByRole("button", { name: "Start", exact: true }).click();
-            await check(`${id} playing`);
+            await press(page.locator(".os").getByRole("button", { name: "Start", exact: true }));
+            // hold the frame still (Snake would otherwise end mid-measurement and reflow its buttons)
+            await press(page.locator(".os").getByRole("button", { name: "Pause" }));
+            await expect(page.locator(".os").getByRole("button", { name: "Resume" })).toBeVisible();
+            await check(`${id} paused in play`);
             const c = await page.locator(".os .arcade-canvas").evaluate((el) => {
               const r = el.getBoundingClientRect();
               return r.width / r.height;
             });
             expect(c).toBeCloseTo(4 / 3, 1);
-            await page.locator(".os").getByRole("button", { name: "Back to arcade" }).click();
+            await press(page.locator(".os").getByRole("button", { name: "Back to arcade" }));
+            await expect(page.locator(".os .arcade-pick").first()).toBeVisible();
           }
         }
-        await page.locator(".os-close").click();
+        await press(page.locator(".os-close"));
+        await expect(page.locator(".os-icons")).toBeVisible();
       }
+      expect((await reel(page)).focus).toBe("focused"); // the machine stayed in use throughout
+      await press(page.locator(".os-icon", { hasText: "Read Me" }));
       // Escape goes one level back each time: window → desktop → room
-      await page.locator(".os-icon", { hasText: "Read Me" }).click();
       await page.keyboard.press("Escape");
       await expect(page.locator(".os-icons")).toBeVisible();
       await page.keyboard.press("Escape");

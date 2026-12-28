@@ -107,6 +107,8 @@ export function createArcadeAudio(ctx, bus, enabled) {
     }
   }
 
+  const heard = {}; // how many times each cue has actually sounded (diagnostics and tests)
+
   // Play one semantic event. Unknown names, a muted or missing context, a full voice budget and
   // repeats inside the cue's rate limit are all silently ignored. Returns true if it sounded.
   function cue(name, strength = 1) {
@@ -118,6 +120,7 @@ export function createArcadeAudio(ctx, bus, enabled) {
       const s = strength === undefined || strength === null ? 1 : clamp(strength, 0.15, 1);
       if (!shot({ ...c, g: Math.max(0.0002, c.g * s) })) return false;
       last.set(name, t);
+      heard[name] = (heard[name] ?? 0) + 1;
       return true;
     } catch {
       return false;
@@ -210,5 +213,5 @@ export function createArcadeAudio(ctx, bus, enabled) {
     last.clear();
   }
 
-  return { cue, play, updateEngine, stopEngine, stopAll, voiceCount: () => voices.size, engineOn: () => !!engine };
+  return { cue, play, updateEngine, stopEngine, stopAll, voiceCount: () => voices.size, engineOn: () => !!engine, played: () => ({ ...heard }) };
 }

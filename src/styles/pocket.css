@@ -1048,6 +1048,93 @@ html.js .pocket-journal-entry + .pocket-journal-entry {
   text-align: center;
 }
 
+/* four programs: a 2×2 like the games */
+.pocket-os-grid.is-programs {
+  grid-template-rows: 1fr 1fr;
+}
+
+/* C:\\CASEFILES: a directory listing that scrolls inside the glass */
+.pocket-dir {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.pocket-dir button {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 0;
+  border-bottom: 1px solid rgba(160, 123, 69, 0.35);
+  background: none;
+  color: #efc780;
+  font: 500 max(0.8125rem, 3.2cqw) / 1.2 var(--font-mono);
+  text-align: left;
+}
+
+/* the chosen file is inverse video and marked, like every selection on a one-colour display */
+.pocket-dir button[aria-pressed="true"] {
+  background: #efc780;
+  color: #17140c;
+}
+
+.pocket-dir button[aria-pressed="true"] span:first-child::before {
+  content: "▸ ";
+}
+
+.pocket-dir button:focus-visible {
+  outline-offset: -3px;
+}
+
+.pocket-deck-file p,
+.pocket-shell .pocket-deck-file-links {
+  margin: 0 0 0.3rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: #ecd9b4;
+}
+
+.pocket-shell .pocket-deck-file-title {
+  font: 600 1.25rem/1.15 var(--font-display);
+  color: #f6e3b8;
+}
+
+.pocket-shell .pocket-deck-file-meta {
+  font: 500 0.6875rem/1.4 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #e7b56a;
+}
+
+.pocket-deck-file-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.1rem;
+}
+
+.pocket-deck-file-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #f6e3b8;
+  font-weight: 600;
+}
+
+.pocket-deck-row button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px 0 var(--p-phosphor);
+  color: var(--p-phosphor);
+}
+
+.pocket-deck-row button[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+
 .pocket-os-grid button:active {
   background: rgba(231, 181, 106, 0.28);
 }

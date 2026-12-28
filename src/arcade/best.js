@@ -18,3 +18,24 @@ export function commitBest(id, score) {
 }
 
 export const clearBest = (id) => storage.remove(bestKey(id));
+
+// ── lap records (Retro Grand Prix): seconds, lower is better, one per circuit ──
+export const lapKey = (game, circuit) => `${bestKey(game)}.lap.${circuit}`;
+
+export function readLap(game, circuit) {
+  const n = Number(storage.get(lapKey(game, circuit), "0"));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+/** Store `seconds` if it beats the saved lap (or there is none). Returns { best, isNew }. */
+export function commitLap(game, circuit, seconds) {
+  const prev = readLap(game, circuit);
+  if (!Number.isFinite(seconds) || seconds <= 0 || (prev && seconds >= prev)) return { best: prev, isNew: false };
+  storage.set(lapKey(game, circuit), seconds.toFixed(3));
+  return { best: seconds, isNew: true };
+}
+
+export const lapText = (seconds) => {
+  const m = Math.floor(seconds / 60);
+  return `${m}:${(seconds - m * 60).toFixed(2).padStart(5, "0")}`;
+};
