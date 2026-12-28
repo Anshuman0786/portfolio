@@ -8,7 +8,7 @@ import { sfx } from "../../audio/audioEngine.js";
 const github = socials.find((s) => s.label === "GitHub");
 const featured = projects.filter((p) => p.featured);
 
-const COMMANDS = {
+export const COMMANDS = {
   help: () => [
     "Available commands:",
     "  whoami     who is at this desk",

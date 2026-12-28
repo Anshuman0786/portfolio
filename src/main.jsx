@@ -10,26 +10,56 @@ import "./styles/film.css";
 import "./styles/scenes.css";
 import "./styles/interactions.css";
 import "./styles/portrait.css";
+import "./styles/pocket.css";
 import "./styles/recruiter.css";
 import App from "./App.jsx";
 import { routeFor } from "./lib/route.js";
 import { startPreferences } from "./motion/preferences.js";
+import { startShell, shellStore, loadShell, setShellLoaders } from "./lib/shell.js";
+
+// each cut of the story is its own chunk, fetched only on the screens that show it
+setShellLoaders({
+  desktop: () => import("./components/experience/ExperienceShell.jsx"),
+  pocket: () => import("./components/pocket/PocketShell.jsx"),
+});
 
 const root = document.getElementById("root");
-const app = (
-  <StrictMode>
-    <App path={location.pathname} />
-  </StrictMode>
-);
+const view = routeFor(location.pathname);
+const story = view === "story";
 // Prerendered pages hydrate. Render from scratch when there's nothing to hydrate (dev server) or
 // when the HTML served is for another view (e.g. a host serving index.html for an unknown path).
 const served = document.documentElement.dataset.view;
 // A slow bundle may arrive after the boot script's failsafe dropped to the no-JS layout: restore it.
 document.documentElement.classList.add("js");
 // Before the first render, so mount effects (e.g. the leader's "should I open?") see real values.
-if (routeFor(location.pathname) === "story") startPreferences();
-if (root.firstElementChild && served === routeFor(location.pathname)) hydrateRoot(root, app);
-else {
-  root.textContent = "";
-  createRoot(root).render(app);
+if (story) {
+  startShell();
+  startPreferences();
 }
+// The story has two cuts; index.html put the right one's prerendered markup in #root before first
+// paint (data-shell="pocket" when it swapped the Pocket Cut in).
+const shell = story ? shellStore.get() : "desktop";
+const inPage = root.dataset.shell === "pocket" ? "pocket" : "desktop";
+
+function mount() {
+  const hydrate = root.firstElementChild && served === view && (!story || inPage === shell);
+  const app = (
+    <StrictMode>
+      <App path={location.pathname} ssrShell={hydrate ? inPage : shell} />
+    </StrictMode>
+  );
+  if (hydrate) hydrateRoot(root, app);
+  else {
+    root.textContent = "";
+    root.removeAttribute("data-shell");
+    createRoot(root).render(app);
+  }
+}
+
+if (!story) mount();
+else
+  loadShell(shell).then(mount, () => {
+    // the cut's chunk could not be fetched: leave the prerendered page as plain readable HTML
+    // (the wide film falls back to its no-JS layout; the Pocket Cut's markup already is one)
+    if (inPage !== "pocket") document.documentElement.classList.remove("js", "cine", "portrait", "intro-pending");
+  });

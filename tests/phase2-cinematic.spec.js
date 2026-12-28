@@ -118,7 +118,7 @@ test.describe("scene timeline", () => {
   test("resize across the breakpoint switches layout and clears scroll vars", async ({ page }) => {
     await page.goto("/#origins");
     await expect(page.locator("html")).toHaveClass(/cine/);
-    await page.setViewportSize({ width: 700, height: 420 }); // a small landscape screen: reading layout
+    await page.setViewportSize({ width: 1100, height: 500 }); // a short wide window: reading layout
     await expect(page.locator("html")).not.toHaveClass(/cine/);
     expect(await page.locator("#origins > .stage").evaluate((s) => getComputedStyle(s).position)).toBe("relative");
     expect(await page.locator("#origins").evaluate((el) => el.style.getPropertyValue("--t"))).toBe("");
@@ -128,25 +128,34 @@ test.describe("scene timeline", () => {
     await expect.poll(() => page.locator("#origins").evaluate((el) => el.style.getPropertyValue("--t"))).not.toBe("");
   });
 
-  test("orientation change re-measures: wide cut ↔ portrait cut, and small landscape screens read", async ({ page }) => {
+  test("orientation change re-measures: wide cut ↔ portrait cut; phones and upright tablets get the Pocket Cut", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto("/");
     const html = page.locator("html");
     await expect(html).toHaveClass(/cine/);
     await expect(html).not.toHaveClass(/portrait/);
-    // held upright, the film plays its portrait cut (own camera framing, reel bar at the foot)
-    await page.setViewportSize({ width: 768, height: 1024 });
+    // a tall window wider than a tablet plays the film's portrait cut (own framing, reel bar at the foot)
+    await page.setViewportSize({ width: 1100, height: 1400 });
     await expect(html).toHaveClass(/cine/);
     await expect(html).toHaveClass(/portrait/);
     await expect(page.locator(".reel-bar")).toBeVisible();
     await page.setViewportSize({ width: 1024, height: 768 });
     await expect(html).not.toHaveClass(/portrait/);
     await expect(page.locator(".reel-bar")).toBeHidden();
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect(html).toHaveClass(/portrait/);
-    // a phone on its side is too short to hold a pinned stage: the reading layout
-    await page.setViewportSize({ width: 844, height: 390 });
-    await expect(html).not.toHaveClass(/cine/);
+    // a tablet held upright, a phone, and a phone on its side: the Pocket Cut (tests/pocket-*.spec.js),
+    // never a pinned film stage
+    for (const [width, height] of [[768, 1024], [390, 844], [844, 390]]) {
+      await page.setViewportSize({ width, height });
+      await expect(html).toHaveClass(/pocket/);
+      await expect(html).not.toHaveClass(/cine|portrait/);
+      await expect(page.locator(".pocket-shell")).toBeVisible();
+      await expect(page.locator(".film")).toHaveCount(0);
+    }
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect(html).toHaveClass(/cine/);
+    await expect(html).not.toHaveClass(/pocket/);
+    await expect(page.locator(".film")).toBeVisible();
+    await expect(page.locator(".pocket-shell")).toHaveCount(0);
   });
 });
 

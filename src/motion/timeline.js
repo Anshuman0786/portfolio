@@ -13,7 +13,7 @@
 // beats. Elements marked data-at="from,to" are only clickable inside that window; keyboard focus
 // landing on one outside its window scrolls the story to where it is visible.
 import { useEffect, useLayoutEffect } from "react";
-import { createStore } from "../lib/store.js";
+import { chapterStore } from "../lib/chapter.js";
 import { requestFrame } from "./frame.js";
 import { isCine, motionStore } from "./preferences.js";
 import { ART_W, ART_H, camera, coverK, cssMatrix, dollyCamera, focusCamera, shotPose } from "./camera.js";
@@ -44,7 +44,7 @@ if (typeof window !== "undefined") window.__unfinishedPlayhead = playhead;
 // The painting itself, and every hit target on it, never moves under the cursor.
 const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
 
-export const chapterStore = createStore({ id: "wanderer", progress: 0 });
+export { chapterStore };
 
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const ease = {

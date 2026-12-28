@@ -3,6 +3,7 @@ import { GAMES } from "../../arcade/games/index.js";
 import { addLoop } from "../../motion/frame.js";
 import { motionStore } from "../../motion/preferences.js";
 import { createStore, storage } from "../../lib/store.js";
+import { bestKey, readBest } from "../../arcade/best.js";
 import { sfx } from "../../audio/audioEngine.js";
 
 // One game host for the whole film (V2 §6). It renders inside whatever glass hosts it: the
@@ -27,11 +28,6 @@ const KEY = {
   enter: "fire",
 };
 export const arcadeStore = createStore({ running: null });
-const bestKey = (id) => `unfinished.arcade.v1.${id}`;
-const readBest = (id) => {
-  const n = Number(storage.get(bestKey(id), "0"));
-  return Number.isFinite(n) && n > 0 ? n : 0;
-};
 const sessions = new Map(); // gameId -> paused state, shared by both hosts for this visit
 
 export default function ArcadeScreen({ hostId, active = true, onBack, backLabel = "Back" }) {

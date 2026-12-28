@@ -92,3 +92,88 @@ export async function openTerminal(page) {
   await page.locator(".os-icon", { hasText: "Terminal" }).click();
   await page.locator("#terminal-input").waitFor();
 }
+
+// ─── Pocket Cut (phones, upright tablets) ───────────────────────────────────────────────────
+/** The brief's device sizes: five phones, a tablet held upright, a phone on its side. */
+export const POCKET_SIZES = [
+  [320, 568],
+  [360, 800],
+  [390, 844],
+  [412, 915],
+  [430, 932],
+  [768, 1024],
+  [844, 390],
+];
+
+/** Context options for a touch device of that size. */
+// `screen` matches the viewport, as on a real handset: the browser's early media-query pass (which
+// decides the <link rel="preload" media> fetches) reads the device size before the page lays out.
+export const phone = (width = 390, height = 844) => ({ viewport: { width, height }, screen: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+
+/** Read-only state of the Pocket Cut's computer (src/components/pocket/PocketCRT.jsx). */
+export const arcade = (page) => page.evaluate(() => window.__pocketArcade?.());
+
+/** Scroll at once so `selector` sits just under the sticky header (`gap` px lower). */
+export const under = (page, selector, gap = 0) =>
+  page.evaluate(
+    ([s, g]) => {
+      const el = document.querySelector(s);
+      const top = document.querySelector(".pocket-top").getBoundingClientRect().bottom;
+      scrollTo({ top: el.getBoundingClientRect().top + scrollY - top - g, behavior: "instant" });
+    },
+    [selector, gap],
+  );
+
+/** Wait until the page has stopped scrolling (smooth chapter jumps, bring-into-view). */
+export const settled = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        let last = -1;
+        let calm = 0;
+        const tick = () => {
+          calm = scrollY === last ? calm + 1 : 0;
+          last = scrollY;
+          if (calm >= 6) resolve();
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+
+/** Power the Pocket Cut's computer on with one tap and wait for its desktop. */
+export async function powerOn(page) {
+  await under(page, ".pocket-crt");
+  await page.locator(".pocket-crt-power").tap();
+  await page.locator('.pocket-crt[data-power="on"]').waitFor();
+  await settled(page);
+}
+
+/** powerOn, then Arcade, then the named game (left at its Start screen). */
+export async function openGame(page, title) {
+  if ((await arcade(page))?.power !== "on") await powerOn(page);
+  if ((await arcade(page)).view === "game") await page.getByRole("button", { name: "Games", exact: true }).tap();
+  if ((await arcade(page)).view !== "arcade") await page.locator(".pocket-os-grid button", { hasText: "Arcade" }).tap();
+  await page.locator(".pocket-os-grid button", { hasText: title }).tap();
+  await page.locator(".pocket-crt-canvas").waitFor();
+}
+
+/** Real touch input through the browser (multi-touch capable): returns start/move/end helpers.
+ *  start/move take every finger that is down; end takes the fingers to lift (none = all of them). */
+export async function touches(page) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type, points) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y), id: p.id ?? 0, radiusX: 4, radiusY: 4, force: 1 })) });
+  return {
+    start: (...points) => send("touchStart", points),
+    move: (...points) => send("touchMove", points),
+    end: (...lifted) => send("touchEnd", lifted),
+    cancel: () => send("touchCancel", []),
+  };
+}
+
+/** Centre of an element, in viewport pixels. */
+export const centre = async (locator) => {
+  const b = await locator.boundingBox();
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+};

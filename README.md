@@ -1,7 +1,8 @@
 # The Unfinished: Anshuman Nigam
 
 A developer portfolio told as a short illustrated film in seven chapters, with a plain recruiter view
-one click away.
+one click away. Wide screens play the film (the Director's Cut); phones and upright tablets read the
+**Pocket Cut**, a separate vertical edition of the same story with its own portrait artwork.
 
 React 18 · Vite 7 · plain CSS · native scroll · Web Audio · Playwright. No animation libraries.
 
@@ -11,12 +12,12 @@ npx playwright install chromium   # once, for the tests
 npm run dev       # http://localhost:5173
 npm run build     # client + SSR build, prerenders dist/index.html, dist/recruiter/, dist/404.html
 npm run preview   # serve the build on http://localhost:4173
-npm test          # Playwright suite against the preview build (run `npm run build` first)
+npm test          # unit tests, then the Playwright suite against the preview build (run `npm run build` first)
 ```
 
 | Route | What it is |
 | --- | --- |
-| `/` | The film. Chapter deep links: `#wanderer` `#origins` `#workshop` `#archives` `#evolution` `#cinema` `#epilogue` |
+| `/` | The film, or the Pocket Cut on a phone. Same chapter deep links in both: `#wanderer` `#origins` `#workshop` `#archives` `#evolution` `#cinema` `#epilogue`, and project files `#file-<slug>` |
 | `/recruiter/` (or `/?view=recruiter`) | Static, printable one-page résumé view: no motion, sound or easter eggs. Project anchors `#project-<slug>` |
 | `404.html` | "This reel isn't in the archive." |
 
@@ -33,6 +34,7 @@ npm test          # Playwright suite against the preview build (run `npm run bui
 | `interests` | The four film canisters in Beyond the Code |
 | `discoveries` | The four easter eggs (ids must match the components) |
 | `credits` | Epilogue credits |
+| `pocket` | Pocket Cut display lines only (chapter taglines, a few labels, the "prepared answers" note). *Proposal* copy; every fact still comes from the exports above |
 
 `projects[].featured: true` puts a project in the Archives as a full file; the rest go to "Also on file".
 Every project, featured or not, is in the recruiter view. Search `content.js` for `TODO` for missing facts.
@@ -47,18 +49,22 @@ to send in-page.
 src/
   content.js                  all copy
   main.jsx / entry-server.jsx client hydrate / SSR entry for the prerender
-  App.jsx                     routes: story | recruiter | notfound
+  App.jsx                     routes: story | recruiter | notfound; mounts one cut of the story
+  lib/shell.js                which cut (wide film or Pocket Cut), by viewport only; lazy-loads it
+  lib/chapter.js              active chapter, shared by both cuts
   motion/timeline.js          the scene timeline (below)
   motion/preferences.js       reduced-motion + "cine" layout detection
   audio/audioEngine.js        opt-in Web Audio engine
   scenes/                     the seven chapters
   components/experience/      FilmLeader, ChapterNav, Plate (art frame), Particles, ExperienceShell
   components/interaction/     Journal(+Canvas), Terminal, ProjectDossier, SnakeGame, ContactLetter, *Secret
+  components/pocket/          the Pocket Cut: PocketShell, PocketNav, seven scenes, PocketCRT
   components/pages/           RecruiterView, NotFound
+  arcade/                     the four game engines (pure, tested), best scores, pointer geometry
   components/Cursor.jsx       custom cursor (film only, mouse devices only)
-  styles/                     base, nav, film (art frame + leader), scenes, interactions, recruiter
+  styles/                     base, nav, film (art frame + leader), scenes, interactions, recruiter, pocket
 scripts/prerender.mjs         writes per-route HTML with titles, canonical, noindex for 404
-tests/                        Playwright, one spec per build phase
+tests/                        Playwright, one spec per build phase; pocket-*.spec.js for the Pocket Cut
 ```
 
 **Scenes.** Each chapter is a tall `<section>` holding a sticky full-screen stage. Scenes overlap by 60svh so
@@ -71,8 +77,47 @@ One `requestAnimationFrame` loop serves the whole page; React never re-renders o
 point, and `.on-art` overlays (the CRT terminal, the cinema screen, the soap) are positioned in painting
 coordinates so they stay on the right pixel at any aspect ratio.
 
-**Layouts.** The pinned "cine" layout needs JS, motion allowed and a viewport ≥ 761×601. Otherwise (phones,
-short windows, reduced motion, no JS, or the app failing to load) the same HTML reads as a normal page.
+**Layouts.** The pinned "cine" layout needs JS, motion allowed and a viewport ≥ 761×601. Otherwise (short
+windows, reduced motion, no JS, or the app failing to load) the same HTML reads as a normal page. Phones
+and upright tablets do not get either of these: they mount the Pocket Cut.
+
+## The Pocket Cut (phones and upright tablets)
+
+A vertical illustrated story in ordinary document flow: no pinning, no scroll snapping, no touch or wheel
+interception, no overflow lock. Same chapters, anchors, `content.js`, game engines and audio engine as the
+film; its own components (`src/components/pocket/`), styles (`.pocket-shell`, `src/styles/pocket.css`) and
+eight portrait paintings (`public/the-unfinished/pocket/`).
+
+**Which cut.** `POCKET_QUERY` in `src/lib/shell.js`: width ≤ 767px in either orientation, upright tablets up
+to 1024px, and phones on their side (≤ 1024px wide and ≤ 500px tall). It looks at the viewport only, never
+at the motion preference: reduced motion keeps the phone layout and stills its motion. The same query runs
+in `index.html` before first paint (a unit test keeps the two strings identical).
+
+**One cut at a time.** The page ships both prerendered: the film in `#root` (also the no-JS page) and the
+Pocket Cut in an inert `<template>` that `index.html` swaps in on a phone before anything is painted, so
+hydration matches and no id exists twice. Each cut is its own JS chunk; a phone never downloads the film's
+camera and reel. If the viewport crosses over while reading (rotating a tablet), `App.jsx` loads the other
+cut and swaps it in at the same chapter: the sound, the chapter and the URL hash carry across, and no
+opening overlay is shown again.
+
+**Scenes.** Hero → a doorway shot (scenery, not a chapter) → journal on real paper with "Talk to me"
+(prepared answers, matched locally, nothing sent) → the computer → nine project dossiers as native
+`<details>` that open in place (`#file-<slug>` opens one) → a red-thread timeline → the projection room →
+a letter that opens the visitor's own mail app. Shots drift 16px and push in 3.5% with the scroll (CSS
+scroll timelines where supported, otherwise still); headings lift a few pixels but are never hidden.
+
+**The computer** (`PocketCRT.jsx`). One painted machine and one live screen, not a modal. The painting is
+laid out at its close-up size and a single wrapper's transform moves the camera (680 ms), so the page never
+re-flows, the stage keeps its height and taps land exactly. One tap, click or Enter powers it on. Terminal
+commands are tapped (no text field, so no phone keyboard). The arcade runs the same four engines on the
+same glass with hold-able controls on the bench under the monitor: per-finger ownership, multi-touch
+(steer and brake together), drag and flick on the glass, release on up/cancel/lost capture/blur/hidden tab.
+The animation loop exists only while a game is actually running. Best scores use the film's keys
+(`unfinished.arcade.v1.<game>`), so both cuts agree. On a phone held sideways the glass and the controls
+sit side by side.
+
+Glass and screen positions (`17.3%, 28.05%, 63.5% × 27%` on `workshop.webp`; `23%, 24.6%, 55% × 17.5%` on
+`cinema.webp`) are measured on those two paintings and belong to them only.
 
 ## Assets
 
@@ -91,6 +136,22 @@ From the production kit, copied to `public/the-unfinished/`:
 | `reference/approved-character.png` | `art/portrait.webp` (600×700 crop of the three-quarter view) | Hero portrait shot |
 | `audio/film-leader.mp3` | same | Countdown cues; source of every SFX |
 | `audio/unfinished-score.mp3` | same | Score and chapter ambience |
+
+From the Pocket Cut kit, copied unchanged to `public/the-unfinished/pocket/` (about 1.8 MB in all; only the
+hero is fetched up front, the rest load as the reader approaches them):
+
+| File | Native px | Where |
+| --- | --- | --- |
+| `wanderer.webp` | 992×1586 | 01 hero (195 KB, preloaded on phones) |
+| `observatory-door.webp` | 992×1586 | the doorway between 01 and 02 |
+| `origins.webp` | 1080×1440 | 02 Origins |
+| `workshop.webp` | 941×1672 | 03 The Workshop (the computer) |
+| `archives.webp` | 992×1586 | 04 The Archives |
+| `evolution.webp` | 992×1586 | 05 Evolution |
+| `cinema.webp` | 941×1672 | 06 Beyond the Code |
+| `epilogue.webp` | 992×1586 | 07 Epilogue |
+
+The Pocket Cut reuses the film's two audio files and the Preza evidence screenshot; nothing is duplicated.
 
 `public/og-image.jpg` (1200×630) is composed from the desert plate, the figure and the title type.
 Evolution uses CSS paper, no painting.
@@ -140,6 +201,25 @@ drops to the complete no-JS layout.
 Not yet measured: a real low-power phone (the brief asks for one), and a screen reader pass by a person.
 TBT comes from hydration on a 4× slowed CPU.
 
+## QA (Pocket Cut, production build)
+
+Run with `npm run build && npm test`. Sizes covered: 320×568, 360×800, 390×844, 412×915, 430×932,
+768×1024 and landscape 844×390, with touch emulation.
+
+| Check | Result |
+| --- | --- |
+| Unit (`node --test`) | 104 tests: the 82 existing plus pointer mapping with letterbox offsets, per-finger holds, best-score keys and failure-safe storage, and the cut-selection query |
+| Playwright | 177 tests: the 73 existing (4 updated for the new phone behaviour), 5 for the wide film's CRT (mouse and keyboard paths), 99 in `pocket-*.spec.js`. The new specs repeated 3× clean (312 runs) |
+| Pocket Cut coverage | every size: shell, overflow, paintings, touch targets ≥ 44px, anchors; menu, hash/history, deep links; every journal page, question, typed and unknown question; all 9 dossiers and their links; 6 milestones and evidence; reels and the leader; the letter (mail hand-off mocked, never sent); sound (off by default, one score, hidden tab); reduced motion (system and visitor, at runtime); the computer at every size with all four games (launch, hold, multi-touch, cancel paths, pause, restart, back, power off, one loop at most, score persistence across both cuts); switching cuts; no-JS, failed bundle, slow, missing and offline assets |
+| Desktop regression | 18 screenshots (1366×768 and 1920×1080: hero, workshop, CRT, projects, evolution, transition, cinema, epilogue, recruiter) before and after: at most 0.02% of pixels differ (the CRT clock and the animated cursor) |
+| First load on a phone (390×844, Chromium) | critical path about 437 KB transferred: HTML 21, CSS 28, JS 81, fonts 116, hero painting 191. No film art, film code or audio. The next shots then load lazily at low priority |
+| Web vitals, emulated (150 ms RTT, 4 Mbit/s, CPU 4× slower) | LCP about 1.1 s (the hero painting), CLS 0.00 on load and across a full tour, slowest tap 110–170 ms |
+| Scrolling, CPU 4× slower | steady 16.7 ms frames through the whole story, no long frames; no animation loop runs while reading |
+
+These are emulated measurements in headless Chromium. **Not yet verified:** a real Android phone (the owner's
+Samsung), Safari on iOS (safe areas, the dynamic toolbar, CSS scroll timelines fall back to still shots
+where unsupported), a real mail app hand-off, and a screen reader pass by a person.
+
 ## Deploying
 
 **Do not deploy to production until the owner has signed off** (see the questions below).
@@ -158,3 +238,6 @@ use it; until then the build warns and skips them.
 5. Permission to show preza.co.in screenshots in its file (client artwork needs permission/credit).
 6. Formspree (in-page sending) or keep `mailto:`.
 7. Production domain, and whether "The Unfinished" should lead the SEO title.
+8. Pocket Cut: approve the chapter taglines and labels in `content.js` → `pocket` (proposal copy from the brief).
+9. The transcript line still reads "CGPA 7.5" (`milestones[0]`, `journey`): confirm against the latest résumé.
+10. Four further easter eggs were requested for a later stage; none are built yet.

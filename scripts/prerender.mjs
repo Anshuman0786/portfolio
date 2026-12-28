@@ -26,10 +26,16 @@ const pages = [
 
 for (const page of pages) {
   const { html, view } = render(page.url);
+  // the story ships both cuts: the wide film in the document (also the no-JS page) and the Pocket
+  // Cut in an inert <template> that index.html swaps in on phones before first paint
+  const pocket = view === "story" ? `\n    <template id="pocket-ssr">${render(page.url, "pocket").html}</template>` : "";
   let out = template
     .replace('<html lang="en">', `<html lang="en" data-view="${view}">`)
-    .replace('<div id="root"></div>', `<div id="root">${html}</div>`);
-  if (view !== "story") out = out.replace(/\s*<link rel="preload" as="image"[^>]*data-story[^>]*>/g, "");
+    .replace('<div id="root"></div>', () => `<div id="root">${html}</div>${pocket}`);
+  if (view !== "story")
+    out = out
+      .replace(/\s*<link rel="preload" as="image"[^>]*data-story[^>]*>/g, "")
+      .replace(/\s*<!-- On a phone, put[\s\S]*?<script data-pocket-swap>[\s\S]*?<\/script>/, "");
   if (page.title) {
     out = out
       .replace(/<title>[^<]*<\/title>/, `<title>${esc(page.title)}</title>`)

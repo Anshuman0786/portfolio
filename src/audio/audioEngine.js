@@ -363,6 +363,7 @@ if (isBrowser) {
       on: audioStore.get().on,
       scene,
       music: music.playing && !!ctx && ctx.currentTime >= music.startAt, // audible, not just scheduled
+      voices: ctx ? music.sources.filter((s) => s.end > ctx.currentTime).length : 0, // 1, or 2 during the loop crossfade
       leaderCues: leader.sources.length,
       lowpass: nodes ? Math.round(nodes.lowpass.frequency.value) : null,
       master: nodes ? Number(nodes.master.gain.value.toFixed(3)) : null,

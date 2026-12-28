@@ -15,10 +15,12 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
 
-    <!-- story page only: hero plate + character (the prerenderer strips these elsewhere) -->
-    <link rel="preload" as="image" href="/the-unfinished/art/desert.webp" media="(min-width: 761px), (orientation: portrait)" fetchpriority="high" data-story />
-    <link rel="preload" as="image" href="/the-unfinished/art/desert-mobile.webp" media="(max-width: 760px) and (orientation: landscape)" fetchpriority="high" data-story />
-    <link rel="preload" as="image" href="/the-unfinished/art/wanderer.webp" imagesrcset="/the-unfinished/art/wanderer-480.webp 480w, /the-unfinished/art/wanderer.webp 720w" imagesizes="(max-width: 760px) 64vw, 47vh" data-story />
+    <!-- story page only (the prerenderer strips these elsewhere). Wide film: hero plate + character.
+         Pocket Cut (phones, upright tablets): its one portrait hero. The media queries are the
+         two halves of POCKET_QUERY in src/lib/shell.js. -->
+    <link rel="preload" as="image" href="/the-unfinished/art/desert.webp" media="(min-width: 1025px), (min-width: 768px) and (orientation: landscape) and (min-height: 501px)" fetchpriority="high" data-story />
+    <link rel="preload" as="image" href="/the-unfinished/art/wanderer.webp" imagesrcset="/the-unfinished/art/wanderer-480.webp 480w, /the-unfinished/art/wanderer.webp 720w" imagesizes="(max-width: 760px) 64vw, 47vh" media="(min-width: 1025px), (min-width: 768px) and (orientation: landscape) and (min-height: 501px)" data-story />
+    <link rel="preload" as="image" href="/the-unfinished/pocket/wanderer.webp" media="(max-width: 767px), (max-width: 1024px) and (orientation: portrait), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape)" fetchpriority="high" data-story />
 
     <!-- Open Graph / social cards -->
     <meta property="og:type" content="profile" />
@@ -38,7 +40,8 @@
     <meta name="twitter:image" content="%SITE_URL%/og-image.jpg" />
 
     <script type="application/ld+json">%JSON_LD%</script>
-    <!-- Before first paint: JS flag, ?view=recruiter redirect, motion mode, intro cover. -->
+    <!-- Before first paint: JS flag, ?view=recruiter redirect, which cut (wide film or Pocket Cut),
+         motion mode, intro cover. -->
     <script>
       (function () {
         var d = document.documentElement, c = d.classList;
@@ -59,12 +62,26 @@
         var m = null, seen = null;
         try { m = localStorage.getItem("unfinished:v1:motion"); seen = sessionStorage.getItem("unfinished:v1:intro"); } catch (e) {}
         var reduce = m ? m === "reduce" : matchMedia("(prefers-reduced-motion: reduce)").matches;
+        // phones and upright tablets get the Pocket Cut, whatever the motion preference (same
+        // query as POCKET_QUERY in src/lib/shell.js)
+        var pocket = matchMedia("(max-width: 767px), (max-width: 1024px) and (orientation: portrait), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape)").matches;
+        if (pocket) c.add("pocket");
+        // start fetching that cut's code now, alongside the entry script (filled in at build time)
+        var mods = pocket ? %SHELL_POCKET% : %SHELL_DESKTOP%;
+        for (var i = 0; i < mods.length; i++) {
+          var l = document.createElement("link");
+          l.rel = "modulepreload";
+          l.crossOrigin = "";
+          l.href = mods[i];
+          document.head.appendChild(l);
+        }
         if (reduce) c.add("reduced");
-        else if (matchMedia("(min-width: 761px) and (min-height: 601px) and (min-aspect-ratio: 1/1), (orientation: portrait) and (min-width: 320px) and (min-height: 560px)").matches) {
+        else if (!pocket && matchMedia("(min-width: 761px) and (min-height: 601px) and (min-aspect-ratio: 1/1), (orientation: portrait) and (min-width: 320px) and (min-height: 560px)").matches) {
           c.add("cine");
           if (matchMedia("(orientation: portrait)").matches) c.add("portrait");
         }
-        if (!reduce && !seen && !location.hash) {
+        // the Pocket Cut has no opening overlay: its first screen is the content itself
+        if (!pocket && !reduce && !seen && !location.hash) {
           c.add("intro-pending");
           // never leave the cover up if the app fails to boot
           setTimeout(function () { if (!window.__unfinishedBooted) noApp(); }, 5000);
@@ -74,6 +91,17 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- On a phone, put the prerendered Pocket Cut (a <template> the prerenderer adds after
+         #root) in place of the wide film's markup before anything is painted. -->
+    <script data-pocket-swap>
+      (function () {
+        if (!document.documentElement.classList.contains("pocket")) return;
+        var t = document.getElementById("pocket-ssr"), r = document.getElementById("root");
+        if (!t || !r) return;
+        r.replaceChildren(t.content.cloneNode(true));
+        r.setAttribute("data-shell", "pocket");
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -45,6 +45,33 @@ function seo() {
           ? out.replaceAll("%SITE_URL%", url)
           : out.replace(/\s*<link rel="canonical"[^>]*>/, "").replace(/\s*<meta property="og:url"[^>]*>/, "").replaceAll("%SITE_URL%", "");
 
+        // the boot script preloads the code of whichever cut it picked (wide film or Pocket Cut):
+        // that chunk plus the chunks it imports, minus what the entry script already brings
+        const shellMods = (file) => {
+          if (!ctx.bundle) return "[]";
+          const chunks = Object.values(ctx.bundle).filter((c) => c.type === "chunk");
+          const start = chunks.find((c) => c.facadeModuleId?.endsWith(file));
+          const entry = chunks.find((c) => c.isEntry);
+          const skip = new Set();
+          const walk = (c, into) => {
+            if (!c || into.has(c.fileName)) return;
+            into.add(c.fileName);
+            for (const f of c.imports) walk(ctx.bundle[f], into);
+          };
+          walk(entry, skip);
+          const need = new Set();
+          const collect = (c) => {
+            if (!c || need.has(c.fileName) || skip.has(c.fileName)) return;
+            need.add(c.fileName);
+            for (const f of c.imports) collect(ctx.bundle[f]);
+          };
+          collect(start);
+          return JSON.stringify([...need].map((f) => `/${f}`));
+        };
+        out = out
+          .replace("%SHELL_DESKTOP%", shellMods("components/experience/ExperienceShell.jsx"))
+          .replace("%SHELL_POCKET%", shellMods("components/pocket/PocketShell.jsx"));
+
         // preload the display font of the above-the-fold title (build only)
         if (ctx.bundle) {
           const fonts = Object.keys(ctx.bundle).filter((f) =>

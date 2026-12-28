@@ -1,0 +1,1954 @@
+/* ─── THE UNFINISHED · POCKET CUT ────────────────────────────────────────────
+   The phone edition. Everything is scoped to .pocket-shell (or html.pocket for the
+   few page-level settings), so the wide film's styles are untouched.
+   Native document flow: no pinning, no scroll snapping, no overflow lock on the body.
+   Motion is transform/opacity only and follows the scroll; it never drives it. */
+
+html.pocket {
+  background: #14130f;
+  /* the wide film's scroll padding would make the browser "reveal" the sticky header itself
+     (jumping the page) whenever one of its buttons is focused: targets carry a margin instead */
+  scroll-padding-top: 0;
+}
+
+html.pocket body {
+  background: #14130f;
+}
+
+/* chapter links glide once the visitor has touched the page; the first load lands at once */
+html.pocket.pocket-smooth:not(.reduced) {
+  scroll-behavior: smooth;
+}
+
+.pocket-shell {
+  min-height: 100vh;
+  --p-ink: #1a1914;
+  --p-phosphor: #e7b56a;
+  --p-ivory: #eadbc0;
+  --p-amber: #d8a35d;
+  --p-rust: #a9513d;
+  --p-olive: #20271d;
+  --p-paper: #e0cda6;
+  --p-paper-ink: #302519;
+  --p-muted: #c4b395;
+  --p-top: 55px;
+  --p-col: 600px;
+  --p-pad: 22px;
+  --p-ease: cubic-bezier(0.22, 0.8, 0.25, 1);
+
+  position: relative;
+  min-height: 100svh;
+  color: var(--p-ivory);
+  font: 400 1rem/1.6 var(--font-body);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pocket-shell p {
+  margin: 0 0 0.75rem;
+}
+
+.pocket-shell h3 {
+  font: 500 1.625rem/1.1 var(--font-display);
+  margin: 0 0 0.7rem;
+  letter-spacing: 0;
+}
+
+.pocket-shell button {
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.pocket-shell .pocket-fine {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+/* ─── header ──────────────────────────────────────────────────────────────── */
+.pocket-top {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: calc(var(--p-top) + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) max(0.4rem, env(safe-area-inset-right, 0px), calc((100% - var(--p-col)) / 2)) 0
+    max(0.9rem, env(safe-area-inset-left, 0px), calc((100% - var(--p-col)) / 2 + 0.9rem));
+  background: #191a15;
+  border-bottom: 1px solid rgba(181, 158, 107, 0.27);
+}
+
+.pocket-brand {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font: 500 0.6875rem/1 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pocket-shell .pocket-count {
+  margin: 0 0.3rem 0 0;
+  font: 500 0.6875rem/1 var(--font-mono);
+  letter-spacing: 0.06em;
+  color: var(--p-muted);
+  white-space: nowrap;
+}
+
+.pocket-top-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 500 0.8125rem/1 var(--font-body);
+  white-space: nowrap;
+}
+
+.pocket-top-btn[aria-pressed="true"],
+.pocket-top-btn[aria-expanded="true"] {
+  color: var(--p-phosphor);
+}
+
+.pocket-chapters::after {
+  content: "";
+  width: 0.45em;
+  height: 0.45em;
+  margin-left: 0.15em;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-0.12em) rotate(45deg);
+  transition: transform 0.18s var(--p-ease);
+}
+
+.pocket-chapters[aria-expanded="true"]::after {
+  transform: translateY(0.1em) rotate(-135deg);
+}
+
+/* a hairline of film that fills as the story is read */
+.pocket-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  pointer-events: none;
+}
+
+.pocket-progress span {
+  display: block;
+  height: 100%;
+  background: var(--p-amber);
+  transform-origin: 0 50%;
+  transform: scaleX(0); /* set by usePocketScroll as the story is read */
+}
+
+/* ─── chapter menu: a disclosure under the header, not a modal ────────────── */
+.pocket-menu {
+  position: fixed;
+  z-index: 59;
+  top: calc(var(--p-top) + env(safe-area-inset-top, 0px));
+  left: 0;
+  right: 0;
+  width: min(100%, var(--p-col));
+  max-height: calc(100vh - var(--p-top) - env(safe-area-inset-top, 0px)); /* browsers without dvh */
+  max-height: calc(100dvh - var(--p-top) - env(safe-area-inset-top, 0px));
+  margin-inline: auto;
+  padding: 0.35rem max(1.25rem, env(safe-area-inset-right, 0px)) calc(0.9rem + env(safe-area-inset-bottom, 0px))
+    max(1.25rem, env(safe-area-inset-left, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #24231b;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.6);
+  animation: pocket-menu-in 0.2s var(--p-ease);
+}
+
+.pocket-menu[hidden] {
+  display: none;
+}
+
+@keyframes pocket-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.pocket-menu ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pocket-menu a,
+.pocket-menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.4rem 0;
+  border: 0;
+  border-bottom: 1px solid rgba(181, 158, 107, 0.27);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.pocket-menu-no {
+  width: 1.6rem;
+  font: 500 0.6875rem/1 var(--font-mono);
+  color: var(--p-muted);
+}
+
+.pocket-menu-label {
+  flex: 1;
+  font: 500 1.25rem/1.1 var(--font-display);
+}
+
+.pocket-menu-short {
+  font: 500 0.6875rem/1 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+
+/* the current chapter is marked by more than colour: a rule on the left and a heavier label */
+.pocket-menu a[aria-current] {
+  color: var(--p-phosphor);
+  box-shadow: inset 3px 0 0 var(--p-phosphor);
+  padding-left: 0.7rem;
+}
+
+.pocket-menu a[aria-current] .pocket-menu-label {
+  font-weight: 700;
+}
+
+.pocket-menu-more a,
+.pocket-menu-more button {
+  font-size: 0.9375rem;
+}
+
+.pocket-menu-recruiter {
+  color: var(--p-amber);
+  font-weight: 600;
+}
+
+.pocket-check {
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1.5px solid currentColor;
+  display: grid;
+  place-items: center;
+}
+
+.pocket-menu button[aria-pressed="true"] .pocket-check::after {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  background: var(--p-phosphor);
+}
+
+.pocket-shell .pocket-menu-note {
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--p-muted);
+}
+
+/* ─── page ────────────────────────────────────────────────────────────────── */
+.pocket-main {
+  position: relative;
+  max-width: var(--p-col);
+  margin-inline: auto;
+  overflow-x: clip;
+  background: var(--p-ink);
+}
+
+.pocket-main:focus {
+  outline: none;
+}
+
+.pocket-scene {
+  position: relative;
+  isolation: isolate;
+}
+
+/* anything a link can land on, and anything that can take focus, stops clear of the sticky header */
+.pocket-main [id],
+.pocket-main :is(a, button, input, textarea, summary, canvas, [tabindex]) {
+  scroll-margin-top: calc(var(--p-top) + env(safe-area-inset-top, 0px) + 6px);
+}
+
+.pocket-main #wanderer {
+  scroll-margin-top: calc(var(--p-top) + env(safe-area-inset-top, 0px));
+}
+
+.pocket-inner {
+  padding: 1.75rem max(var(--p-pad), env(safe-area-inset-right, 0px)) 1.75rem max(var(--p-pad), env(safe-area-inset-left, 0px));
+}
+
+.pocket-fallback {
+  padding: 3rem var(--p-pad);
+}
+
+/* one static grain layer over the whole story: texture, never flicker */
+.pocket-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .6 0 0 0 0 .55 0 0 0 0 .45 0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* ─── type ────────────────────────────────────────────────────────────────── */
+.pocket-eyebrow {
+  display: block;
+  margin-bottom: 0.65rem;
+  font: 500 0.6875rem/1.6 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--p-amber);
+}
+
+.pocket-shell .pocket-h2 {
+  margin: 0 0 0.7rem;
+  font-size: inherit;
+  letter-spacing: 0;
+}
+
+.pocket-tagline {
+  display: block;
+  max-width: 11em;
+  font: 500 clamp(2.125rem, 9.2vw, 3.375rem) / 1.02 var(--font-display);
+  letter-spacing: -0.01em;
+  color: #f3e6ca;
+  text-wrap: balance;
+}
+
+.pocket-shell .pocket-lead {
+  max-width: 32ch;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--p-ivory);
+}
+
+.pocket-shell .pocket-cue {
+  font: 500 0.75rem/1.5 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+
+/* ─── paintings ───────────────────────────────────────────────────────────── */
+.pocket-art {
+  display: block;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.pocket-shot {
+  position: relative;
+}
+
+/* the frame holds the painting's place (ratio + hue) before it arrives: no shift, no blank */
+.pocket-shot-frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: var(--shot-ar, 3 / 4);
+  background: var(--shot-bg, #2a2218);
+}
+
+/* 8px of overscan above and below, so the scroll drift never shows an edge */
+.pocket-shot-frame > .pocket-art {
+  position: absolute;
+  left: 0;
+  top: -8px;
+  width: 100%;
+  height: calc(100% + 16px);
+  object-fit: cover;
+  object-position: var(--shot-pos, 50% 50%);
+}
+
+/* the painting settles into the next surface at its physical lower edge only */
+.pocket-shot-frame::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 16%;
+  background: linear-gradient(transparent, var(--shot-end, transparent));
+  pointer-events: none;
+}
+
+.pocket-shot-title {
+  position: absolute;
+  inset: 0 0 auto 0;
+  padding: 1.9rem max(var(--p-pad), env(safe-area-inset-right, 0px)) 3.5rem max(var(--p-pad), env(safe-area-inset-left, 0px));
+  background: linear-gradient(rgba(20, 20, 16, 0.9), rgba(20, 20, 16, 0.62) 55%, transparent);
+  pointer-events: none;
+}
+
+.pocket-shot-origins {
+  --shot-ar: 4 / 5;
+  --shot-pos: 50% 60%;
+  --shot-bg: #33281a;
+  --shot-end: rgba(52, 33, 16, 0.85);
+}
+
+.pocket-shot-archives {
+  --shot-pos: 50% 53%;
+  --shot-bg: #2b2a1f;
+  --shot-end: #272219;
+}
+
+.pocket-shot-evolution {
+  --shot-pos: 50% 46%;
+  --shot-bg: #27291f;
+  --shot-end: #20271d;
+}
+
+.pocket-shot-epilogue {
+  --shot-pos: 50% 58%;
+  --shot-bg: #4a4436;
+  --shot-end: #1f211a;
+}
+
+/* ─── 01 · The Wanderer ───────────────────────────────────────────────────── */
+.pocket-hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: calc(100vh - var(--p-top) - env(safe-area-inset-top, 0px)); /* browsers without svh */
+  height: calc(100svh - var(--p-top) - env(safe-area-inset-top, 0px));
+  min-height: 35rem;
+  max-height: 62.5rem;
+  overflow: hidden;
+  background: #4d4a3c; /* the sky's own hue while the painting loads */
+}
+
+.pocket-hero-art {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 65%;
+}
+
+.pocket-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(18, 23, 19, 0.86) 0%, rgba(22, 25, 21, 0.44) 29%, transparent 55%, rgba(30, 26, 16, 0.78) 92%, #27231b);
+}
+
+.pocket-hero-title {
+  padding: 1.75rem max(var(--p-pad), env(safe-area-inset-right, 0px)) 0 max(var(--p-pad), env(safe-area-inset-left, 0px));
+}
+
+.pocket-shell .pocket-h1 {
+  display: flex;
+  flex-direction: column-reverse;
+  margin: 0 0 1rem;
+}
+
+.pocket-h1-name {
+  margin-bottom: 1rem;
+  font: 500 0.75rem/1.6 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--p-amber);
+}
+
+.pocket-h1-title {
+  font: 600 clamp(2.75rem, 14vw, 4.25rem) / 0.9 var(--font-display);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: #f3e6ca;
+}
+
+.pocket-dot {
+  color: var(--p-amber);
+}
+
+.pocket-shell .pocket-hero-role {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.pocket-hero-bottom {
+  position: relative;
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+  padding: 1.25rem max(var(--p-pad), env(safe-area-inset-right, 0px)) 1.1rem max(var(--p-pad), env(safe-area-inset-left, 0px));
+}
+
+.pocket-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 48px;
+  padding: 0.55rem 1.15rem;
+  background: var(--p-paper);
+  color: #252016;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 2px;
+}
+
+.pocket-shell a.pocket-cta:visited {
+  color: #252016;
+}
+
+.pocket-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 44px;
+  font: 500 0.8125rem/1 var(--font-mono);
+  letter-spacing: 0.04em;
+  color: #f1e6cb;
+}
+
+.pocket-shell .pocket-hero-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.1rem;
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.pocket-hero-more a,
+.pocket-hero-more button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #e9dcc0;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.pocket-hero-more button:disabled {
+  opacity: 0.6;
+}
+
+.pocket-shell .pocket-hero-note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--p-muted);
+}
+
+/* the optional opening: a small leader ring over the horizon, never a cover */
+.pocket-shell .pocket-hero-count {
+  position: absolute;
+  right: max(var(--p-pad), env(safe-area-inset-right, 0px));
+  bottom: 100%;
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin: 0 0 0.5rem;
+  border: 2px solid rgba(234, 219, 192, 0.85);
+  border-radius: 50%;
+  background: rgba(20, 20, 16, 0.55);
+  font: 500 2.25rem/1 var(--font-mono);
+  color: #f3e6ca;
+}
+
+.pocket-hero-count span {
+  animation: pocket-tick 0.3s var(--p-ease);
+}
+
+@keyframes pocket-tick {
+  from {
+    opacity: 0.2;
+    transform: scale(1.25);
+  }
+}
+
+/* ─── the doorway: a connecting shot between the desert and the desk ──────── */
+.pocket-doorway {
+  position: relative;
+  height: clamp(15rem, 89vw, 26.875rem);
+  overflow: hidden;
+  background: #4a3a26;
+}
+
+.pocket-doorway > .pocket-art {
+  position: absolute;
+  left: 0;
+  top: -8px;
+  width: 100%;
+  height: calc(100% + 16px);
+  object-fit: cover;
+  object-position: 50% 60%;
+}
+
+.pocket-doorway::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(#27231b, transparent 20%, transparent 80%, #2b2318);
+}
+
+/* ─── paper ───────────────────────────────────────────────────────────────── */
+.pocket-paper {
+  background: linear-gradient(120deg, #e5d4ae, #cdb78b);
+  color: var(--p-paper-ink);
+  box-shadow: inset 0 0 50px rgba(129, 98, 48, 0.19);
+}
+
+.pocket-paper a {
+  font-weight: 600;
+}
+
+.pocket-paper hr {
+  border: 0;
+  border-top: 1px solid rgba(132, 108, 74, 0.53);
+  margin: 1.75rem 0;
+}
+
+.pocket-paper .pocket-fine {
+  color: #54402b;
+}
+
+/* on paper the focus ring is dark ink, so it is visible against the page */
+.pocket-paper :focus-visible,
+.pocket-file :focus-visible,
+.pocket-file:focus-visible,
+.pocket-note :focus-visible {
+  outline-color: #3a2412;
+}
+
+/* segmented buttons: journal pages, reels */
+.pocket-tabs,
+.pocket-questions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.9rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pocket-tabs button,
+.pocket-questions button {
+  min-height: 44px;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid #816c4a;
+  background: transparent;
+  color: inherit;
+  font: 500 0.875rem/1.25 var(--font-body);
+  text-align: left;
+}
+
+/* selected: filled, heavier and underlined in ink (never colour alone) */
+.pocket-tabs button[aria-pressed="true"],
+.pocket-questions button[aria-pressed="true"] {
+  background: #443323;
+  border-color: #443323;
+  color: #f4e8ce;
+  font-weight: 600;
+  box-shadow: inset 0 -3px 0 #d8a35d;
+}
+
+/* ─── 02 · Origins ────────────────────────────────────────────────────────── */
+.pocket-origins {
+  background: #342110;
+}
+
+/* the page lies at the notebook's binding edge; under it, the desk's own wood */
+.pocket-notebook {
+  position: relative;
+  border-top: 3px solid #a66e34;
+  border-bottom: 0.6rem solid #5a3a1e;
+}
+
+.pocket-shell .pocket-journal-entry h4 {
+  margin: 0 0 0.35rem;
+  font: 600 1.25rem/1.15 var(--font-display);
+}
+
+.pocket-journal,
+.pocket-answer {
+  margin: 0.75rem 0;
+  padding: 0.85rem 0.8rem;
+  border-left: 2px solid #9e6441;
+  background: rgba(245, 231, 195, 0.3);
+}
+
+.pocket-journal {
+  min-height: 7.5rem;
+}
+
+.pocket-answer {
+  min-height: 7rem;
+}
+
+.pocket-journal p:last-child,
+.pocket-answer p:last-child {
+  margin-bottom: 0;
+}
+
+html.js .pocket-journal-entry:not(.is-current) {
+  display: none;
+}
+
+.pocket-journal-entry + .pocket-journal-entry {
+  margin-top: 1rem;
+}
+
+html.js .pocket-journal-entry + .pocket-journal-entry {
+  margin-top: 0;
+}
+
+/* a page turning on the binding (plays only after the visitor turns one) */
+.pocket-journal.is-turned .pocket-journal-entry.is-current {
+  transform-origin: 0 50%;
+  animation: pocket-turn 0.28s var(--p-ease);
+}
+
+@keyframes pocket-turn {
+  from {
+    opacity: 0.25;
+    transform: perspective(700px) rotateY(-16deg);
+  }
+}
+
+.pocket-ask label,
+.pocket-field label {
+  display: block;
+  margin: 0.9rem 0 0.3rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.pocket-field-line {
+  display: flex;
+  gap: 0.4rem;
+}
+
+/* 16px text in every field: iOS does not zoom the page when one is focused */
+.pocket-shell input,
+.pocket-shell textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid #7c694a;
+  border-radius: 0;
+  background: rgba(255, 250, 235, 0.42);
+  color: inherit;
+  font: 400 1rem/1.4 var(--font-body);
+}
+
+.pocket-shell input::placeholder {
+  color: #6b563c;
+  opacity: 1;
+}
+
+.pocket-shell textarea {
+  display: block;
+  min-height: 7.5rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.pocket-field-line button {
+  flex: none;
+  min-height: 48px;
+  padding: 0 1.1rem;
+  border: 0;
+  background: #3e2c1e;
+  color: #f1e4c6;
+  font-weight: 600;
+}
+
+.pocket-field-line button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.pocket-shell .pocket-answer-empty {
+  color: #54402b;
+}
+
+.pocket-shell .pocket-answer-q {
+  font: italic 500 1.25rem/1.25 var(--font-display);
+  margin-bottom: 0.5rem;
+}
+
+.pocket-answer-turn {
+  animation: pocket-rise 0.3s var(--p-ease);
+}
+
+@keyframes pocket-rise {
+  from {
+    opacity: 0.3;
+    transform: translateY(6px);
+  }
+}
+
+.pocket-answer a,
+.pocket-note-links a,
+.pocket-file-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-right: 1rem;
+  font-weight: 600;
+}
+
+/* ─── 03 · The Workshop ───────────────────────────────────────────────────── */
+/* the desk's wood runs on from the journal, then cools to the archive's olive charcoal */
+.pocket-workshop {
+  background: linear-gradient(#3d2814 0, #2c2116 9rem, #1e1d15 55%, #20271d 100%);
+}
+
+.pocket-heading {
+  padding-bottom: 0.4rem;
+}
+
+.pocket-skills dl {
+  margin: 0;
+}
+
+.pocket-skills dl > div {
+  padding: 0.95rem 0;
+  border-top: 1px solid rgba(181, 158, 107, 0.27);
+}
+
+.pocket-skills dt {
+  margin-bottom: 0.4rem;
+  font: 500 0.6875rem/1.5 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--p-amber);
+}
+
+.pocket-skills dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: #d9cab0;
+}
+
+/* ── the computer ──
+   .pocket-crt keeps one height whether the machine is off or on (177.68 % of its width, the
+   painting's own ratio), so powering it never moves the page. The painting is laid out at its
+   close-up size; only .pocket-crt-camera's transform changes. Glass position (17.3 %, 28.05 %,
+   63.5 % × 27 %) is measured on workshop.webp and belongs to that painting only. */
+.pocket-crt {
+  position: relative;
+  width: var(--crt-w, 100%);
+  margin-inline: auto;
+  overflow: hidden;
+  container-type: inline-size;
+  background: #241a13;
+}
+
+.pocket-crt-view {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  aspect-ratio: 941 / 1672;
+  overflow: hidden;
+  /* text on the glass is sized against the stage (cqw below), so a tablet's larger glass
+     gets proportionally larger type; on phones the rem minimums apply */
+  container-type: inline-size;
+}
+
+.pocket-crt-camera {
+  position: absolute;
+  left: -20%;
+  top: 0;
+  width: 142%;
+  aspect-ratio: 941 / 1672;
+  transform-origin: 0 0;
+  /* idle: back off until the whole machine is in frame */
+  transform: translate(14.0845%, 0) scale(0.704225);
+  transition: transform 0.68s var(--p-ease);
+}
+
+/* on: the glass fills the top of the stage (its centre at 41.5 % of the stage width down) */
+.pocket-crt.is-open .pocket-crt-camera {
+  transform: translate(0, -25.102%);
+}
+
+.pocket-crt-camera > .pocket-art {
+  width: 100%;
+  height: 100%;
+}
+
+.pocket-crt-glass {
+  position: absolute;
+  left: 17.3%;
+  top: 28.05%;
+  width: 63.5%;
+  height: 27%;
+  display: flex;
+  overflow: hidden;
+  border-radius: 11% / 10%;
+  background: #11140e;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.55);
+  color: #efc780;
+  font-family: var(--font-mono);
+}
+
+/* scanlines sit over the picture and never take a tap */
+.pocket-crt-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(transparent 0 3px, rgba(0, 0, 0, 0.13) 3px 4px);
+  box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.5);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.pocket-crt-power {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--p-phosphor);
+  font: 500 max(1.125rem, 4.4cqw) / 1 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-shadow: 0 0 12px rgba(217, 165, 94, 0.8);
+}
+
+.pocket-crt-power-icon {
+  font-size: max(3rem, 11cqw);
+  line-height: 1;
+  animation: pocket-standby 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes pocket-standby {
+  from {
+    opacity: 0.55;
+  }
+}
+
+.pocket-crt-power:focus-visible {
+  outline-offset: -8px;
+}
+
+.pocket-shell .pocket-crt-boot {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 8%;
+  font-size: max(0.6875rem, 2.9cqw);
+  line-height: 1.6;
+  color: #d9b877;
+}
+
+.pocket-crt-boot span:nth-child(2) {
+  animation: pocket-post 0.01s 0.2s both;
+}
+
+.pocket-crt-boot span:nth-child(3) {
+  animation: pocket-post 0.01s 0.42s both;
+}
+
+@keyframes pocket-post {
+  from {
+    visibility: hidden;
+  }
+}
+
+.pocket-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1em;
+  vertical-align: -0.12em;
+  background: currentColor;
+  animation: pocket-blink 1.1s steps(2, jump-none) infinite;
+}
+
+@keyframes pocket-blink {
+  to {
+    opacity: 0;
+  }
+}
+
+.pocket-os {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 6.5% 8%;
+  overflow: auto;
+}
+
+.pocket-shell .pocket-os-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid rgba(160, 123, 69, 0.6);
+  font-size: max(0.6875rem, 2.9cqw);
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #cdbd97;
+}
+
+.pocket-os-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+}
+
+.pocket-os-grid button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.25rem;
+  border: 1px solid #a07b45;
+  background: rgba(231, 181, 106, 0.07);
+  color: #efc780;
+  font: 500 max(0.8125rem, 3.4cqw) / 1.15 var(--font-mono);
+  text-align: center;
+}
+
+.pocket-os-grid button:active {
+  background: rgba(231, 181, 106, 0.28);
+}
+
+.pocket-os-grid button:focus-visible {
+  outline-offset: -3px;
+}
+
+.pocket-os-glyph {
+  font-size: max(1.4rem, 6cqw);
+  line-height: 1;
+}
+
+.pocket-os-grid small {
+  font-size: max(0.6875rem, 2.8cqw);
+  color: #c8b185;
+}
+
+.pocket-shell .pocket-os-foot {
+  margin: 0;
+  font-size: max(0.6875rem, 2.8cqw);
+  line-height: 1.3;
+  color: #b09c74;
+}
+
+.pocket-term {
+  flex: 1;
+  min-width: 0;
+  padding: 6% 7%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: max(0.75rem, 3.1cqw);
+  line-height: 1.5;
+}
+
+.pocket-term:focus-visible {
+  outline-offset: -4px;
+}
+
+.pocket-shell .pocket-tl {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pocket-tl-sys {
+  color: #bfae84;
+}
+
+.pocket-tl-cmd {
+  color: #f3e6ca;
+}
+
+.pocket-tl a {
+  color: var(--p-phosphor);
+}
+
+/* the picture keeps its 4:3 shape inside the glass; drags and flicks on it never scroll the page */
+.pocket-crt-canvas {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  max-width: none;
+  object-fit: contain;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.pocket-crt-canvas:focus-visible {
+  outline-offset: -4px;
+}
+
+.pocket-crt-spacer {
+  aspect-ratio: 941 / 1672;
+  pointer-events: none;
+}
+
+.pocket-crt.is-open .pocket-crt-spacer {
+  aspect-ratio: 1 / 0.83;
+}
+
+/* everything under the glass: as tall as the rest of the painting, so the stage keeps its height */
+.pocket-crt-under {
+  position: relative;
+  z-index: 2;
+  min-height: 94.68cqw;
+  pointer-events: none;
+}
+
+.pocket-crt-deck {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem max(1rem, env(safe-area-inset-right, 0px)) 0.9rem max(1rem, env(safe-area-inset-left, 0px));
+  border-top: 2px solid #b18755;
+  background: linear-gradient(#7a4b2c, #4a3120 22%, #38291d);
+  box-shadow:
+    inset 0 2px 10px #1e140c,
+    0 10px 24px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+  animation: pocket-deck-in 0.36s var(--p-ease) 0.2s both;
+}
+
+@keyframes pocket-deck-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+.pocket-shell .pocket-deck-status {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.1rem;
+  margin: 0;
+  font: 500 0.75rem/1.4 var(--font-mono);
+  color: #f2d9ad;
+}
+
+.pocket-deck-best {
+  flex: none;
+  color: #e7b56a;
+}
+
+.pocket-pad {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.pocket-pad-btn {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0;
+  border: 1px solid #be975e;
+  background: #211b13;
+  color: #f4d7a3;
+  font: 500 1.125rem/1 var(--font-mono);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.pocket-shell .pocket-pad-btn {
+  border-radius: 6px;
+}
+
+.pocket-pad-btn:active {
+  background: #a76439;
+  color: #1c140b;
+}
+
+.pocket-deck-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.pocket-deck-row button {
+  flex: 1 1 4.2rem;
+  min-height: 48px;
+  padding: 0 0.5rem;
+  border: 1px solid #be975e;
+  background: #211b13;
+  color: #f4d7a3;
+  font: 500 0.75rem/1.1 var(--font-mono);
+  letter-spacing: 0.03em;
+  touch-action: manipulation;
+}
+
+.pocket-deck-row button:active {
+  background: #5a3a22;
+}
+
+.pocket-deck-row button.is-primary {
+  background: var(--p-phosphor);
+  border-color: var(--p-phosphor);
+  color: #221a10;
+  font-weight: 600;
+}
+
+.pocket-deck-row.is-chips button {
+  flex: 1 1 5.2rem;
+}
+
+.pocket-shell .pocket-deck-help {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: #ecd9b4;
+}
+
+/* ─── 04 · The Archives ───────────────────────────────────────────────────── */
+.pocket-archives {
+  background: linear-gradient(#20271d, #272219 10rem);
+}
+
+.pocket-files {
+  padding-top: 1rem;
+}
+
+.pocket-file {
+  margin: 0 0 0.75rem;
+  border-left: 5px solid #a97942;
+  background: #e4d5b3;
+  color: #30271c;
+  box-shadow: 2px 4px 0 rgba(12, 11, 9, 0.5);
+}
+
+.pocket-file summary,
+.pocket-evidence summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.pocket-file summary::-webkit-details-marker,
+.pocket-evidence summary::-webkit-details-marker {
+  display: none;
+}
+
+.pocket-file summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 0.75rem;
+  row-gap: 0.2rem;
+  align-items: center;
+  min-height: 4.25rem;
+  padding: 0.9rem 0.95rem;
+}
+
+.pocket-file-no {
+  grid-row: 1 / 3;
+  font: 500 0.6875rem/1 var(--font-mono);
+  color: #6e4e2f;
+}
+
+.pocket-file-title {
+  font: 600 1.375rem/1.15 var(--font-display);
+}
+
+.pocket-file-meta {
+  grid-column: 2;
+  font: 500 0.6875rem/1.4 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #6a4a2c;
+}
+
+/* plus that becomes a minus: the open state has a shape, not only a colour */
+.pocket-file-mark {
+  position: relative;
+  grid-column: 3;
+  grid-row: 1 / 3;
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.pocket-file-mark::before,
+.pocket-file-mark::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 1px);
+  height: 2px;
+  background: currentColor;
+  transition: transform 0.22s var(--p-ease);
+}
+
+.pocket-file-mark::after {
+  transform: rotate(90deg);
+}
+
+details[open] > summary .pocket-file-mark::after {
+  transform: rotate(0deg);
+}
+
+.pocket-file-body {
+  padding: 0.2rem 0.95rem 0.9rem;
+  border-top: 1px solid rgba(130, 107, 76, 0.3);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.pocket-file[open] .pocket-file-body,
+.pocket-evidence[open] > :not(summary) {
+  animation: pocket-rise 0.3s var(--p-ease);
+}
+
+.pocket-shell .pocket-file-role {
+  margin-top: 0.7rem;
+  font: 500 0.6875rem/1.5 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #6a4a2c;
+}
+
+.pocket-shell .pocket-file-body h4 {
+  margin: 1rem 0 0.3rem;
+  font: 600 0.6875rem/1.5 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7a3320;
+}
+
+.pocket-file-body ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.pocket-file-body li {
+  margin: 0.35rem 0;
+}
+
+.pocket-file-body .pocket-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0;
+  list-style: none;
+}
+
+.pocket-stack li {
+  margin: 0;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid rgba(48, 39, 28, 0.45);
+  font: 500 0.75rem/1.6 var(--font-mono);
+}
+
+.pocket-shell .pocket-file-links {
+  margin: 0.6rem 0 0;
+}
+
+.pocket-shell .pocket-files-more {
+  margin: 1.6rem 0 0.8rem;
+  color: var(--p-ivory);
+}
+
+/* ─── 05 · Evolution ──────────────────────────────────────────────────────── */
+.pocket-evolution {
+  background: linear-gradient(#272219, #20271d 9rem);
+}
+
+.pocket-timeline {
+  position: relative;
+  margin: 0;
+  list-style: none;
+  padding-left: calc(max(var(--p-pad), env(safe-area-inset-left, 0px)) + 1.35rem);
+}
+
+/* the red thread, in the gutter */
+.pocket-timeline::before {
+  content: "";
+  position: absolute;
+  top: 2.6rem;
+  bottom: 3rem;
+  left: calc(max(var(--p-pad), env(safe-area-inset-left, 0px)) + 0.15rem);
+  width: 2px;
+  background: #a14f40;
+}
+
+.pocket-pin {
+  position: relative;
+  margin: 0 0 1.1rem;
+}
+
+.pocket-pin::before {
+  content: "";
+  position: absolute;
+  left: -1.55rem;
+  top: 1.1rem;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #e0ba82;
+  border-radius: 50%;
+  background: #b15a47;
+}
+
+.pocket-note {
+  padding: 1rem;
+  background: #ddd0ad;
+  color: #30271c;
+  box-shadow: 1px 3px 0 rgba(0, 0, 0, 0.35);
+  transform: rotate(var(--tilt, 0deg));
+}
+
+.pocket-shell .pocket-note h3 {
+  margin: 0.2rem 0 0.4rem;
+  font: 600 1.375rem/1.12 var(--font-display);
+}
+
+.pocket-shell .pocket-note p {
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.pocket-shell .pocket-note-when {
+  margin: 0;
+  font: 500 0.6875rem/1.5 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #7a3320;
+}
+
+.pocket-shell .pocket-note-links {
+  margin: 0;
+}
+
+.pocket-evidence {
+  margin-top: 0.3rem;
+  border-top: 1px solid rgba(130, 107, 76, 0.4);
+}
+
+.pocket-evidence summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.pocket-evidence .pocket-file-mark {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.pocket-evidence img {
+  width: 100%;
+  height: auto;
+  margin: 0.3rem 0 0.7rem;
+  border: 1px solid rgba(48, 39, 28, 0.5);
+}
+
+/* ─── 06 · Beyond the Code ────────────────────────────────────────────────── */
+.pocket-cinema {
+  background: linear-gradient(#20271d, #261d14 8rem);
+}
+
+/* the room is shown whole; its screen and projector are positioned on the painting, so this
+   shot does not drift (the overlays must stay registered with the art) */
+.pocket-shot-cinema {
+  --shot-ar: 941 / 1672;
+  --shot-bg: #2a1e13;
+  --shot-end: transparent;
+}
+
+.pocket-shot-cinema .pocket-shot-frame > .pocket-art {
+  top: 0;
+  height: 100%;
+}
+
+.pocket-shot-cinema .pocket-shot-title {
+  inset: auto 0 0 0;
+  padding-top: 5rem;
+  padding-bottom: 0.6rem;
+  background: linear-gradient(transparent, rgba(38, 29, 20, 0.86) 42%, #261d14);
+}
+
+/* the painted screen (23 %, 24.6 %, 55 % × 17.5 % of cinema.webp) */
+.pocket-projection {
+  position: absolute;
+  left: 23%;
+  top: 24.6%;
+  width: 55%;
+  height: 17.5%;
+  display: grid;
+  place-items: center;
+  padding: 0.5rem;
+  text-align: center;
+  color: #38260f;
+  /* the projector's light, and a little static film grain on the projected image only */
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(255, 236, 190, 0.3), transparent 72%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .25 0 0 0 0 .18 0 0 0 0 .1 0 0 0 .22 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+.pocket-projection-title {
+  font: 600 clamp(1rem, 5.6vw, 1.75rem) / 1.05 var(--font-display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  animation: pocket-project 0.5s var(--p-ease);
+}
+
+.pocket-projection-digit {
+  display: grid;
+  place-items: center;
+  height: 82%;
+  aspect-ratio: 1;
+  border: 2px solid rgba(56, 38, 15, 0.75);
+  border-radius: 50%;
+  font: 500 clamp(1.75rem, 10vw, 3rem) / 1 var(--font-mono);
+  animation: pocket-tick 0.3s var(--p-ease);
+}
+
+@keyframes pocket-project {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+/* the lamp of the projector breathes slowly: warm, local, never a strobe */
+.pocket-beam {
+  position: absolute;
+  left: 30%;
+  top: 60.5%;
+  width: 26%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 214, 140, 0.34), transparent 65%);
+  pointer-events: none;
+  animation: pocket-lamp 5.5s ease-in-out infinite alternate;
+}
+
+@keyframes pocket-lamp {
+  from {
+    opacity: 0.55;
+  }
+}
+
+.pocket-reels .pocket-tabs button {
+  border-color: #a17b4b;
+  color: var(--p-ivory);
+}
+
+.pocket-reels .pocket-tabs button[aria-pressed="true"] {
+  background: var(--p-paper);
+  border-color: var(--p-paper);
+  color: #30251a;
+  box-shadow: inset 0 -3px 0 #a9513d;
+}
+
+.pocket-reel-notes {
+  min-height: 9.5rem;
+  margin-bottom: 0.5rem;
+  padding: 0.9rem 0 0.2rem;
+  border-top: 1px solid rgba(181, 158, 107, 0.33);
+}
+
+html.js .pocket-reel-note:not(.is-current) {
+  display: none;
+}
+
+html.js .pocket-reel-note.is-current {
+  animation: pocket-rise 0.3s var(--p-ease);
+}
+
+.pocket-ghost {
+  min-height: 48px;
+  padding: 0 1rem;
+  border: 1px solid #a17b4b;
+  background: none;
+  color: var(--p-ivory);
+  font: 500 0.875rem/1.2 var(--font-body);
+}
+
+.pocket-ghost:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+/* ─── 07 · Epilogue ───────────────────────────────────────────────────────── */
+/* the projector's amber cools into the lake's evening shadow */
+.pocket-epilogue {
+  background: linear-gradient(#261d14, #2a2317 6rem, #1f211a 20rem, #1a201c);
+}
+
+.pocket-letter {
+  position: relative;
+  margin: 0 max(0.6rem, env(safe-area-inset-right, 0px)) 0 max(0.6rem, env(safe-area-inset-left, 0px));
+  padding-inline: calc(var(--p-pad) - 0.6rem);
+  box-shadow:
+    inset 0 0 50px rgba(129, 98, 48, 0.19),
+    0 6px 0 rgba(0, 0, 0, 0.28);
+}
+
+.pocket-field.has-error input,
+.pocket-field.has-error textarea {
+  border: 2px solid #8a2a1c;
+}
+
+.pocket-shell .pocket-field-error {
+  margin: 0.3rem 0 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #7a1f14;
+}
+
+.pocket-shell .pocket-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  opacity: 0;
+}
+
+.pocket-send {
+  width: 100%;
+  min-height: 52px;
+  margin: 1rem 0 0.6rem;
+  border: 0;
+  background: #3f3323;
+  color: #f8e9cb;
+  font: 600 1rem/1.2 var(--font-body);
+}
+
+.pocket-send:disabled {
+  opacity: 0.6;
+}
+
+.pocket-shell .pocket-letter-status {
+  min-height: 1.4rem;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.pocket-letter-status.is-error {
+  color: #7a1f14;
+}
+
+.pocket-reach {
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgba(132, 108, 74, 0.53);
+}
+
+.pocket-reach a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  border-bottom: 1px solid rgba(132, 108, 74, 0.35);
+  overflow-wrap: anywhere;
+}
+
+.pocket-credits {
+  max-width: var(--p-col);
+  margin-inline: auto;
+  background: #1a201c;
+  padding: 2.25rem max(var(--p-pad), env(safe-area-inset-right, 0px)) calc(1.5rem + env(safe-area-inset-bottom, 0px))
+    max(var(--p-pad), env(safe-area-inset-left, 0px));
+  text-align: center;
+  color: var(--p-muted);
+  font: 400 0.75rem/1.7 var(--font-mono);
+}
+
+.pocket-credits dl {
+  margin: 0 0 1.25rem;
+}
+
+.pocket-credits dl > div {
+  margin-bottom: 0.7rem;
+}
+
+.pocket-credits dt {
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.pocket-credits dd {
+  margin: 0;
+  font: 400 0.875rem/1.5 var(--font-body);
+  color: var(--p-ivory);
+}
+
+.pocket-shell .pocket-credits-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.25rem;
+  margin: 0;
+}
+
+.pocket-credits-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* ─── motion that follows the scroll ──────────────────────────────────────── */
+/* headings lift a few pixels as they come in; they are readable at every frame */
+html.pocket:not(.reduced) .pocket-shell [data-lift].is-in {
+  animation: pocket-lift 0.5s var(--p-ease) both;
+}
+
+@keyframes pocket-lift {
+  from {
+    opacity: 0.55;
+    transform: translateY(10px);
+  }
+}
+
+/* each shot drifts 16px and pushes in 3.5 % while it crosses the screen, scrubbed by the
+   scroll in both directions. Where scroll timelines are not supported the shot is simply still. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* the timeline belongs to the frame (how far it has crossed the screen); the painting
+       inside reads it. The frame clips, which would otherwise make it the painting's own
+       scroller and freeze the animation half-way. */
+    html.pocket:not(.reduced) .pocket-shot:not(.pocket-shot-cinema),
+    html.pocket:not(.reduced) .pocket-doorway,
+    html.pocket:not(.reduced) .pocket-hero {
+      view-timeline: --p-shot block;
+    }
+
+    html.pocket:not(.reduced) .pocket-shot:not(.pocket-shot-cinema) .pocket-shot-frame > .pocket-art,
+    html.pocket:not(.reduced) .pocket-doorway > .pocket-art {
+      animation: pocket-drift linear both;
+      animation-timeline: --p-shot;
+      animation-range: entry 0% exit 100%;
+    }
+
+    html.pocket:not(.reduced) .pocket-hero-art {
+      animation: pocket-hero-drift linear both;
+      animation-timeline: --p-shot;
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
+@keyframes pocket-drift {
+  from {
+    transform: translate3d(0, -8px, 0) scale(1);
+  }
+  to {
+    transform: translate3d(0, 8px, 0) scale(1.035);
+  }
+}
+
+@keyframes pocket-hero-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(0, 16px, 0) scale(1.035);
+  }
+}
+
+/* reduced motion: the camera cuts instead of moving, nothing drifts, pulses or blinks */
+html.pocket.reduced .pocket-crt-camera {
+  transition: none;
+}
+
+html.pocket.reduced .pocket-crt-power-icon,
+html.pocket.reduced .pocket-caret,
+html.pocket.reduced .pocket-beam {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pocket-crt-camera {
+    transition: none;
+  }
+
+  .pocket-crt-power-icon,
+  .pocket-caret,
+  .pocket-beam {
+    animation: none;
+  }
+}
+
+/* ─── sizes ───────────────────────────────────────────────────────────────── */
+/* the smallest phones (320px) */
+@media (max-width: 350px) {
+  .pocket-shell {
+    --p-pad: 17px;
+  }
+
+  .pocket-top {
+    gap: 0.1rem;
+  }
+
+  .pocket-brand {
+    letter-spacing: 0.06em;
+  }
+
+  .pocket-top-btn {
+    padding: 0 0.35rem;
+  }
+
+  /* the icon carries the state; the words stay for screen readers */
+  .pocket-sound span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .pocket-os {
+    padding: 5% 6.5%;
+  }
+}
+
+/* tablets held upright: the story stays one readable column on a darker ground */
+@media (min-width: 600px) {
+  html.pocket,
+  html.pocket body {
+    background: #100f0c;
+  }
+
+  .pocket-main {
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.55);
+  }
+}
+
+/* a phone on its side: the column widens a little, paintings stay a sensible size, and the
+   powered computer puts its glass and its controls side by side so both fit the short screen */
+@media (orientation: landscape) and (max-height: 500px) {
+  .pocket-shell {
+    --p-col: 760px;
+  }
+
+  /* the hero is taller than a sideways phone: the title and the two ways on come first,
+     together, inside the first screen; the painting carries on below them */
+  .pocket-hero {
+    min-height: 30rem;
+    justify-content: flex-start;
+  }
+
+  .pocket-hero-title {
+    padding-top: 1.1rem;
+  }
+
+  .pocket-shell .pocket-h1 {
+    margin-bottom: 0.6rem;
+  }
+
+  .pocket-h1-name {
+    margin-bottom: 0.5rem;
+  }
+
+  .pocket-h1-title {
+    font-size: clamp(2.25rem, 6.4vw, 3.25rem);
+  }
+
+  .pocket-h1-title br {
+    display: none;
+  }
+
+  .pocket-hero-bottom {
+    grid-template-columns: auto auto 1fr;
+    align-items: center;
+    column-gap: 1.25rem;
+    padding-top: 0.8rem;
+  }
+
+  .pocket-shell .pocket-hero-more {
+    grid-column: 1 / -1;
+  }
+
+  .pocket-hero::before {
+    background: linear-gradient(180deg, rgba(18, 23, 19, 0.88) 0%, rgba(22, 25, 21, 0.6) 48%, transparent 72%, rgba(30, 26, 16, 0.78) 94%, #27231b);
+  }
+
+  .pocket-shot,
+  .pocket-doorway {
+    max-width: 30rem;
+    margin-inline: auto;
+  }
+
+  .pocket-crt {
+    --crt-w: min(100%, 26rem);
+    --crt-lw: min(54%, calc((100svh - var(--p-top) - env(safe-area-inset-top, 0px) - 0.5rem) / 0.83));
+  }
+
+  .pocket-crt.is-open {
+    width: 100%;
+    display: grid;
+    grid-template-columns: var(--crt-lw) minmax(0, 1fr);
+    container-type: normal;
+  }
+
+  .pocket-crt.is-open .pocket-crt-view {
+    width: var(--crt-lw);
+    aspect-ratio: 1 / 0.83;
+  }
+
+  .pocket-crt.is-open .pocket-crt-under {
+    min-height: 0;
+  }
+
+  .pocket-crt.is-open .pocket-crt-deck {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    border-top: 0;
+    border-left: 2px solid #b18755;
+    animation: none;
+  }
+}

@@ -144,6 +144,10 @@ html.cine .lamp-glow {
   pointer-events: none;
 }
 
+.wanderer-figure picture {
+  display: contents; /* the wrapper only chooses the source; the figure lays out as before */
+}
+
 .wanderer-figure img {
   width: 100%;
   height: 100%;

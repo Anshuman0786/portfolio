@@ -156,6 +156,7 @@ test.describe("links and assets", () => {
         ...[...document.querySelectorAll("img[src], source[srcset], link[href]")].map((e) => e.src || e.srcset || e.href),
       ]);
       for (const u of urls) {
+        if (u.startsWith("data:")) continue; // inline placeholder pixel, not a link
         if (u.startsWith("mailto:")) {
           expect(u).toContain(EMAIL);
           continue;

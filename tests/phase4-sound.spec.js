@@ -105,7 +105,8 @@ test.describe("with sound on", () => {
   test("recruiter view carries no sound", async ({ page }) => {
     await page.locator(".topbar").getByRole("link", { name: "Recruiter view" }).click();
     await expect(page).toHaveURL(/recruiter/);
-    expect((await probe(page)).state).toBe("none");
+    // the recruiter view does not even load the audio engine
+    expect((await probe(page))?.state ?? "none").toBe("none");
   });
 });
 

@@ -6,6 +6,10 @@ import ScarfSecret from "../components/interaction/ScarfSecret.jsx";
 import { useScene } from "../motion/timeline.js";
 import { useStore } from "../lib/store.js";
 import { experienceStore, showStartPanel } from "../lib/experience.js";
+import { POCKET_QUERY } from "../lib/shell.js";
+
+// 1×1 transparent pixel: on a phone the portrait painting already contains the figure
+const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
 // Chapter 01: the desert establishing shot. The camera drifts toward the observatory while the
 // wanderer stays planted in the foreground; the exit rises to the low sun, which becomes the lamp
@@ -67,6 +71,8 @@ export default function Wanderer() {
         />
         <Particles kind="dust" className="dust" />
         <div className="wanderer-figure" data-depth="0.7">
+          <picture>
+          <source media={POCKET_QUERY} srcSet={BLANK} />
           <img
             src={`${ART}/wanderer.webp`}
             srcSet={`${ART}/wanderer-480.webp 480w, ${ART}/wanderer.webp 720w`}
@@ -77,6 +83,7 @@ export default function Wanderer() {
             decoding="async"
             fetchpriority="high"
           />
+          </picture>
         </div>
         <figure className="portrait-insert" data-at="0.42,1.2">
           <img

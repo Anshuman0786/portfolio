@@ -325,6 +325,27 @@ export const film = {
   },
 };
 
+// Pocket Cut (the phone edition): display lines only. Every fact it shows still comes from the
+// data in this file; these are the chapter taglines and a few labels. proposal copy (Pocket Cut
+// brief): owner to approve, change freely.
+export const pocket = {
+  taglines: {
+    origins: "Every story starts somewhere.",
+    workshop: "Made by hand. Built in code.",
+    archives: "Work on record.",
+    evolution: "One thing led to another.",
+    cinema: "After the credits.",
+  },
+  notes: "Field notes",
+  powerCue: "Power on the old machine.",
+  tools: "Tools of the trade",
+  filesCue: "Real projects. Open a file.",
+  reelsCue: "Choose a reel.",
+  letter: "Write the next scene.",
+  // shown beside "Talk to me": the answers are prepared, not live, and nothing typed is sent
+  talkNote: "These are answers I wrote in advance: not a live chat, and not an AI. Nothing you type leaves this page.",
+};
+
 // Journal pages in Origins. Facts only from the résumé / existing site copy.
 export const journal = [
   {

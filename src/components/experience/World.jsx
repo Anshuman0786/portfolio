@@ -1,5 +1,6 @@
 import { site } from "../../content.js";
 import { ART_W, ART_H } from "../../motion/camera.js";
+import { POCKET_QUERY } from "../../lib/shell.js";
 
 export const ART = `${site.media}/art`;
 // the small plates are for small landscape screens (the reading layout); a phone held upright
@@ -33,6 +34,9 @@ export default function World({ plate, alt = "", priority = false, art, layers =
     <div className={`world world-${plate} ${className}`} data-plate={plate}>
       <div className="world-art">
         <picture>
+          {/* phones mount the Pocket Cut, whose hero is this portrait painting: naming it here
+              means the browser's early image fetch is the file the phone will actually show */}
+          {priority && <source media={POCKET_QUERY} srcSet={`${site.media}/pocket/wanderer.webp`} width="992" height="1586" />}
           <source media={SMALL} srcSet={`${base}-mobile.webp`} width="900" height="507" />
           <img
             src={`${base}.webp`}
