@@ -5,6 +5,7 @@ import { startPreferences } from "./motion/preferences.js";
 import { routeFor } from "./lib/route.js";
 import { shellStore, startShell, getShell, loadShell } from "./lib/shell.js";
 import { chapterStore } from "./lib/chapter.js";
+import { hashId } from "./lib/hash.js";
 
 const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -51,13 +52,20 @@ function Story({ ssrShell }) {
     const chapter = keep.current;
     if (!chapter) return;
     keep.current = null;
-    const hash = decodeURIComponent(location.hash.slice(1));
-    const target = (hash && document.getElementById(hash)) || document.getElementById(chapter);
-    if (!target) return;
     if (!location.hash && chapter !== "wanderer") history.replaceState(history.state, "", `#${chapter}`);
-    target.scrollIntoView({ behavior: "instant", block: "start" });
-    // let the new cut settle on the anchor the way it does for any chapter link
-    window.dispatchEvent(new Event("hashchange"));
+    const restore = () => {
+      const hash = hashId();
+      const target = (hash && document.getElementById(hash)) || document.getElementById(chapter);
+      if (!target) return;
+      target.scrollIntoView({ behavior: "instant", block: "start" });
+      // let the new cut settle on the anchor the way it does for any chapter link
+      window.dispatchEvent(new Event("hashchange"));
+    };
+    restore();
+    // the new cut's layout (pinned film or plain flow) is applied with the next style pass:
+    // restore again once it has, so the place is right in the layout that is actually shown
+    let id = requestAnimationFrame(() => (id = requestAnimationFrame(restore)));
+    return () => cancelAnimationFrame(id);
   }, [shown]);
 
   const Shell = getShell(shown) ?? getShell(ssrShell);

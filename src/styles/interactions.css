@@ -161,7 +161,8 @@ html.js .journal-entry:not(.is-current) {
   min-height: 6rem;
   max-height: 18rem;
   overflow: auto;
-  overscroll-behavior: contain;
+  /* no overscroll-behavior here: browsers now apply "contain" even when the log has nothing to
+     scroll, which swallowed every wheel and touch scroll made with the pointer over the page */
   scrollbar-width: thin;
   scrollbar-color: rgba(110, 82, 50, 0.5) transparent;
 }
@@ -971,7 +972,6 @@ html:not(.cine) .crt-btn {
   min-height: 0;
   max-height: none;
   margin-top: 0;
-  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--ph-dim) transparent;
 }

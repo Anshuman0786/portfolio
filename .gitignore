@@ -5,3 +5,5 @@ test-results
 playwright-report
 THE_UNFINISHED/
 POCKET_CUT/
+review/
+.claude/

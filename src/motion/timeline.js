@@ -15,7 +15,8 @@
 import { useEffect, useLayoutEffect } from "react";
 import { chapterStore } from "../lib/chapter.js";
 import { requestFrame } from "./frame.js";
-import { isCine, motionStore } from "./preferences.js";
+import { isCine, motionStore, disableFilm } from "./preferences.js";
+import { hashId } from "../lib/hash.js";
 import { ART_W, ART_H, camera, coverK, cssMatrix, dollyCamera, focusCamera, shotPose } from "./camera.js";
 import { focusAmount, focusTarget, onFocusFrame, closeFocus, focusStore } from "./focus.js";
 import { TRANSITIONS } from "./transitions.js";
@@ -151,7 +152,40 @@ function setDomCam(s) {
   s.dom.style.transform = m;
 }
 
-function update(now, dt = 0.016) {
+// The reel is rendered from (scroll position, viewport, focus) alone, so any frame can be
+// reproduced by scrolling to it. If rendering ever throws, the film is not left half-drawn with a
+// stage cut to a sliver or a lock in place: masks, cameras and focus are cleared, the pinned
+// layout is switched off and the page reads as ordinary flow (ExperienceShell offers a retry).
+let failures = 0;
+let breakNext = false; // test hook only (see the end of this file)
+function update(now, dt) {
+  if (!started) return;
+  try {
+    if (breakNext) {
+      breakNext = false;
+      throw new Error("forced film failure (test)");
+    }
+    render(now, dt);
+  } catch (error) {
+    fail(error);
+  }
+}
+
+function fail(error) {
+  failures++;
+  console.error("[unfinished:film] rendering failed; falling back to the reading layout", error);
+  try {
+    closeFocus({ instant: true });
+    clearVars();
+  } catch {
+    /* recovery must not throw */
+  }
+  if (failures > 1) stop(); // it failed again even as plain flow: stop driving the page at all
+  disableFilm();
+  window.dispatchEvent(new CustomEvent("unfinished:film-failed", { detail: { error } }));
+}
+
+function render(now, dt = 0.016) {
   const real = window.scrollY;
   const cine = isCine();
   const view = { vw, vh, navH, portrait };
@@ -318,14 +352,9 @@ function updateActive(y, cine) {
 // own fragment scroll can land in a neighbouring chapter before the target reveals itself, and
 // rewriting the hash then would lose the link. Any visitor input ends the hold at once.
 let hashHold = typeof performance !== "undefined" ? performance.now() : 0;
-if (typeof window !== "undefined") {
-  addEventListener("hashchange", () => (hashHold = performance.now()));
-  const release = () => (hashHold = 0);
-  for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(ev, release, { passive: true });
-}
 
 function syncHash(s) {
-  const cur = decodeURIComponent(location.hash.slice(1));
+  const cur = hashId();
   const el = cur && document.getElementById(cur);
   if (el && s.el.contains(el)) return; // a deep link inside this chapter (e.g. #file-preza) stays
   if (el && hashHold && performance.now() - hashHold < 2500) return; // still settling on a deep link
@@ -335,13 +364,24 @@ function syncHash(s) {
   history.replaceState(history.state, "", url);
 }
 
-const schedule = () => requestFrame(update);
+let cancelUpdate = null;
+let cancelMeasure = null;
+const schedule = () => {
+  if (started) cancelUpdate = requestFrame(update);
+};
 export const invalidate = schedule;
-const remeasure = () =>
-  requestFrame(() => {
+function measureAndUpdate() {
+  if (!started) return;
+  try {
     measure();
-    update();
-  });
+  } catch (error) {
+    return fail(error);
+  }
+  update();
+}
+const remeasure = () => {
+  if (started) cancelMeasure = requestFrame(measureAndUpdate);
+};
 
 function clearVars() {
   for (const s of scenes.values()) {
@@ -409,8 +449,7 @@ function land(id) {
     if (Math.abs(window.scrollY - anchor) < window.innerHeight * 0.12) scrollToScene(id, s.land);
   });
 }
-const hashId = (href) => decodeURIComponent((href || "").split("#")[1] || "");
-const onHashChange = () => land(hashId(location.hash));
+const onHashChange = () => land(hashId());
 function onHashClick(e) {
   const a = e.target.closest?.('a[href^="#"]');
   if (!a || e.defaultPrevented) return;
@@ -418,20 +457,43 @@ function onHashClick(e) {
   requestFrame(() => land(hashId(a.getAttribute("href"))));
 }
 
+// The reel belongs to the mounted wide film: it starts with the first registered scene and stops
+// with the last (a change of cut, a StrictMode remount), removing every listener, cancelling its
+// pending frame and forgetting its measurements. Nothing of it runs under the Pocket Cut.
+let disposers = [];
+let generation = 0;
 function start() {
   if (started) return;
   started = true;
-  addEventListener("scroll", schedule, { passive: true });
-  addEventListener("resize", remeasure);
-  addEventListener("orientationchange", remeasure);
-  addEventListener("load", remeasure);
-  document.fonts?.ready.then(remeasure);
-  new ResizeObserver(remeasure).observe(document.body);
-  document.addEventListener("focusin", onFocusIn);
-  addEventListener("hashchange", onHashChange);
-  document.addEventListener("click", onHashClick);
-  onFocusFrame(schedule);
-  addEventListener(
+  failures = 0;
+  const mine = ++generation;
+  const on = (target, type, fn, opts) => {
+    target.addEventListener(type, fn, opts);
+    disposers.push(() => target.removeEventListener(type, fn, opts));
+  };
+  const passive = { passive: true };
+  on(window, "scroll", schedule, passive);
+  on(window, "resize", remeasure);
+  on(window, "orientationchange", remeasure);
+  on(window, "load", remeasure);
+  on(window, "pageshow", remeasure);
+  on(document, "visibilitychange", () => !document.hidden && remeasure());
+  document.fonts?.ready.then(() => mine === generation && remeasure());
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(remeasure);
+    ro.observe(document.body);
+    disposers.push(() => ro.disconnect());
+  }
+  on(document, "focusin", onFocusIn);
+  on(window, "hashchange", onHashChange);
+  on(document, "click", onHashClick);
+  hashHold = performance.now();
+  on(window, "hashchange", () => (hashHold = performance.now()));
+  const release = () => (hashHold = 0);
+  for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"]) on(window, ev, release, passive);
+  disposers.push(onFocusFrame(schedule));
+  on(
+    window,
     "pointermove",
     (e) => {
       if (e.pointerType !== "mouse" || !isCine()) return;
@@ -439,16 +501,33 @@ function start() {
       ptr.ty = (e.clientY / vh) * 2 - 1;
       schedule();
     },
-    { passive: true },
+    passive,
   );
   let wasCine = isCine();
-  motionStore.subscribe(() => {
-    const cine = isCine();
-    if (wasCine !== cine) closeFocus({ instant: true });
-    if (wasCine && !cine) clearVars();
-    wasCine = cine;
-    remeasure();
-  });
+  disposers.push(
+    motionStore.subscribe(() => {
+      const cine = isCine();
+      if (wasCine !== cine) closeFocus({ instant: true });
+      if (wasCine && !cine) clearVars();
+      wasCine = cine;
+      remeasure();
+    }),
+  );
+}
+
+function stop() {
+  if (!started) return;
+  started = false;
+  generation++;
+  for (const dispose of disposers.splice(0)) dispose();
+  cancelUpdate?.();
+  cancelMeasure?.();
+  cancelUpdate = cancelMeasure = null;
+  closeFocus({ instant: true });
+  order = [];
+  activeIdx = -1;
+  playReady = false;
+  ptr.x = ptr.y = ptr.tx = ptr.ty = 0;
 }
 
 /** Register a scene element. Unregisters on unmount. */
@@ -460,9 +539,11 @@ export function useScene(ref, id, tracks = {}, handlers = {}) {
     const s = { id, el, tracks, t: -1, q: 0, last: null, windows: [], occ: {}, depth: [], ...handlers };
     scenes.set(id, s);
     remeasure();
-    if (hashId(location.hash) === id) land(id); // deep link
+    if (hashId() === id) land(id); // deep link
     return () => {
       scenes.delete(id);
+      if (!scenes.size) stop();
+      else remeasure();
     };
     // tracks/handlers are static per scene
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -476,6 +557,21 @@ export function scrollToScene(id, at = 0, behavior = "instant") {
   measure();
   const top = isCine() ? s.top + s.xin + clamp(at) * s.dur : s.top;
   window.scrollTo({ top: Math.round(top), behavior });
+}
+
+// test hooks (automation only; they cannot be reached by a visitor)
+if (typeof window !== "undefined" && navigator.webdriver) {
+  window.__unfinishedBreakFilm = () => {
+    breakNext = true;
+    schedule();
+  };
+  window.__unfinishedReel = () => ({
+    started,
+    scenes: scenes.size,
+    active: order[activeIdx]?.id ?? null,
+    q: Object.fromEntries(order.map((s) => [s.id, Number((s.q ?? 0).toFixed(3))])),
+    t: Object.fromEntries(order.map((s) => [s.id, Number((s.t ?? 0).toFixed(3))])),
+  });
 }
 
 /** Scroll position (px) of scene `id` at time `at`, for tests and the dev overlay. */

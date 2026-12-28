@@ -511,3 +511,15 @@ html.cine,
 html.cine body {
   overflow-anchor: none;
 }
+
+/* shown only if the film's renderer failed and the page fell back to the reading layout */
+.film-notice {
+  position: sticky;
+  top: var(--nav-h);
+  z-index: 80;
+  margin: 0;
+  padding: 0.6rem var(--gutter);
+  background: #2a2318;
+  border-bottom: 1px solid rgba(232, 221, 197, 0.25);
+  font-size: 0.9rem;
+}

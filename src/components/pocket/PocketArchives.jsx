@@ -1,5 +1,6 @@
 import { film, pocket, projects } from "../../content.js";
 import { sfx } from "../../audio/audioEngine.js";
+import { hashId } from "../../lib/hash.js";
 import { PocketShot, PocketLink } from "./PocketArt.jsx";
 
 // 04 · The Archives. The corridor, then every real project as a dossier that opens where it
@@ -14,7 +15,7 @@ function File({ p, no }) {
   const onToggle = (e) => {
     if (!e.currentTarget.open) return;
     sfx("drawer");
-    if (decodeURIComponent(location.hash.slice(1)) !== e.currentTarget.id) history.replaceState(history.state, "", `#${e.currentTarget.id}`);
+    if (hashId() !== e.currentTarget.id) history.replaceState(history.state, "", `#${e.currentTarget.id}`);
   };
   return (
     <details id={`file-${p.slug}`} className="pocket-file" onToggle={onToggle}>

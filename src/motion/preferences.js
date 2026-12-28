@@ -15,10 +15,13 @@ const isBrowser = typeof window !== "undefined";
 
 export const motionStore = createStore({ reduced: false, override: null, cine: false, portrait: false });
 
+// set when the film's renderer failed: the page stays in the reading layout for this visit
+let filmOff = false;
+
 function compute(override) {
   const system = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const reduced = override ? override === "reduce" : system;
-  const cine = !reduced && !matchMedia(POCKET_QUERY).matches && matchMedia(CINE_QUERY).matches;
+  const cine = !filmOff && !reduced && !matchMedia(POCKET_QUERY).matches && matchMedia(CINE_QUERY).matches;
   return { reduced, override, cine, portrait: cine && matchMedia(PORTRAIT_QUERY).matches };
 }
 
@@ -51,6 +54,13 @@ export function setReducedMotion(reduce) {
   const override = reduce ? "reduce" : "full";
   storage.set(KEYS.motion, override);
   apply(compute(override));
+}
+
+/** The film's renderer failed: drop to the reading layout (ordinary flow) until the page reloads. */
+export function disableFilm() {
+  if (!isBrowser) return;
+  filmOff = true;
+  apply(compute(motionStore.get().override));
 }
 
 export const isReduced = () => motionStore.get().reduced;

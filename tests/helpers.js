@@ -177,3 +177,63 @@ export const centre = async (locator) => {
   const b = await locator.boundingBox();
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 };
+
+// ─── seams of the wide film ─────────────────────────────────────────────────────────────────
+export const SEAMS = [
+  ["wanderer", "origins"],
+  ["origins", "workshop"],
+  ["workshop", "archives"],
+  ["archives", "evolution"],
+  ["evolution", "cinema"],
+  ["cinema", "epilogue"],
+];
+
+/** Scroll position where the seam into scene `id` is at progress q (from the real scene geometry). */
+export const seamY = (page, id, q) =>
+  page.evaluate(
+    ([id, q]) => {
+      const el = document.getElementById(id);
+      const xin = Math.max(0, (-parseFloat(getComputedStyle(el).marginTop) || 0) - innerHeight);
+      return Math.round(el.getBoundingClientRect().top + scrollY + xin * q);
+    },
+    [id, q],
+  );
+
+/** Jump (instantly) so the seam into `id` is at progress q, and wait for the camera to rest. */
+export async function seamAt(page, id, q) {
+  const y = await seamY(page, id, q);
+  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), y);
+  await scrollCalm(page);
+}
+
+/** What the reel is showing right now (read-only). */
+export const reel = (page) =>
+  page.evaluate(() => ({
+    y: Math.round(scrollY),
+    play: Math.round(window.__unfinishedPlayhead?.() ?? -1),
+    focus: document.documentElement.dataset.focus || "story",
+    cine: document.documentElement.classList.contains("cine"),
+    dialogs: document.querySelectorAll("dialog[open]").length,
+    bodyLocked: getComputedStyle(document.body).overflowY === "hidden" || getComputedStyle(document.documentElement).overflowY === "hidden",
+    // stages that are really painted: displayed, visible, not fully transparent, not clipped to nothing
+    shown: [...document.querySelectorAll(".scene > .stage")]
+      .filter((st) => {
+        const cs = getComputedStyle(st);
+        return cs.display !== "none" && cs.visibility !== "hidden" && Number(cs.opacity) > 0.02 && !/inset\(50%/.test(cs.clipPath);
+      })
+      .map((st) => st.parentElement.id),
+    reel: window.__unfinishedReel?.() ?? null,
+  }));
+
+/** Count animation frames the page produces in `ms` (a dead main thread or scheduler gives ~0). */
+export const framesIn = (page, ms = 400) =>
+  page.evaluate(
+    (ms) =>
+      new Promise((resolve) => {
+        let n = 0;
+        const t0 = performance.now();
+        const f = () => (n++, performance.now() - t0 < ms ? requestAnimationFrame(f) : resolve(n));
+        requestAnimationFrame(f);
+      }),
+    ms,
+  );

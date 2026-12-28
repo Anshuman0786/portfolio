@@ -167,7 +167,6 @@ html.pocket.pocket-smooth:not(.reduced) {
   padding: 0.35rem max(1.25rem, env(safe-area-inset-right, 0px)) calc(0.9rem + env(safe-area-inset-bottom, 0px))
     max(1.25rem, env(safe-area-inset-left, 0px));
   overflow-y: auto;
-  overscroll-behavior: contain;
   background: #24231b;
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.6);
   animation: pocket-menu-in 0.2s var(--p-ease);
@@ -1079,7 +1078,6 @@ html.js .pocket-journal-entry + .pocket-journal-entry {
   min-width: 0;
   padding: 6% 7%;
   overflow-y: auto;
-  overscroll-behavior: contain;
   font-size: max(0.75rem, 3.1cqw);
   line-height: 1.5;
 }

@@ -5,6 +5,7 @@ import ProjectDossier from "../components/interaction/ProjectDossier.jsx";
 import BoxSecret, { BoxInspect } from "../components/interaction/BoxSecret.jsx";
 import { useScene, scrollToScene } from "../motion/timeline.js";
 import { isCine, motionStore } from "../motion/preferences.js";
+import { hashId } from "../lib/hash.js";
 
 // Chapter 04: the most important chapter. Real projects only; each file is
 // overview → what was built → result → stack → evidence links.
@@ -118,7 +119,7 @@ export default function Archives() {
     let touched = true;
     const timers = [];
     const target = () => {
-      const id = decodeURIComponent(location.hash.slice(1));
+      const id = hashId();
       if (!id.startsWith("file-") || !isCine()) return -1;
       return id === "file-on-file" ? SLOTS - 1 : featured.findIndex((p) => `file-${p.slug}` === id);
     };

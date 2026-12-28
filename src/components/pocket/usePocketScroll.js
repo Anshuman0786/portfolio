@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { film } from "../../content.js";
 import { chapterStore } from "../../lib/chapter.js";
 import { requestFrame } from "../../motion/frame.js";
+import { hashId } from "../../lib/hash.js";
 
 // The Pocket Cut reads like a document: native vertical scroll, nothing intercepted. This hook
 // only *follows* the scroll:
@@ -28,7 +29,7 @@ export function usePocketScroll(rootRef) {
     const releaseHold = () => (hashHold = 0);
 
     const syncHash = (id) => {
-      const cur = decodeURIComponent(location.hash.slice(1));
+      const cur = hashId();
       const el = cur && document.getElementById(cur);
       const section = document.getElementById(id);
       if (el && section?.contains(el)) return; // a link inside this chapter (#file-preza) stays
@@ -64,7 +65,7 @@ export function usePocketScroll(rootRef) {
 
     // #file-<slug> (shared project links, back/forward): open that file where it stands
     const reveal = () => {
-      const id = decodeURIComponent(location.hash.slice(1));
+      const id = hashId();
       const el = id && document.getElementById(id);
       if (!el || !root.contains(el)) return;
       let opened = false;

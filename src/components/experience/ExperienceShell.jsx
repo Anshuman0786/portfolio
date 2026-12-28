@@ -1,4 +1,4 @@
-import { Component, useEffect } from "react";
+import { Component, useEffect, useState } from "react";
 import { person, site } from "../../content.js";
 import ChapterNav from "./ChapterNav.jsx";
 import Cursor from "../Cursor.jsx";
@@ -48,6 +48,12 @@ const SCENES = [
 ];
 
 export default function ExperienceShell() {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const onFail = () => setFailed(true);
+    addEventListener("unfinished:film-failed", onFail);
+    return () => removeEventListener("unfinished:film-failed", onFail);
+  }, []);
   useEffect(() => {
     loadDiscoveries();
     // chapter ambience follows the active chapter (no-op until sound is on)
@@ -60,6 +66,15 @@ export default function ExperienceShell() {
         Skip to content
       </a>
       <ChapterNav />
+      {failed && (
+        <p className="film-notice" role="status">
+          The film hit a problem, so this is the plain reading version: everything is still here.{" "}
+          <button type="button" className="linklike" onClick={() => location.reload()}>
+            Try the film again
+          </button>{" "}
+          or open the <a href="/recruiter/">recruiter view</a>.
+        </p>
+      )}
       <main id="main" className="film" tabIndex={-1}>
         {SCENES.map(([id, Scene]) => (
           <SceneBoundary key={id} id={id}>

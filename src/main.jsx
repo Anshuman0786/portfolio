@@ -59,7 +59,8 @@ function mount() {
 if (!story) mount();
 else
   loadShell(shell).then(mount, () => {
-    // the cut's chunk could not be fetched: leave the prerendered page as plain readable HTML
-    // (the wide film falls back to its no-JS layout; the Pocket Cut's markup already is one)
-    if (inPage !== "pocket") document.documentElement.classList.remove("js", "cine", "portrait", "intro-pending");
+    // the cut's chunk could not be fetched: leave the prerendered page as plain readable HTML.
+    // Every flag that hides or pins content for an interactive page comes off, for both cuts, so
+    // all the prerendered text (every journal page, every note) is laid out and reachable.
+    document.documentElement.classList.remove("js", "cine", "portrait", "intro-pending");
   });
