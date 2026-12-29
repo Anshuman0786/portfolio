@@ -80,8 +80,11 @@
           c.add("cine");
           if (matchMedia("(orientation: portrait)").matches) c.add("portrait");
         }
-        // the Pocket Cut has no opening overlay: its first screen is the content itself
-        if (!pocket && !reduce && !seen && !location.hash) {
+        // The loading screen (#loading, below) covers the page until the opening chapter is ready
+        // to be shown complete: src/lib/loading.js fills its bar from real work and lifts it. Not
+        // with reduced motion or on a deep link, where the page is simply the page.
+        // (__unfinishedNoLoading: set by tests of other things, which need the page itself at once)
+        if (!reduce && !location.hash && !window.__unfinishedNoLoading) {
           c.add("intro-pending");
           // never leave the cover up if the app fails to boot
           setTimeout(function () { if (!window.__unfinishedBooted) noApp(); }, 5000);
@@ -90,6 +93,11 @@
     </script>
   </head>
   <body>
+    <div id="loading" class="loading" role="status" aria-live="polite">
+      <p class="loading-title">The Unfinished</p>
+      <div class="loading-bar" aria-hidden="true"><span></span></div>
+      <p class="loading-note">Preparing the journey…</p>
+    </div>
     <div id="root"></div>
     <!-- On a phone, put the prerendered Pocket Cut (a <template> the prerenderer adds after
          #root) in place of the wide film's markup before anything is painted. -->

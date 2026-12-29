@@ -42,6 +42,7 @@ import {
   lerp,
 } from "./camera.js";
 import { gateFrame, CUTS } from "./gate.js";
+import { journey, HANDOFF } from "../world3d/state.js";
 import { gatePlates, paintGate } from "./gateCanvas.js";
 import { PLATES, cameraFor, throughPose, pinPose, dolly, poseMatrix, toStage, span, swallows, doorOpening, DOOR as LEAVES, DOOR_INNER, SCREEN as MATTE, THRESHOLD, LEAF_DEPTH } from "./bridges.js";
 
@@ -132,6 +133,15 @@ function passFigure(A, zoom, vw, vh) {
   el.style.transform = `translate(${((x0 - fx) * (s - 1)).toFixed(1)}px, ${((y0 - fy) * (s - 1)).toFixed(1)}px) scale(${(s * 1.02).toFixed(4)})`;
 }
 function wandererToOrigins(q, A, B, { vw, vh }) {
+  // the real-time world (src/world3d) films this whole seam itself: the door is a mesh on a hinge
+  // and the camera walks through it. The stage it arrives at is hidden until the world's last
+  // frame, which is that stage's own picture.
+  if (journey.active) {
+    A.props.gate && (A.props.gate.style.visibility = "");
+    A.stage?.classList.toggle("is-leaving", q > 0.095);
+    passFigure(A, q <= 0 || q >= 1 ? 1 : 1 + 2.4 * Math.min(1, q / 0.16) ** 2, vw, vh);
+    return q > 0 && q < HANDOFF ? HIDDEN : null;
+  }
   const canvas = A.props.gate;
   const show = (on) => canvas && (canvas.style.visibility = on ? "visible" : "");
   // the opening's words do not move: they thin out as the camera starts, then are out of the way

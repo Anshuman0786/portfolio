@@ -52,13 +52,14 @@ test.describe("one cut at a time", () => {
     await ctx.close();
   });
 
-  test("a wide window that shrinks during the opening overlay lands in the story, and widening again shows no overlay", async ({ page }) => {
+  test("a wide window that shrinks while the loading screen is up lands in the story, and widening again shows no overlay", async ({ page }) => {
     const errors = watchErrors(page);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/");
-    await expect(page.locator(".film-overlay[open]")).toBeVisible();
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(page.locator("#loading")).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.locator(".pocket-shell")).toBeVisible();
+    await expect(page.locator("html")).not.toHaveClass(/intro-pending/, { timeout: 17000 });
     await expect(page.locator(".film-overlay, dialog[open]")).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
     expect(await page.evaluate(() => getComputedStyle(document.body).overflowY)).not.toBe("hidden");
@@ -73,6 +74,9 @@ test.describe("one cut at a time", () => {
     const ctx = await browser.newContext(phone(390, 844));
     const page = await ctx.newPage();
     await page.goto("/#evolution");
+    // (the phone is turned once the page is running: before that nothing can keep its place, and
+    // where the browser's own clamp leaves it depends only on how tall the story happens to be)
+    await expect(page.locator("html")).toHaveClass(/pm-on/);
     await page.evaluate(() => (window.__shell = document.querySelector(".pocket-shell")));
     await page.setViewportSize({ width: 844, height: 390 });
     await expect(page.locator("html")).toHaveClass(/pocket/);

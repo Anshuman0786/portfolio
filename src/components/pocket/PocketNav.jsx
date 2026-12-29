@@ -3,6 +3,7 @@ import { film, site } from "../../content.js";
 import { useStore } from "../../lib/store.js";
 import { chapterStore } from "../../lib/chapter.js";
 import { motionStore, setReducedMotion } from "../../motion/preferences.js";
+import GraphicsSetting from "../experience/GraphicsSetting.jsx";
 import { audioStore, toggleSound } from "../../audio/audioEngine.js";
 import { backStore, goBack } from "../../lib/back.js";
 import { jumpToChapter } from "./usePocketScroll.js";
@@ -135,6 +136,7 @@ export default function PocketNav() {
             Reduce motion
           </button>
         </div>
+        <GraphicsSetting className="pocket-gfx" />
         {sound.blocked && <p className="pocket-menu-note">The browser blocked audio. The story continues silently.</p>}
       </nav>
     </>

@@ -3,9 +3,10 @@ import { film, discoveries as DISCOVERY_LIST } from "../../content.js";
 import { useStore } from "../../lib/store.js";
 import { chapterStore } from "../../motion/timeline.js";
 import { motionStore, setReducedMotion } from "../../motion/preferences.js";
+import GraphicsSetting from "./GraphicsSetting.jsx";
 import { audioStore, toggleSound, setVolume } from "../../audio/audioEngine.js";
 import { discoveryStore, resetDiscoveries, TOTAL_DISCOVERIES } from "../../lib/discoveries.js";
-import { showStartPanel } from "../../lib/experience.js";
+import { replayOpening } from "../../lib/experience.js";
 import { closeFocus } from "../../motion/focus.js";
 import { backStore, goBack } from "../../lib/back.js";
 
@@ -253,6 +254,7 @@ function DrawerBody({ active, close }) {
         <p className="setting-note">
           Press <kbd>M</kbd> to toggle sound. Audio is never loaded until you turn it on.
         </p>
+        <GraphicsSetting />
         <div className="setting">
           <button type="button" className="btn" aria-pressed={motion.reduced} onClick={() => setReducedMotion(!motion.reduced)}>
             Reduce motion
@@ -262,7 +264,7 @@ function DrawerBody({ active, close }) {
             className="btn"
             onClick={() => {
               close();
-              showStartPanel();
+              replayOpening();
             }}
           >
             Replay intro

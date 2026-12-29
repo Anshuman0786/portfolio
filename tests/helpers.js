@@ -11,9 +11,14 @@ export const VERIFIED_EXTERNAL = new Set([
 export const EMAIL = "anshumannigam40@gmail.com";
 export const CHAPTERS = ["wanderer", "origins", "workshop", "archives", "evolution", "cinema", "epilogue"];
 
-/** Skip the film leader (as a returning visitor in the same session would). */
+/**
+ * Open the page with no loading screen in front of it: for tests of everything else, which act on
+ * the page the moment it has loaded. (The loading screen has its own tests: phase2-cinematic and
+ * world3d.) The session flag is what a visitor already in the story carries.
+ */
 export async function skipIntro(page) {
   await page.addInitScript(() => {
+    window.__unfinishedNoLoading = true;
     try {
       sessionStorage.setItem("unfinished:v1:intro", "1");
     } catch {

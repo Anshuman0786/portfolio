@@ -15,6 +15,7 @@ import Epilogue from "../../scenes/Epilogue.jsx";
 import { loadDiscoveries } from "../../lib/discoveries.js";
 import { setScene } from "../../audio/audioEngine.js";
 import { chapterStore } from "../../motion/timeline.js";
+import { journey, INDOORS } from "../../world3d/state.js";
 
 // If a scene throws, keep its section and text visible instead of blanking the page.
 class SceneBoundary extends Component {
@@ -57,7 +58,18 @@ export default function ExperienceShell() {
   useEffect(() => {
     loadDiscoveries();
     // chapter ambience follows the active chapter (no-op until sound is on)
-    return chapterStore.subscribe(() => setScene(chapterStore.get().id));
+    // On the way to the notebook the room changes at the door, not at the chapter mark: the score
+    // stays open-air until the camera is through it (the world reports the crossing).
+    const room = () => {
+      const id = chapterStore.get().id;
+      setScene(id === "origins" && journey.active && journey.P < INDOORS ? "wanderer" : id === "wanderer" && journey.active && journey.P >= INDOORS ? "origins" : id);
+    };
+    addEventListener("unfinished:door", room);
+    const off = chapterStore.subscribe(room);
+    return () => {
+      removeEventListener("unfinished:door", room);
+      off();
+    };
   }, []);
 
   return (

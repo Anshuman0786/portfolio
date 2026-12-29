@@ -44,11 +44,11 @@ test.describe("recruiter view", () => {
     expect(await page.evaluate(() => document.activeElement.closest("main") !== null)).toBe(true);
   });
 
-  test("recruiter view is one click away, even while the opening overlay is up", async ({ page }) => {
+  test("recruiter view is one click away on a first visit: no entry page stands in front of it", async ({ page }) => {
     await page.goto("/");
-    const overlay = page.locator(".film-overlay[open]");
-    await expect(overlay).toBeVisible();
-    await overlay.getByRole("link", { name: "Recruiter view" }).click();
+    await expect(page.locator("html")).not.toHaveClass(/intro-pending/, { timeout: 10000 }); // the loading screen lifts by itself
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await page.locator(".topbar").getByRole("link", { name: "Recruiter view" }).click();
     await expect(page).toHaveURL(/\/recruiter\/$/);
   });
 

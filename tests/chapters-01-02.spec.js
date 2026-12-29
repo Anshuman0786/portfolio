@@ -266,7 +266,7 @@ for (const [width, height] of [[1366, 768], [1920, 1080]]) {
       expect(await open(page)).toEqual(spreadOf(2));
 
       // the last spread: no Next; the real links, on the page, and nowhere to another chapter
-      await expect(next).toHaveText("Back to beginning");
+      await expect(next).toHaveText("Go to Beginning");
       await expect(page.getByRole("button", { name: "Next page" })).toHaveCount(0);
       const links = page.locator(".nb-page:not([hidden]) a");
       expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual(LINKS);
@@ -300,7 +300,7 @@ for (const [width, height] of [[1366, 768], [1920, 1080]]) {
       await expect(leaf).toBeHidden();
       await next.click();
       await expect(leaf).toBeHidden();
-      await next.click(); // "Back to beginning", run in full
+      await next.click(); // "Go to Beginning", run in full
       await expect(leaf).toBeHidden();
       expect(await open(page)).toEqual(spreadOf(0));
       // turning pages never moved the page or the chapter
@@ -356,7 +356,7 @@ for (const [width, height] of [[360, 800], [390, 844], [430, 932]]) {
       expect(stage.sticky).toBe("sticky");
       expect(stage.stage).toBeLessThanOrEqual(1);
       expect(stage.travel).toBeGreaterThan(2);
-      expect(stage.travel).toBeLessThan(2.6);
+      expect(stage.travel).toBeLessThan(4.6); // the way in is a real walk now (src/world3d): 4.2 screens
       expect(stage.body).not.toBe("hidden");
 
       await stageAt(page, SHOT, 0.5);
@@ -487,7 +487,7 @@ for (const [width, height] of [[360, 800], [390, 844], [430, 932]]) {
 
       // the last spread: no Next; read the right-hand page and the links are there to be tapped
       await expect(btn("Next page")).toHaveCount(0);
-      await expect(btn("Back to beginning")).toBeVisible();
+      await expect(btn("Go to Beginning")).toBeVisible();
       await read.tap();
       await read.tap();
       await expect(read).toHaveText("View spread");
@@ -505,7 +505,7 @@ for (const [width, height] of [[360, 800], [390, 844], [430, 932]]) {
         if (!(await a.getAttribute("href")).startsWith("mailto:")) await expect(a).toHaveAttribute("rel", "noopener noreferrer");
       }
       // back to the beginning returns to the whole spread, leaf by leaf
-      await btn("Back to beginning").tap();
+      await btn("Go to Beginning").tap();
       await expect(leaf).toBeHidden();
       expect(await open(page)).toEqual(spreadOf(0));
       await expect(page.locator(".pocket-origins")).not.toHaveClass(/is-reading/);

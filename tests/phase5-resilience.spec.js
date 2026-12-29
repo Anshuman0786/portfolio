@@ -30,8 +30,9 @@ test("missing paintings: the opening still starts and every chapter is readable"
   page.on("pageerror", (e) => pageErrors.push(e.message));
   await page.route(/\/desktop\/(wanderer|archives|workshop)(-small)?\.webp$/, (r) => r.fulfill({ status: 404, body: "" }));
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "Enter silently" })).toBeEnabled({ timeout: 5000 });
-  await page.getByRole("button", { name: "Skip intro" }).click();
+  // (a picture that fails counts as done: the loading screen does not wait for what cannot come)
+  await expect(page.locator("html")).not.toHaveClass(/intro-pending/, { timeout: 8000 });
+  await expect(page.locator("h1")).toBeInViewport();
   for (const id of ["workshop", "archives"]) {
     await page.goto(`/#${id}`);
     await expect(page.locator(`#${id} h2`)).toBeInViewport();

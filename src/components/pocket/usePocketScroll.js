@@ -96,6 +96,10 @@ export function usePocketScroll(rootRef) {
     // jump must still know where the visitor was)
     const onScroll = () => {
       if (!html.classList.contains("pocket")) return;
+      // a turned screen re-lays the page out and the browser may clamp the scroll position (and
+      // say so here) before the resize is announced: that is not the visitor moving, and it must
+      // not overwrite the place they are about to be put back to
+      if (innerWidth !== shape[0] || Math.abs(innerHeight - shape[1]) > 140) return schedule();
       stillLanding();
       const top = header?.getBoundingClientRect().bottom ?? 56;
       const line = readingLine(top);
@@ -113,7 +117,14 @@ export function usePocketScroll(rootRef) {
     const onResize = () => {
       const turned = innerWidth !== shape[0] || Math.abs(innerHeight - shape[1]) > 140;
       shape = [innerWidth, innerHeight];
-      if (!turned || !(pending ?? place)) return schedule();
+      if (!turned) return schedule();
+      // turned before any place was noted (a deep link still landing): the link's chapter is the place
+      if (!(pending ?? place)) {
+        const target = document.getElementById(hashId());
+        const el = target && sections.find((sec) => sec === target || sec.contains(target));
+        if (el) place = { el, at: 0.01 };
+      }
+      if (!(pending ?? place)) return schedule();
       putBack(1);
     };
     // put the visitor back where they were, `frames` from now (once the new layout is in place)

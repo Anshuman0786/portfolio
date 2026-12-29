@@ -9,6 +9,9 @@
 //   projects/     screenshots of real work
 //   audio/        the film leader and the score
 //   documents/    the résumé
+//   3d/           the real-time world of chapters 01 → 02: two GLBs (full, and a lighter one for
+//                 phones), where its rocks and plants stand, and the study's projection painting.
+//                 Exported from 3d/observatory (the Blender scene itself is never deployed)
 const ROOT = "/media";
 
 export const media = {
@@ -19,6 +22,7 @@ export const media = {
   project: (name) => `${ROOT}/projects/${name}.webp`,
   audio: (name) => `${ROOT}/audio/${name}.mp3`,
   document: (file) => `${ROOT}/documents/${file}`,
+  world3d: (file) => `${ROOT}/3d/${file}`,
 };
 
 export const RESUME = media.document("anshuman-nigam-resume.pdf");

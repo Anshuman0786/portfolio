@@ -5,35 +5,59 @@ import { skipIntro, watchErrors } from "./helpers.js";
 const overlay = (page) => page.locator(".film-overlay");
 const isOpen = (page) => overlay(page).evaluate((d) => d.open);
 
-test.describe("entrance and film leader", () => {
-  test("start panel reports real asset progress and offers every exit", async ({ page }) => {
-    await page.goto("/");
-    await expect(overlay(page)).toHaveJSProperty("open", true);
-    await expect(page.locator(".start-status")).toHaveText(/Opening scene ready|Preparing opening scene · \d of 3/);
-    for (const name of ["Begin film with sound", "Enter silently", "Skip intro"]) await expect(page.getByRole("button", { name })).toBeVisible();
-    await expect(overlay(page).getByRole("link", { name: "Recruiter view" })).toBeVisible();
-    await expect(page.locator(".start-status")).toHaveText("Opening scene ready.");
-  });
+// There is no entry page: the story opens by itself behind a loading screen whose bar is real
+// progress; the film leader (3–2–1) plays only from "Replay opening".
+const lifted = (page, timeout = 10000) => expect(page.locator("html")).not.toHaveClass(/intro-pending/, { timeout });
 
-  test("slow hero asset: status says so and the film can still start", async ({ page }) => {
-    await page.route("**/desktop/wanderer.webp", async (route) => {
-      await new Promise((r) => setTimeout(r, 7000));
-      await route.continue();
-    });
+test.describe("loading screen and film leader", () => {
+  test("the loading screen has no buttons, fills from real work and lifts by itself, muted", async ({ page }) => {
+    const errors = watchErrors(page);
+    const audio = [];
+    page.on("request", (r) => /\.mp3$/.test(r.url()) && audio.push(r.url()));
     await page.goto("/", { waitUntil: "commit" });
-    await expect(page.locator(".start-status")).toHaveText(/Preparing opening scene · [0-2] of 3/);
-    await expect(page.getByRole("button", { name: "Enter silently" })).toBeDisabled();
-    await expect(page.locator(".start-status")).toHaveText(/Taking longer than usual/, { timeout: 6000 });
-    await expect(page.getByRole("button", { name: "Enter silently" })).toBeEnabled();
+    const loading = page.locator("#loading");
+    await expect(loading).toBeVisible();
+    await expect(loading.locator(".loading-title")).toHaveText("The Unfinished");
+    await expect(loading.locator(".loading-note")).toHaveText("Preparing the journey…");
+    await expect(loading.locator("button, a, input")).toHaveCount(0);
+    await lifted(page);
+    await expect(loading).toBeHidden();
+    // every part it waited for reported done: the bar was not a timer
+    const load = await page.evaluate(() => window.__unfinishedLoad);
+    expect(load.progress).toBeCloseTo(1, 5);
+    for (const [part, done] of Object.entries(load.parts)) expect(done, part).toBe(1);
+    // straight into the story: no dialog, nothing to confirm, sound off and nothing fetched for it
+    expect(await isOpen(page)).toBe(false);
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await expect(page.locator("h1")).toBeInViewport();
+    await expect(page.locator("#wanderer .stage")).toHaveClass(/is-revealing/);
+    await expect(page.locator(".topbar .sound-btn")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".topbar").getByRole("link", { name: "Recruiter view" })).toBeVisible();
+    for (const name of ["Begin film with sound", "Enter silently", "Skip intro"]) await expect(page.getByRole("button", { name })).toHaveCount(0);
+    expect(audio).toEqual([]);
+    expect(errors).toEqual([]);
   });
 
-  test("countdown follows the clock: 3, 2, 1, gate, story; no audio fetched when silent", async ({ page }) => {
+  test("a picture that never arrives: the screen lifts on its timeout, onto a working page", async ({ page }) => {
+    await page.route("**/desktop/wanderer.webp", () => {}); // never answers
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(page.locator("#loading")).toBeVisible();
+    await page.waitForTimeout(4000);
+    await expect(page.locator("html")).toHaveClass(/intro-pending/); // still honestly waiting
+    expect((await page.evaluate(() => window.__unfinishedLoad)).progress).toBeLessThan(1);
+    await lifted(page, 14000);
+    await expect(page.locator("h1")).toBeInViewport();
+    await page.getByRole("link", { name: /Begin the journey/ }).click();
+    await expect(page.locator("#origins-title")).toBeVisible();
+  });
+
+  test("Replay opening: the countdown follows the clock (3, 2, 1, gate, story); silent when sound is off", async ({ page }) => {
     const errors = watchErrors(page);
     const audio = [];
     page.on("request", (r) => /\.mp3$/.test(r.url()) && audio.push(r.url()));
     await page.goto("/");
-    await expect(page.locator(".start-status")).toHaveText("Opening scene ready.");
-    await page.getByRole("button", { name: "Enter silently" }).click();
+    await lifted(page);
+    await page.getByRole("button", { name: "Replay opening" }).click();
     const t0 = Date.now();
     const at = async (ms) => page.waitForTimeout(Math.max(0, ms - (Date.now() - t0)));
     const digit = () => page.locator(".leader-digit").textContent();
@@ -48,41 +72,36 @@ test.describe("entrance and film leader", () => {
     await at(4000);
     expect(await isOpen(page)).toBe(false);
     await expect(page.locator("#wanderer .stage")).toHaveClass(/is-revealing/);
-    expect(await page.evaluate(() => sessionStorage.getItem("unfinished:v1:intro"))).toBe("1");
     expect(audio).toEqual([]);
     expect(errors).toEqual([]);
   });
 
-  test("Escape finalises instantly; the same session skips the overlay; replay works", async ({ page }) => {
+  test("Escape ends the countdown at once; a reload shows no countdown; the drawer's Replay intro plays it", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Enter silently" }).click();
+    await lifted(page);
+    await page.getByRole("button", { name: "Replay opening" }).click();
     await expect(page.locator(".leader")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect.poll(() => isOpen(page), { timeout: 300 }).toBe(false);
     await page.reload();
-    await page.waitForTimeout(300);
+    await lifted(page);
     expect(await isOpen(page)).toBe(false);
     await page.getByRole("button", { name: /Chapters/ }).click();
     await page.getByRole("dialog", { name: "Chapters and settings" }).getByRole("button", { name: "Replay intro" }).click();
-    await expect(page.locator(".start-panel")).toBeVisible();
-    await page.getByRole("button", { name: "Skip intro" }).click();
-    expect(await isOpen(page)).toBe(false);
-  });
-
-  test("Skip intro from the start panel goes straight to the story", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("button", { name: "Skip intro" }).click();
+    await expect(page.locator(".leader")).toBeVisible();
+    await page.getByRole("button", { name: "Skip", exact: true }).click();
     expect(await isOpen(page)).toBe(false);
     await expect(page.locator("h1")).toBeInViewport();
   });
 
-  test("back/forward restores content, not the overlay", async ({ page }) => {
+  test("back/forward restores content, with no countdown and no loading screen left up", async ({ page }) => {
     await page.goto("/");
-    await overlay(page).getByRole("link", { name: "Recruiter view" }).click();
+    await lifted(page);
+    await page.locator(".topbar").getByRole("link", { name: "Recruiter view" }).click();
     await expect(page).toHaveURL(/recruiter/);
     await page.goBack();
     await expect(page.locator("h1")).toBeVisible();
-    await page.waitForTimeout(400);
+    await lifted(page);
     expect(await isOpen(page)).toBe(false);
   });
 });

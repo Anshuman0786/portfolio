@@ -91,7 +91,7 @@ export function useNotebook({ mode, plate, scale, lay = true, linkLead }) {
         list: notebook.map((pg, i) => layoutPage(pg, i, book, measure, { linkLead })),
         prev: layoutControl("Previous page", 0, book, measure),
         next: layoutControl("Next page", 1, book, measure),
-        rewind: layoutControl("Back to beginning", 1, book, measure),
+        rewind: layoutControl("Go to Beginning", 1, book, measure),
       });
     };
     const fonts = document.fonts;
@@ -458,7 +458,7 @@ export function NotebookPages({ nb, controls = false, className = "" }) {
             aria-disabled={busy || undefined}
             onClick={() => nb.act(spread === SPREADS - 1 ? "rewind" : "next")}
           >
-            {nb.last ? "Back to beginning" : "Next page"}
+            {nb.last ? "Go to Beginning" : "Next page"}
           </button>
         </>
       )}

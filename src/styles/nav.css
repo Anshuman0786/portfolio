@@ -243,3 +243,34 @@ kbd {
 html.portrait .topbar .step-btn {
   display: none; /* the upright film has its own previous / next in the reel bar at its foot */
 }
+
+/* graphics quality (the real-time world of chapters 01 → 02) */
+.setting-graphics {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.setting-graphics .setting-label {
+  flex: 0 0 100%;
+}
+
+.setting-graphics .btn {
+  padding-inline: 0.8rem;
+}
+
+.pocket-gfx {
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  opacity: 0.75;
+}
+
+.pocket-gfx[aria-pressed="true"] {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.12);
+}

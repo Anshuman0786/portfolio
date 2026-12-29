@@ -1,3 +1,4 @@
+import PocketWorld3D from "./PocketWorld3D.jsx";
 import { film } from "../../content.js";
 import { media } from "../../lib/media.js";
 import { SHOTS, artBox, clipOf, holeOf } from "./geometry.js";
@@ -65,7 +66,14 @@ export function PocketShot({ id, alt, tagline, lead, children, layers, bridge = 
             </div>
             {layers}
           </div>
-          {bridge === "reel" ? <canvas className="pm-reel" aria-hidden="true" /> : bridge && <BridgePlate id={id} />}
+          {bridge === "reel" ? (
+            <>
+              <canvas className="pm-reel" aria-hidden="true" />
+              <PocketWorld3D />
+            </>
+          ) : (
+            bridge && <BridgePlate id={id} />
+          )}
         </div>
         <div className="pocket-shot-title">
           <ChapterTitle chapter={chapter} tagline={tagline} />

@@ -1,8 +1,9 @@
 /* ═══ reel lengths (cinematic only) ═══════════════════════════════════════════
    --len = own reading time + one viewport + incoming transition (--xf) + the next chapter's.
    Seven shots, six physical transitions, ≈ 22 viewports of scroll in all; measured, not padded. */
-html.cine .scene-wanderer { --len: 580svh; }
-html.cine .scene-origins { --xf: 330svh; --len: 735svh; }
+html.cine .scene-wanderer { --len: 690svh; }
+/* the way in is a real walk now (src/world3d): across the basin, up the steps, through the door */
+html.cine .scene-origins { --xf: 440svh; --len: 845svh; }
 html.cine .scene-workshop { --xf: 130svh; --len: 500svh; }
 html.cine .scene-archives { --xf: 120svh; --len: calc(420svh + var(--n, 7) * 48svh); }
 html.cine .scene-evolution { --xf: 140svh; --len: 470svh; }
@@ -264,18 +265,18 @@ html:not(.cine) .wanderer-figure {
   animation: fade-in 1.6s linear 0.4s both;
 }
 
+/* the opening's words come into focus where they stand: nothing about them moves or re-spaces
+   (they are measured from the first frame) */
 @keyframes focus-in {
   from {
     opacity: 0;
     filter: blur(8px);
-    letter-spacing: 0.16em;
   }
 }
 
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(8px);
   }
 }
 
@@ -1790,3 +1791,110 @@ html.cine .bridge-leaf {
   backface-visibility: hidden;
 }
 
+
+/* ── the real-time world (src/world3d) ──
+   A canvas under the figure, the dust and the words. It is shown once it has drawn; until then,
+   and wherever it cannot run, the painting it stands in for is what is seen. */
+.world3d {
+  display: none;
+}
+
+html.cine .world3d {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.9s ease;
+}
+
+html.cine .stage.has-world3d .world3d {
+  opacity: 1;
+}
+
+/* behind the loading screen the world simply is there when the screen lifts: no dissolve from
+   the painting it stands in for */
+html.intro-pending.cine .world3d {
+  transition: none;
+}
+
+/* the painting and what is pinned to it rest once the world has covered them */
+html.cine .stage.has-world3d .world {
+  transition: visibility 0s 0.95s;
+  visibility: hidden;
+}
+
+/* ── the figure in the 3D world's light ──
+   He is a drawing standing on real ground: a soft shadow lies from his feet away from the key
+   light (which comes from the right, behind the lens), his far side is in the same charcoal
+   shade as the rocks, and the sunward edge carries the dusty gold of the light. The last two are
+   laid through his own silhouette (the figure's image as a mask), so nothing spills round him. */
+html.cine .stage.has-world3d .wanderer-figure::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -58%;
+  right: 18%;
+  bottom: -1.2%;
+  height: 6.5%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 78% 55%, rgba(24, 17, 12, 0.66), rgba(24, 17, 12, 0.34) 38%, rgba(24, 17, 12, 0) 72%);
+  filter: blur(5px);
+  transform: skewX(-32deg);
+  transform-origin: 100% 100%;
+  pointer-events: none;
+}
+
+html.cine .stage.has-world3d .wanderer-figure img {
+  filter: brightness(0.92) saturate(0.88) sepia(0.1) contrast(1.03);
+}
+
+html.cine .stage.has-world3d .wanderer-figure::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(98deg, rgba(22, 15, 10, 0.5) 0%, rgba(22, 15, 10, 0.2) 42%, rgba(22, 15, 10, 0) 62%),
+    linear-gradient(278deg, rgba(255, 214, 140, 0.34) 0%, rgba(255, 214, 140, 0) 26%),
+    linear-gradient(0deg, rgba(40, 28, 16, 0.42) 0%, rgba(40, 28, 16, 0) 22%);
+  -webkit-mask: url("/media/characters/wanderer-figure.webp") center / 100% 100% no-repeat;
+  mask: url("/media/characters/wanderer-figure.webp") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* over the 3D world the title needs far less of a pool behind it (the sky there is dust, not a
+   bright painting), and a lighter one leaves no step in brightness when the words thin out */
+html.cine .stage.has-world3d .hero-copy::before {
+  background: radial-gradient(ellipse 70% 60% at 35% 45%, rgba(14, 12, 9, 0.4), rgba(14, 12, 9, 0.2) 55%, rgba(14, 12, 9, 0) 78%);
+}
+
+/* ── the figure on a mesh (FigureCanvas.jsx): the scarf's tails and a few locks of hair move ──
+   The still image keeps its place (layout, alt text, the fallback); while the mesh is drawing it
+   is simply not shown. The mesh takes the same light as the image did. */
+.figure-canvas {
+  display: none;
+}
+
+html.cine .wanderer-figure.is-live .figure-canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+html.cine .wanderer-figure.is-live img {
+  opacity: 0;
+}
+
+html.cine .stage.has-world3d .wanderer-figure .figure-canvas {
+  filter: brightness(0.92) saturate(0.88) sepia(0.1) contrast(1.03);
+}
+
+.stage.is-revealing .wanderer-figure .figure-canvas {
+  animation: silhouette-in 1.6s var(--ease-out) both;
+}

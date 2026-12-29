@@ -1,5 +1,6 @@
 import { PLATES, cameraFor, coverPose, throughPose, heldTo, swallows, span, dolly, pinPose, boundsOf, doorSwing, DOOR_PATH, DOOR_INNER, DOOR_LEAVES, DOOR, SCREEN, THRESHOLD } from "../../motion/bridges.js";
 import { gateFrame, ARRIVED } from "../../motion/gate.js";
+import { journey, HANDOFF, canDraw3D } from "../../world3d/state.js";
 import { gatePlates, paintGate, onGateReady } from "../../motion/gateCanvas.js";
 import { media } from "../../lib/media.js";
 import { ART, SHOTS, restPoint } from "./geometry.js";
@@ -119,6 +120,7 @@ const DESK_BOOK = [540, 950, 1064];
 let desert = null; // { img, ok }: the phone's desert, decoded and held
 /** Fetch and decode the journey's paintings ahead of the scroll that needs them. */
 export function warmGate() {
+  if (canDraw3D() && !journey.failed) return; // the world films it; these are fetched only if it fails
   gatePlates();
   if (desert || typeof Image === "undefined") return;
   const im = new Image();
@@ -172,9 +174,16 @@ export const gateAt = (q, vw, vh) => gateFrame(q, vw, vh, gateShots(vw, vh));
  * playBridge does. Until its paintings have arrived the stage is simply the chapter, at rest.
  */
 export function playGate(q, vw, vh, canvas) {
-  const art = gatePlates({ fetch: false });
   const still = { plate: null, opacity: 1, dest: null, swing: 0, passed: true };
   if (!canvas) return still;
+  // the real-time world films this journey itself, on its own canvas (PocketWorld3D.jsx): this
+  // only tells it how far the stage has travelled, and when the stage's own painting takes over
+  journey.q = q;
+  if (journey.active) {
+    canvas.style.visibility = "";
+    return { ...still, passed: q >= HANDOFF };
+  }
+  const art = gatePlates({ fetch: false });
   if (!art.ready || !desert?.ok || q >= ARRIVED) {
     canvas.style.visibility = "";
     return still;

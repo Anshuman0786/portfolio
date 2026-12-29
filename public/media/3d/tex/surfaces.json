@@ -1,0 +1,50 @@
+{
+ "sandstone": {
+  "source": "polyhaven.com/a/old_sandstone_02",
+  "mean": [
+   0.5373,
+   0.4078,
+   0.2431
+  ]
+ },
+ "terrain": {
+  "source": "polyhaven.com/a/rocky_terrain",
+  "mean": [
+   0.4039,
+   0.3137,
+   0.1804
+  ]
+ },
+ "sand": {
+  "source": "polyhaven.com/a/gravelly_sand",
+  "mean": [
+   0.5725,
+   0.4353,
+   0.298
+  ]
+ },
+ "planks": {
+  "source": "polyhaven.com/a/weathered_planks",
+  "mean": [
+   0.3137,
+   0.2627,
+   0.2314
+  ]
+ },
+ "metal": {
+  "source": "polyhaven.com/a/metal_plate_02",
+  "mean": [
+   0.3294,
+   0.2863,
+   0.2431
+  ]
+ },
+ "boulder": {
+  "source": "polyhaven.com/a/boulder_01",
+  "mean": [
+   0.4431,
+   0.3608,
+   0.2902
+  ]
+ }
+}

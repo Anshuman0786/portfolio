@@ -6,7 +6,7 @@ import { useScene } from "../motion/timeline.js";
 import { LAKE_POSE, LAKE_POSE_PORTRAIT } from "../motion/transitions.js";
 import { useStore } from "../lib/store.js";
 import { discoveryStore, resetDiscoveries, TOTAL_DISCOVERIES } from "../lib/discoveries.js";
-import { showStartPanel } from "../lib/experience.js";
+import { replayOpening } from "../lib/experience.js";
 
 // Chapter 07: the lake at sunset from the boat's bow: the same image the booth projected, so
 // the film arrives here *through* the screen. Clear next actions; a weathered letter lies on the
@@ -141,7 +141,7 @@ export default function Epilogue() {
           </dl>
           <p className="credits-links">
             <a href="#wanderer">Back to the beginning ↑</a>
-            <button type="button" className="linklike js-only" onClick={showStartPanel}>
+            <button type="button" className="linklike js-only" onClick={replayOpening}>
               Replay intro
             </button>
             {found.length > 0 && (

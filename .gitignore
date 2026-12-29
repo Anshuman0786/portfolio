@@ -5,3 +5,14 @@ test-results
 playwright-report
 review/
 .claude/
+# Blender → web: the raw (uncompressed) export; the compressed copies live in public/media/3d
+3d/observatory/export/
+3d/observatory/scripts/__pycache__/
+*.blend1
+# Poly Haven source files (CC0): fetched by 3d/tools/fetch_polyhaven.py, converted into public/media/3d/tex
+3d/assets/polyhaven/
+# Blender working files that the scripts regenerate (scripts/build_scene.py writes the scene and
+# its paper texture in about 13 s; render_all.sh writes the previews): kept locally, not in Git
+3d/observatory/observatory.blend
+3d/observatory/textures/
+3d/observatory/renders/

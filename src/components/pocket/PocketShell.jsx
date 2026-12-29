@@ -1,5 +1,6 @@
 import { Component, useEffect, useRef } from "react";
 import { session, KEYS } from "../../lib/store.js";
+import { startLoading, watchPage } from "../../lib/loading.js";
 import { chapterStore } from "../../lib/chapter.js";
 import { setScene } from "../../audio/audioEngine.js";
 import PocketNav from "./PocketNav.jsx";
@@ -52,7 +53,9 @@ export default function PocketShell() {
 
   useEffect(() => {
     window.__unfinishedBooted = true;
-    document.documentElement.classList.remove("intro-pending");
+    // the loading screen waits for the title's font and the hero's painting, then lifts
+    if (startLoading({ fonts: 0.35, pictures: 0.65 })) watchPage([".pocket-hero-art"]);
+    else document.documentElement.classList.remove("intro-pending");
     // this visitor is already in the story: if the window later becomes wide enough for the
     // film, it opens on the chapter they were reading, not on the opening overlay
     session.set(KEYS.intro, "1");

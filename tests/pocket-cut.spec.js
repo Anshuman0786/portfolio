@@ -763,8 +763,9 @@ test.describe("scroll-led motion", () => {
       expect(h.position).toBe("sticky");
       expect(h.screens, h.cls).toBeLessThanOrEqual(1);
       expect(h.travel, h.cls).toBeGreaterThan(0.5);
-      // (the first is the journey from the desert to the notebook: five shots, so a longer hold)
-      expect(h.travel, h.cls).toBeLessThanOrEqual(i === 0 ? 2.6 : 0.8);
+      // (the first is the journey from the desert to the notebook: a real walk through the 3D
+      // world, src/world3d, so a longer hold)
+      expect(h.travel, h.cls).toBeLessThanOrEqual(i === 0 ? 4.6 : 0.8);
     }
     expect(css.touch).toBe("auto");
     // a real finger swipe on the story scrolls the document

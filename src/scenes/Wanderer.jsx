@@ -6,8 +6,10 @@ import Particles from "../components/experience/Particles.jsx";
 import ScarfSecret from "../components/interaction/ScarfSecret.jsx";
 import { useScene } from "../motion/timeline.js";
 import GateBridge from "../components/experience/GateBridge.jsx";
+import World3D from "../components/experience/World3D.jsx";
+import FigureCanvas from "../components/experience/FigureCanvas.jsx";
 import { useStore } from "../lib/store.js";
-import { experienceStore, showStartPanel } from "../lib/experience.js";
+import { experienceStore, replayOpening } from "../lib/experience.js";
 import { POCKET_QUERY } from "../lib/shell.js";
 
 // 1×1 transparent pixel: on a phone the portrait painting already contains the figure
@@ -67,6 +69,7 @@ export default function Wanderer() {
             </>
           }
         />
+        <World3D />
         <Particles kind="dust" className="dust" />
         <div className="wanderer-figure" data-depth="0.7" data-prop="figure">
           <picture>
@@ -82,6 +85,7 @@ export default function Wanderer() {
             fetchpriority="high"
           />
           </picture>
+          <FigureCanvas />
         </div>
         <div className="hero-copy">
           <h1 id="film-title" className="hero-title">
@@ -101,7 +105,7 @@ export default function Wanderer() {
             <a className="btn" href="#archives">
               Selected work
             </a>
-            <button type="button" className="btn btn-quiet js-only" onClick={showStartPanel}>
+            <button type="button" className="btn btn-quiet js-only" onClick={replayOpening}>
               Replay opening
             </button>
           </div>

@@ -17,6 +17,9 @@ test.use({
 
 test("the camera, the six ways in and the atmosphere all work without them", async ({ page }) => {
   const errors = watchErrors(page);
+  // this file is about the painted camera: where the browser has graphics hardware the real-time
+  // world would film 01 → 02 instead (tests/world3d.spec.js), so it is asked to stand aside
+  await page.addInitScript(() => (window.__unfinishedNo3D = true));
   await ready(page);
   expect(await page.evaluate(() => CSS.supports("animation-timeline: view()"))).toBe(false);
   await expect(page.locator(".pocket-shell")).toHaveCount(1);

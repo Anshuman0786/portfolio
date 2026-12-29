@@ -3060,13 +3060,29 @@ html.pm-on .pocket-finale-title {
    All of it hangs on what is known before first paint (script on, motion allowed), never on the
    page having hydrated: a link straight to the chapter lands where it will stay. */
 html.pocket.enhanced:not(.reduced) .pocket-origins {
-  --travel: 240vh;
+  --travel: 420vh;
 }
 
 @supports (height: 1svh) {
   html.pocket.enhanced:not(.reduced) .pocket-origins {
-    --travel: 240svh;
+    --travel: 420svh;
   }
+}
+
+/* the real-time world's canvas lies over the painted reel's (PocketWorld3D.jsx) */
+.pm-world3d {
+  display: none;
+}
+
+html.pm-on .pm-world3d {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .pm-reel {

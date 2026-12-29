@@ -4,7 +4,7 @@ A developer portfolio told as a short illustrated film in seven chapters, with a
 one click away. Wide screens play the film (the Director's Cut); phones and upright tablets read the
 **Pocket Cut**, a separate vertical edition of the same story with its own portrait artwork.
 
-React 18 · Vite 7 · plain CSS · native scroll · Web Audio · Playwright. No animation libraries.
+React 18 · Vite 7 · plain CSS · native scroll · three.js (Chapters 01 → 02 only, loaded on demand) · Web Audio · Playwright. No animation libraries.
 
 ```bash
 npm install
@@ -54,6 +54,7 @@ src/
   lib/chapter.js              active chapter, shared by both cuts
   lib/media.js                every media path (public/media): the one place they are spelled
   lib/back.js                 the Back stack: whatever is open offers one step back
+  world3d/                    the real-time 3D world of chapters 01 → 02 (below)
   motion/timeline.js          the scene timeline (below)
   motion/transitions.js       the wide film's six seams
   motion/bridges.js           the bridge shots' camera maths, shared by both cuts
@@ -68,7 +69,53 @@ src/
   components/Cursor.jsx       custom cursor (film only, mouse devices only)
   styles/                     base, nav, film (art frame + leader), scenes, interactions, recruiter, pocket
 scripts/prerender.mjs         writes per-route HTML with titles, canonical, noindex for 404
-tests/                        Playwright, one spec per build phase; pocket-*.spec.js for the Pocket Cut
+tests/                        Playwright, one spec per build phase; pocket-*.spec.js for the Pocket Cut;
+                              world3d.spec.js runs the 3D journey on the GPU and skips without one
+3d/                           Blender production files and tools (not deployed)
+```
+
+**The real-time world (chapters 01 → 02).** The desert, the observatory, its door and the study
+behind it are one 3D scene, exported from Blender (`3d/observatory`, never deployed) to
+`public/media/3d` and drawn with three.js. One number drives all of it: the journey's progress `P`
+(0 at the top of the page, 1 where Chapter 02's own stage takes over), read from the scroll position
+every frame. Camera position, lens, door angle, hero text and the handoff are functions of `P`, so
+scrolling back replays the same frames and stopping anywhere leaves a finished picture; only wind,
+clouds, the lantern and the rain run on a clock.
+
+| File | What it does |
+| --- | --- |
+| `world3d/path.js` | The camera's stations and the curve through them, the door's swing. Pure numbers |
+| `world3d/world.js` | Loads the GLB, builds GPU instances for rocks and foliage cards, one static shadow map, then three passes: the scene (multisampled), the plate (contact shade, ink where depth breaks, paper grain) and anti-aliasing (FXAA). Graphics quality Low / Medium / High, adapting to the frame rate. Carries three.js, so it is a separate chunk fetched after first paint |
+| `world3d/materials.js` | Every surface as a shader keyed by the Blender material's name, built on Poly Haven's CC0 materials (diffuse, normal, roughness) and coloured from the paintings' palette, lit in two cel bands; the painted sky; the plate and anti-aliasing passes |
+| `world3d/study.js` | The room behind the door, built as real geometry at real sizes (desk 75 cm, chair seat 45 cm, a window with rain on its glass, lamp, shelf, the notebook), laid out from where Chapter 02's notebook painting was drawn. Over the last steps that painting is laid over the room through its own camera, so the last frame is Chapter 02's picture and the handoff is the same picture |
+| `world3d/state.js` | Whether the world is on screen, whether this browser can draw it (WebGL 2 on real graphics hardware; `?gl=off` / `?gl=on` to force), and the visitor's graphics choice (Auto, Low, Medium, High in the settings menu; `?quality=` for a visit) |
+| `lib/loading.js` | The loading screen (`#loading` in `index.html`): there is no entry page. Its bar is real work (fonts, pictures, the world's code, geometry, textures, compiled shaders, first frame and a short calibration that settles the quality level); it lifts by itself, after 15 s at the latest, onto whatever is ready |
+| `components/experience/FigureCanvas.jsx` | The figure on a small WebGL mesh: the scarf's two tails wave independently from a fixed neck, a few locks of hair lean; face and body never move |
+| `components/experience/World3D.jsx`, `components/pocket/PocketWorld3D.jsx` | The canvas in each cut: lazy load, the frame loop (paused when the tab is hidden or the stage is covered), sound cues at the door, fallback, and giving the GPU memory back after Chapter 02 |
+
+Where the world cannot run (no WebGL 2, a software renderer, a lost context, reduced motion) the
+painted journey (`motion/gate.js`) plays exactly as before. Phones get the same world in an upright
+framing with a lighter file, 1K textures, fewer instances and a lower pixel ratio.
+
+Surfaces are Poly Haven CC0 assets (no attribution required; credited here): `old_sandstone_02`,
+`rocky_terrain`, `gravelly_sand`, `weathered_planks`, `metal_plate_02`, `boulder_01`,
+`grass_medium_01`. Desktop 3D assets total 9.2 MB, the phone's 3.6 MB.
+
+The look is dust and gold: sunlight through dust (a soft key, charcoal-brown shade), fog that
+gathers near the ground and deepens to the far ranges, drifting motes, two shadow maps (the hilltop,
+and one that follows the lens), near-field contact shade, and a filmic grade in the plate pass.
+None of it is a CSS filter over the canvas; the figure, a 2D drawing, is the one thing lit in CSS
+(a contact shadow and a shade/rim laid through his own silhouette, `styles/scenes.css`).
+
+```bash
+3d/observatory/scripts/export_web.sh        # Blender → public/media/3d (needs Blender 5.3 and npx)
+python3 3d/tools/fetch_polyhaven.py         # the seven Poly Haven CC0 source assets → 3d/assets/polyhaven (git-ignored)
+python3 3d/tools/world_textures.py          # → public/media/3d/tex: 2K and 1K surface maps, the sky, the foliage atlas
+python3 3d/tools/study_textures.py          # the study's projection painting
+node 3d/tools/shot.mjs /tmp/shots --p 0,0.5,0.9 --fps   # GPU screenshots and frame rate at chosen P
+node 3d/tools/handoff.mjs /tmp/handoff      # last 3D frame vs the stage that replaces it
+node 3d/tools/cold.mjs /tmp/cold            # a cold start: what the loading screen waits for, and for how long
+node 3d/tools/scarf.mjs /tmp/scarf          # which parts of the figure move
 ```
 
 **Scenes.** Each chapter is a tall `<section>` holding a sticky full-screen stage. Scenes overlap by 60svh so

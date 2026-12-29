@@ -23,17 +23,20 @@ test("fresh visit: no audio context, no audio fetched, sound shown off", async (
   await expect(page.locator(".topbar .sound-btn")).toHaveAttribute("aria-pressed", "false");
 });
 
-test("Begin film with sound: leader cues scheduled on the beats, score after the gate", async ({ page }) => {
+// (there is no entry page: the story opens muted, and the countdown is "Replay opening")
+const soundOn = async (page) => {
+  await page.locator(".topbar .sound-btn").click();
+  await expect.poll(async () => (await probe(page)).state).toBe("running");
+};
+
+test("Replay opening with sound on: leader cues scheduled on the beats, the score back after the gate", async ({ page }) => {
   const errors = watchErrors(page);
   const reqs = audioRequests(page);
   await page.goto("/");
-  await expect(page.locator(".start-status")).toHaveText("Opening scene ready.");
-  await page.getByRole("button", { name: "Begin film with sound" }).click();
-  await expect.poll(async () => (await probe(page)).state).toBe("running");
+  await soundOn(page);
+  await page.getByRole("button", { name: "Replay opening" }).click();
   await expect.poll(async () => (await probe(page)).leaderCues).toBeGreaterThanOrEqual(3);
-  const during = await probe(page);
-  expect(during.on).toBe(true);
-  expect(during.music).toBe(false); // the score waits for the countdown
+  expect((await probe(page)).on).toBe(true);
   await expect(page.locator(".film-overlay")).toHaveJSProperty("open", false, { timeout: 5000 });
   await expect.poll(async () => (await probe(page)).music).toBe(true);
   expect([...new Set(reqs)].sort()).toEqual(["/media/audio/film-leader.mp3", "/media/audio/score.mp3"]);
@@ -43,7 +46,8 @@ test("Begin film with sound: leader cues scheduled on the beats, score after the
 
 test("Skip during a sounded leader cancels pending cues and starts the score now", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Begin film with sound" }).click();
+  await soundOn(page);
+  await page.getByRole("button", { name: "Replay opening" }).click();
   await expect.poll(async () => (await probe(page)).leaderCues).toBeGreaterThanOrEqual(3);
   await page.keyboard.press("Escape");
   await expect.poll(async () => (await probe(page)).leaderCues).toBe(0);
@@ -115,7 +119,9 @@ test("missing audio files: sound stays a silent no-op, nothing breaks", async ({
   page.on("pageerror", (e) => pageErrors.push(e.message));
   await page.route("**/audio/*.mp3", (r) => r.fulfill({ status: 404, body: "" }));
   await page.goto("/");
-  await page.getByRole("button", { name: "Begin film with sound" }).click();
+  await page.locator(".topbar .sound-btn").click();
+  await page.getByRole("button", { name: "Replay opening" }).click();
+  await expect(page.locator(".leader")).toBeVisible();
   await expect(page.locator(".film-overlay")).toHaveJSProperty("open", false, { timeout: 5000 });
   await page.waitForTimeout(300);
   const p = await probe(page);
@@ -137,7 +143,8 @@ test("browser blocks audio: says so, film continues silently", async ({ page }) 
     };
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "Begin film with sound" }).click();
+  await page.locator(".topbar .sound-btn").click();
+  await page.getByRole("button", { name: "Replay opening" }).click();
   await expect(page.locator(".leader")).toBeVisible(); // the countdown isn't gated on sound
   await expect(page.locator(".film-overlay")).toHaveJSProperty("open", false, { timeout: 6000 });
   expect((await probe(page)).on).toBe(false);

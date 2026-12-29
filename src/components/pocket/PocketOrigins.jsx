@@ -126,7 +126,7 @@ export default function PocketOrigins() {
         {nb.spread + 1} / {SPREADS}
       </span>
       <button type="button" onClick={() => turn(nb.spread === SPREADS - 1 ? "rewind" : "next")} aria-disabled={!!nb.turn || undefined}>
-        {nb.last ? "Back to beginning" : "Next page"}
+        {nb.last ? "Go to Beginning" : "Next page"}
       </button>
       <button type="button" className="pocket-book-read" onClick={() => read((focus + 1) % 3)} aria-disabled={!!nb.turn || undefined}>
         {FOCUS_LABEL[focus]}

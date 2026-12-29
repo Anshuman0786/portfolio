@@ -174,6 +174,8 @@ describe("media paths", () => {
       media.project("preza-storefront"),
       media.audio("film-leader"),
       media.audio("score"),
+      ...["observatory.glb", "observatory-lite.glb", "scatter.json", "study-room.webp", "tex/sky.webp", "tex/foliage.webp", "tex/foliage_1k.webp"].map((f) => media.world3d(f)),
+      ...["sandstone", "terrain", "sand", "planks", "metal", "boulder"].flatMap((s) => ["d_2k", "n_2k", "d_1k", "n_1k"].map((m) => media.world3d(`tex/${s}_${m}.webp`))),
       RESUME,
     ];
     for (const f of files) assert.ok(fs.existsSync(`public${f}`), f);
